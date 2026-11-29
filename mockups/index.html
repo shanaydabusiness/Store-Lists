@@ -261,6 +261,17 @@
   .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .suggest button { border: 0; background: var(--fill-2); padding: 5px 11px; border-radius: 980px; font-size: 13px; color: var(--text-2); }
   .suggest button:hover { background: var(--fill); color: var(--text); }
+  .suggest .suggest-label { font-size: 12px; color: var(--text-3); align-self: center; margin: 0 2px 0 4px; }
+  .reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(.2,.9,.3,1), margin-top .3s; margin-top: 0; }
+  .reveal.open { grid-template-rows: 1fr; margin-top: 10px; }
+  .reveal > div { overflow: hidden; min-height: 0; }
+  .resolve-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; min-height: 48px; }
+  .resolve-row > span { font-weight: 500; }
+  .resolve-row input { border: 0; outline: none; background: none; text-align: right; font-size: 15px; }
+  .resolve-hint { font-size: 13px; margin: 8px 4px 0; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+  .resolve-hint b { font-weight: 600; padding: 1px 7px; border-radius: 980px; }
+  .resolve-hint.bad { color: var(--s-failed); }
+  @media (prefers-reduced-motion: reduce) { .reveal { transition: none; } }
   .people { display: flex; gap: 8px; flex-wrap: wrap; }
   .person {
     border: 0; background: var(--fill-2); border-radius: 980px; padding: 4px 12px 4px 4px;
@@ -417,6 +428,14 @@
 
     <div class="flabel">Status</div>
     <div class="seg full" id="fStatus"></div>
+    <div class="reveal" id="resolveWrap">
+      <div>
+        <div class="fgroup">
+          <label class="resolve-row"><span id="resolveLabel">Refunded on</span><input id="fResolved" type="date"></label>
+        </div>
+        <p class="resolve-hint" id="resolveHint"></p>
+      </div>
+    </div>
 
     <div class="sheet-foot">
       <button type="button" class="btn btn-danger" id="deleteBtn" hidden>Delete</button>
@@ -627,11 +646,12 @@ function openSheet(id) {
   $("#fAmount").value = o ? o.amount.toFixed(2) : "";
   $("#fStore").value = o ? o.store : "";
   $("#fDate").value = o ? o.date : TODAY;
+  $("#fResolved").value = o?.resolved || TODAY;
   fStatus = o ? o.status : "ordered";
   fBy = o ? o.by : fBy;
 
   const recent = [...new Set([...orders].sort((a, b) => b.date.localeCompare(a.date)).map(o => o.store))].slice(0, 6);
-  $("#suggest").innerHTML = recent.map(s => `<button type="button" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  $("#suggest").innerHTML = `<span class="suggest-label">Recent</span>` + recent.map(s => `<button type="button" data-s="${esc(s)}">${esc(s)}</button>`).join("");
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
 
   renderSheetControls(); sizeAmount();
@@ -646,6 +666,22 @@ function renderSheetControls() {
   $("#fStatus").innerHTML = STATUSES.map(s =>
     `<button type="button" data-st="${s}" aria-pressed="${fStatus === s}">${LABEL[s]}</button>`
   ).join("");
+  renderResolve();
+}
+
+function renderResolve() {
+  const open = fStatus !== "ordered";
+  $("#resolveWrap").classList.toggle("open", open);
+  $("#fResolved").tabIndex = open ? 0 : -1;
+  if (!open) return;
+  $("#resolveLabel").textContent = `${LABEL[fStatus]} on`;
+  const from = $("#fDate").value || TODAY, to = $("#fResolved").value;
+  const hint = $("#resolveHint");
+  if (!to) { hint.className = "resolve-hint"; hint.textContent = "Pick the date it happened"; return; }
+  const d = days(from, to);
+  if (d < 0) { hint.className = "resolve-hint bad"; hint.textContent = "This date is before the order date"; return; }
+  hint.className = "resolve-hint";
+  hint.innerHTML = `<b class="dur" data-s="${fStatus}">${d}d</b>${d === 0 ? "Same day as the order" : `${d} day${d === 1 ? "" : "s"} after ordering`}`;
 }
 
 function sizeAmount() { const v = $("#fAmount").value; $("#fAmount").style.width = Math.max(4, v.length) + 0.3 + "ch"; }
@@ -662,7 +698,12 @@ function save(e) {
     (!(amount > 0) ? $("#fAmount") : $("#fStore")).focus();
     return;
   }
-  const resolved = fStatus === "ordered" ? undefined : (editing?.resolved && editing.status === fStatus ? editing.resolved : TODAY);
+  const resolved = fStatus === "ordered" ? undefined : ($("#fResolved").value || TODAY);
+  if (resolved && resolved < date) {
+    const s = $("#sheet"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
+    $("#fResolved").focus();
+    return;
+  }
   if (editing) {
     Object.assign(editing, { store, amount, date, status: fStatus, by: fBy, resolved });
     toast(`${store} updated`);
@@ -726,6 +767,8 @@ $("#fAmount").addEventListener("input", sizeAmount);
 $("#suggest").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { $("#fStore").value = b.dataset.s; $("#fDate").focus(); } });
 $("#people").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { fBy = b.dataset.p; renderSheetControls(); } });
 $("#fStatus").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { fStatus = b.dataset.st; renderSheetControls(); } });
+$("#fResolved").addEventListener("input", renderResolve);
+$("#fDate").addEventListener("input", renderResolve);
 $("#deleteBtn").addEventListener("click", () => {
   if (!editing) return;
   const name = editing.store;
