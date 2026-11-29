@@ -856,8 +856,11 @@ function row(o) {
 }
 
 const STAR = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg>`;
-const stars = (n, sz = 14) => `<span class="stars" style="--sz:${sz}px" aria-label="${n} out of 5 stars">${
-  [1, 2, 3, 4, 5].map(i => i <= Math.round(n) ? STAR : STAR.replace("<svg", '<svg class="off"')).join("")}</span>`;
+// Show only the earned stars (3 stars = three icons, no greyed-out ones)
+const stars = (n, sz = 14) => {
+  const k = Math.round(n);
+  return `<span class="stars" style="--sz:${sz}px" aria-label="${k} star${k === 1 ? "" : "s"}">${STAR.repeat(k)}</span>`;
+};
 
 /* ---------------- Store drawer ---------------- */
 let drawerStore = null;
@@ -897,7 +900,7 @@ function renderDrawer() {
     <div class="stat rating">
       <div><div class="stat-label">Avg. rating</div>
         <div class="stat-sub">${rated.length ? `${rated.length} rating${rated.length === 1 ? "" : "s"}` : "No ratings yet"}</div></div>
-      <div class="stat-value num">${avgRating === null ? stars(0, 20) : stars(avgRating, 20) + avgRating.toFixed(1)}</div>
+      <div class="stat-value num">${avgRating === null ? "—" : stars(avgRating, 20) + avgRating.toFixed(1)}</div>
     </div>`;
 
   $("#dList").innerHTML = list.length ? list.map(o => {
