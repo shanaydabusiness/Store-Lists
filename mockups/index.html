@@ -303,9 +303,12 @@
   [hidden] { display: none !important; }
 
   /* ---------- Stores: collapse + add ---------- */
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .card-head .add-store { flex: none; margin-top: 2px; }
+  .more-wrap { display: flex; justify-content: center; margin-top: 14px; }
   .more-btn {
     border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 500;
-    padding: 6px 2px; margin-top: 14px; display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 2px; display: inline-flex; align-items: center; gap: 4px;
   }
   .more-btn:hover { text-decoration: underline; }
   .more-btn svg { transition: transform .2s; }
@@ -503,10 +506,6 @@
         <input id="sq" type="search" placeholder="Find a store" autocomplete="off">
       </label>
       <span class="legend"><i></i>Ordered from in the last 30 days</span>
-      <button type="button" class="btn btn-ghost" id="addStoreBtn">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        Add store
-      </button>
     </div>
     <div class="cards" id="cards"></div>
     <p class="foot">Tap a store to see its orders and ratings</p>
@@ -871,19 +870,22 @@ function renderStores() {
   $("#storeCount").textContent = `${total} stores. ${CATEGORIES.length} categories.`;
   $("#cats").innerHTML = CATEGORIES.map(([c]) => `<a href="#cat-${hue(c)}">${esc(c)}</a>`).join("");
 
+  let firstCard = true;
   const html = CATEGORIES.map(([c, stores], i) => {
     const matches = stores.filter(s => !q || s.toLowerCase().includes(q));
     if (!matches.length) return "";
     const open = q || expanded.has(c) || matches.length <= STORE_LIMIT;
     const shown = open ? matches : matches.slice(0, STORE_LIMIT);
     const more = matches.length > STORE_LIMIT && !q
-      ? `<button type="button" class="more-btn" data-cat="${esc(c)}" aria-expanded="${expanded.has(c)}">${expanded.has(c) ? "Show less" : `Show all ${matches.length}`}
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`
+      ? `<div class="more-wrap"><button type="button" class="more-btn" data-cat="${esc(c)}" aria-expanded="${expanded.has(c)}">${expanded.has(c) ? "Show less" : "Show all"}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>`
       : "";
+    const addBtn = firstCard ? `<button type="button" class="btn btn-ghost add-store" id="addStoreBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add store</button>` : "";
+    firstCard = false;
     return `
       <section class="card${i === 0 && !q ? " wide" : ""}" id="cat-${hue(c)}">
-        <h2>${esc(c)}</h2>
-        <p class="count">${stores.length} stores</p>
+        <div class="card-head"><div><h2>${esc(c)}</h2><p class="count">${stores.length} stores</p></div>${addBtn}</div>
         <div class="chips">${shown.map(s =>
           `<button class="chip${hot.has(s.toLowerCase()) ? " hot" : ""}${s === justAdded ? " just-added" : ""}" data-store="${esc(s)}">${chipLogo(s)}${esc(s)}</button>`
         ).join("")}</div>${more}
@@ -1055,11 +1057,11 @@ $("#q").addEventListener("input", e => { state.q = e.target.value; renderList();
 $("#sq").addEventListener("input", e => { state.sq = e.target.value; renderStores(); });
 $("#list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) openSheet(+r.dataset.id); });
 $("#cards").addEventListener("click", e => {
+  if (e.target.closest("#addStoreBtn")) { openAddStore(); return; }
   const m = e.target.closest(".more-btn");
   if (m) { const c = m.dataset.cat; expanded.has(c) ? expanded.delete(c) : expanded.add(c); renderStores(); return; }
   const c = e.target.closest(".chip"); if (c) openStore(c.dataset.store);
 });
-$("#addStoreBtn").addEventListener("click", openAddStore);
 $("#storeClose").addEventListener("click", closeAddStore);
 $("#storeBackdrop").addEventListener("mousedown", e => { if (e.target.id === "storeBackdrop") closeAddStore(); });
 $("#storeSheet").addEventListener("submit", addStore);
