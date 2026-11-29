@@ -326,7 +326,7 @@
   .d-stats .stat.rating .stat-value { display: flex; align-items: center; gap: 10px; margin-top: 0; }
   .d-title { margin: 4px 4px -8px; font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
   .drow {
-    display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+    display: grid; grid-template-columns: 30px minmax(0, 1fr) 72px 92px; gap: 12px; align-items: center;
     width: 100%; border: 0; background: none; text-align: left; padding: 12px 16px; position: relative; cursor: pointer;
   }
   .drow + .drow::before { content: ""; position: absolute; top: 0; left: 58px; right: 0; height: 1px; background: var(--line); }
@@ -335,7 +335,9 @@
   .drow .av { width: 30px; height: 30px; font-size: 12px; }
   .drow .amt { font-weight: 600; font-size: 15px; }
   .drow .meta { margin-top: 2px; }
-  .drow .end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .drow .rated { justify-self: center; display: flex; }
+  .drow .rated .none { color: var(--text-3); font-size: 13px; }
+  .drow .pill { justify-self: end; }
   .d-empty { text-align: center; color: var(--text-2); padding: 28px 16px; }
   .d-new { justify-content: center; padding: 12px 20px; font-size: 15px; margin-top: 4px; }
 
@@ -351,7 +353,11 @@
   .rate-row + .rate-row, .resolve-row + .resolve-row { border-top: 1px solid var(--line); margin-left: 16px; padding-left: 0; }
 
   @media (max-width: 640px) {
-    .drow .info, .drow .end, .drow .av { grid-area: auto; }
+    .drow .info, .drow .rated, .drow .pill, .drow .av { grid-area: auto; }
+    .drow { grid-template-columns: 28px minmax(0, 1fr) 64px auto; gap: 10px; padding: 12px 14px; }
+    .drow .stars svg { width: 11px; height: 11px; }
+    .drow .meta { flex-wrap: wrap; row-gap: 3px; }
+    .drow .meta .dur { margin-left: 0; }
     .drawer { width: 100%; top: auto; height: 92vh; border-radius: 24px 24px 0 0; transform: translateY(104%); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   }
   body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--bg); }
@@ -742,7 +748,8 @@ function renderDrawer() {
       <button class="drow" data-id="${o.id}">
         ${avatar(o.by)}
         <div class="info"><div class="amt num">${money.format(o.amount)}</div><div class="meta num">${dates}</div></div>
-        <div class="end"><span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>${o.rating ? stars(o.rating, 12) : ""}</div>
+        <div class="rated">${o.rating ? stars(o.rating, 13) : `<span class="none" aria-label="Not rated">—</span>`}</div>
+        <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
       </button>`;
   }).join("") : `<div class="d-empty">No orders from ${esc(name)} yet.</div>`;
 }
