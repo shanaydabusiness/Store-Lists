@@ -269,13 +269,16 @@
   .resolve-hint.bad { color: var(--s-failed); }
   @media (prefers-reduced-motion: reduce) { .reveal { transition: none; } }
   .people { display: flex; gap: 8px; flex-wrap: wrap; }
+  .people { gap: 12px; }
   .person {
-    border: 0; background: var(--fill-2); border-radius: 980px; padding: 4px 12px 4px 4px;
-    display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500;
-    box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .15s, background .15s;
+    border: 0; background: none; padding: 0; border-radius: 50%; display: grid; place-items: center;
+    box-shadow: 0 0 0 2px transparent; transition: box-shadow .15s, transform .15s;
   }
-  .person .av { width: 26px; height: 26px; font-size: 11px; }
-  .person[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .person:hover { transform: translateY(-1px); }
+  .person .av { width: 38px; height: 38px; font-size: 15px; }
+  .person[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+  .person:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+  .flabel .by-name { color: var(--text); margin-left: 4px; }
   .seg.full { display: flex; }
   .seg.full button { flex: 1; padding: 7px 8px; }
   .sheet-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; gap: 12px; }
@@ -418,7 +421,7 @@
     </div>
     <datalist id="storeList"></datalist>
 
-    <div class="flabel">Ordered by</div>
+    <div class="flabel">Ordered by<span class="by-name" id="byName"></span></div>
     <div class="people" id="people"></div>
 
     <div class="flabel">Status</div>
@@ -452,6 +455,7 @@ const PEOPLE = {
   Alex:    ["#CFE6F8", "#1B6A99"],  // sky
   Jaxon:   ["#F9D3DD", "#A3304F"],  // blush
   Preston: ["#D9DDFF", "#3F45B5"],  // lavender
+  Isaac:   ["#FCDCC6", "#9E4A1C"],  // apricot
 };
 const STATUSES = ["ordered", "delivered", "failed", "refunded"];
 const LABEL = { all: "All", ordered: "Ordered", delivered: "Delivered", failed: "Failed", refunded: "Refunded" };
@@ -518,10 +522,15 @@ const tile = s => {
     ? `<div class="mono logo${l[1] ? " full" : ""}"><img src="${l[0]}" alt=""></div>`
     : `<div class="mono" style="--h:${hue(s)}">${monogram(s)}</div>`;
 };
+// One letter per person, two when first letters clash (Abram -> Ab, Alex -> Al)
+const personMark = name => {
+  const clash = Object.keys(PEOPLE).some(p => p !== name && p[0].toUpperCase() === name[0].toUpperCase());
+  return clash ? name[0].toUpperCase() + name[1].toLowerCase() : initials(name);
+};
 const avatar = name => {
   const c = PEOPLE[name];
   const style = c ? `background:${c[0]};color:${c[1]}` : `--h:${hue(name)}`;
-  return `<span class="av" style="${style}">${initials(name)}</span>`;
+  return `<span class="av" style="${style}">${personMark(name)}</span>`;
 };
 
 const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -664,8 +673,9 @@ function openSheet(id) {
 
 function renderSheetControls() {
   $("#people").innerHTML = Object.keys(PEOPLE).map(p =>
-    `<button type="button" class="person" data-p="${p}" aria-pressed="${fBy === p}">${avatar(p)}${p}</button>`
+    `<button type="button" class="person" data-p="${p}" aria-pressed="${fBy === p}" aria-label="${p}" title="${p}">${avatar(p)}</button>`
   ).join("");
+  $("#byName").textContent = "· " + fBy;
   $("#fStatus").innerHTML = STATUSES.map(s =>
     `<button type="button" data-st="${s}" aria-pressed="${fStatus === s}">${LABEL[s]}</button>`
   ).join("");
