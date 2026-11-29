@@ -146,7 +146,7 @@
   .group { background: var(--surface); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
 
   .row {
-    display: grid; grid-template-columns: 44px 1fr auto 120px; gap: 14px; align-items: center;
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) 130px 104px 110px; gap: 16px; align-items: center;
     padding: 14px 20px; position: relative; cursor: pointer; transition: background .15s;
     width: 100%; border: 0; background: none; text-align: left;
   }
@@ -163,8 +163,16 @@
   .mono.logo.full img { width: 100%; height: 100%; object-fit: cover; }
   .info { min-width: 0; }
   .name { font-weight: 600; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .meta { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
-  .meta .dim { color: var(--text-3); }
+  .meta { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  .meta .arrow { color: var(--text-3); font-size: 12px; }
+  .meta .dur { margin-left: 4px; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 980px; }
+  .dur[data-s="delivered"] { color: var(--s-delivered); background: var(--s-delivered-bg); }
+  .dur[data-s="refunded"]  { color: var(--s-refunded);  background: var(--s-refunded-bg); }
+  .dur[data-s="failed"]    { color: var(--s-failed);    background: var(--s-failed-bg); }
+  .who-inline { display: none; }
+  .who { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 14px; min-width: 0; }
+  .who span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who .av { width: 22px; height: 22px; font-size: 10px; }
   .av {
     width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center;
     font-size: 8px; font-weight: 700; color: #fff; background: hsl(var(--h) 55% 52%); flex: none;
@@ -306,6 +314,8 @@
     .info { grid-area: i; }
     .amount { grid-area: a; }
     .row .pill { grid-area: s; justify-self: end; }
+    .who { display: none; }
+    .who-inline { display: inline-flex; margin-left: 6px; }
     .card { padding: 24px; border-radius: 24px; }
     .backdrop { place-items: end center; padding: 0; }
     .sheet { border-radius: 24px 24px 0 0; max-height: 92vh; }
@@ -474,6 +484,7 @@ const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD
 const moneyShort = n => n >= 10000 ? "$" + (n / 1000).toFixed(1) + "k" : money.format(n);
 const parse = d => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd); };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const md = d => { const [, m, dd] = d.split("-").map(Number); return `${m}/${dd}`; };
 const short = d => parse(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const days = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -554,16 +565,17 @@ function renderList() {
 }
 
 function row(o) {
-  const resolved = o.resolved
-    ? `<span class="dim">·</span><span class="dim">${LABEL[o.status]} ${short(o.resolved)} · ${days(o.date, o.resolved)}d</span>`
-    : "";
+  const dates = o.resolved
+    ? `${md(o.date)}<span class="arrow" aria-label="to">→</span>${md(o.resolved)}<span class="dur" data-s="${o.status}">${days(o.date, o.resolved)}d</span>`
+    : md(o.date);
   return `
     <button class="row" data-id="${o.id}">
       ${tile(o.store)}
       <div class="info">
         <div class="name">${esc(o.store)}</div>
-        <div class="meta">${short(o.date)}<span class="dim">·</span>${avatar(o.by)}${esc(o.by)}${resolved}</div>
+        <div class="meta num">${dates}<span class="who-inline">${avatar(o.by)}</span></div>
       </div>
+      <div class="who">${avatar(o.by)}<span>${esc(o.by)}</span></div>
       <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
       <div class="amount num">${money.format(o.amount)}</div>
     </button>`;
