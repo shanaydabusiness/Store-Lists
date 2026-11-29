@@ -46,6 +46,7 @@
       --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
       --s-refunded: #da8fff;  --s-refunded-bg: rgba(191, 90, 242, .2);
       --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
+      color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
@@ -59,6 +60,7 @@
     --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
     --s-refunded: #da8fff;  --s-refunded-bg: rgba(191, 90, 242, .2);
     --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
+    color-scheme: dark;
   }
 
   * { box-sizing: border-box; }
@@ -75,7 +77,7 @@
 
   /* ---------- Top bar ---------- */
   .bar {
-    position: sticky; top: 0; z-index: 20;
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
     background: var(--bar);
     backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
     border-bottom: 1px solid var(--line);
@@ -263,6 +265,7 @@
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   [hidden] { display: none !important; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--bg); }
 
   /* ---------- Responsive ---------- */
   @media (max-width: 820px) {
