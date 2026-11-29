@@ -19,6 +19,7 @@
     --fill: rgba(118, 118, 128, .12);
     --fill-2: rgba(118, 118, 128, .08);
     --accent: #0071e3;
+    --star: #f5a000; --star-off: rgba(118, 118, 128, .28);
     --accent-hover: #0077ed;
     --bar: rgba(235, 235, 238, .72);
     --grad: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%);
@@ -28,7 +29,7 @@
     --s-ordered: #0071e3;   --s-ordered-bg: rgba(0, 113, 227, .10);
     --s-delivered: #248a3d; --s-delivered-bg: rgba(52, 199, 89, .14);
     --s-failed: #d70015;    --s-failed-bg: rgba(255, 59, 48, .10);
-    --s-refunded: #8944ab;  --s-refunded-bg: rgba(175, 82, 222, .12);
+    --s-returned: #8944ab;  --s-returned-bg: rgba(175, 82, 222, .12);
 
     --mono-l: 95%; --mono-tl: 42%; --mono-s: 70%;
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
@@ -39,12 +40,12 @@
       --bg: #161618; --surface: #222225; --surface-hover: #2a2a2e;
       --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93;
       --line: rgba(255, 255, 255, .09); --fill: rgba(118, 118, 128, .24); --fill-2: rgba(118, 118, 128, .16);
-      --accent: #0a84ff; --accent-hover: #409cff; --bar: rgba(22, 22, 24, .72);
+      --accent: #0a84ff; --accent-hover: #409cff; --star: #ffb340; --star-off: rgba(160, 160, 170, .3); --bar: rgba(22, 22, 24, .72);
       --shadow: none; --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .6);
       --s-ordered: #409cff;   --s-ordered-bg: rgba(10, 132, 255, .18);
       --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
       --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
-      --s-refunded: #da8fff;  --s-refunded-bg: rgba(191, 90, 242, .2);
+      --s-returned: #da8fff;  --s-returned-bg: rgba(191, 90, 242, .2);
       --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
       color-scheme: dark;
     }
@@ -53,12 +54,12 @@
     --bg: #161618; --surface: #222225; --surface-hover: #2a2a2e;
     --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93;
     --line: rgba(255, 255, 255, .09); --fill: rgba(118, 118, 128, .24); --fill-2: rgba(118, 118, 128, .16);
-    --accent: #0a84ff; --accent-hover: #409cff; --bar: rgba(22, 22, 24, .72);
+    --accent: #0a84ff; --accent-hover: #409cff; --star: #ffb340; --star-off: rgba(160, 160, 170, .3); --bar: rgba(22, 22, 24, .72);
     --shadow: none; --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .6);
     --s-ordered: #409cff;   --s-ordered-bg: rgba(10, 132, 255, .18);
     --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
     --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
-    --s-refunded: #da8fff;  --s-refunded-bg: rgba(191, 90, 242, .2);
+    --s-returned: #da8fff;  --s-returned-bg: rgba(191, 90, 242, .2);
     --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
     color-scheme: dark;
   }
@@ -161,13 +162,15 @@
   .mono.logo { background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,.07); overflow: hidden; }
   .mono.logo img { width: 64%; height: 64%; object-fit: contain; display: block; }
   .mono.logo.full img { width: 100%; height: 100%; object-fit: cover; }
+  .row .mono { transition: transform .15s; }
+  .row .mono:hover { transform: scale(1.06); }
   .info { min-width: 0; }
   .name { font-weight: 600; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; margin-top: 3px; }
   .meta .arrow { color: var(--text-3); font-size: 12px; }
   .meta .dur { margin-left: 4px; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 980px; }
   .dur[data-s="delivered"] { color: var(--s-delivered); background: var(--s-delivered-bg); }
-  .dur[data-s="refunded"]  { color: var(--s-refunded);  background: var(--s-refunded-bg); }
+  .dur[data-s="returned"]  { color: var(--s-returned);  background: var(--s-returned-bg); }
   .dur[data-s="failed"]    { color: var(--s-failed);    background: var(--s-failed-bg); }
   .who-inline { display: none; }
   .who { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 14px; min-width: 0; }
@@ -187,7 +190,7 @@
   .pill[data-s="ordered"]   { color: var(--s-ordered);   background: var(--s-ordered-bg); }
   .pill[data-s="delivered"] { color: var(--s-delivered); background: var(--s-delivered-bg); }
   .pill[data-s="failed"]    { color: var(--s-failed);    background: var(--s-failed-bg); }
-  .pill[data-s="refunded"]  { color: var(--s-refunded);  background: var(--s-refunded-bg); }
+  .pill[data-s="returned"]  { color: var(--s-returned);  background: var(--s-returned-bg); }
 
   .empty { text-align: center; padding: 72px 20px; color: var(--text-2); }
   .empty strong { display: block; color: var(--text); font-size: 17px; margin-bottom: 4px; }
@@ -295,6 +298,62 @@
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   [hidden] { display: none !important; }
+
+  /* ---------- Store drawer ---------- */
+  .drawer-bg {
+    position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.28);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .drawer-bg.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 45; width: min(440px, 100%);
+    background: var(--bg); box-shadow: var(--sheet-shadow); overflow-y: auto; overscroll-behavior: contain;
+    padding: calc(env(safe-area-inset-top, 0px) + 20px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) 20px;
+    transform: translateX(104%); transition: transform .35s cubic-bezier(.2,.9,.3,1); visibility: hidden;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .drawer.open { transform: none; visibility: visible; }
+  .d-head { display: flex; align-items: center; gap: 14px; }
+  .d-head .mono { width: 56px; height: 56px; border-radius: 15px; font-size: 22px; flex: none; }
+  .d-head h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+  .d-head p { margin: 3px 0 0; color: var(--text-2); font-size: 14px; }
+  .d-head .icon-btn { margin-left: auto; align-self: flex-start; flex: none; }
+  .d-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .d-stats .stat { padding: 14px 16px 16px; }
+  .d-stats .stat-value { font-size: 24px; }
+  .d-stats .stat.rating { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .d-stats .stat.rating .stat-value { display: flex; align-items: center; gap: 10px; margin-top: 0; }
+  .d-title { margin: 4px 4px -8px; font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+  .drow {
+    display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+    width: 100%; border: 0; background: none; text-align: left; padding: 12px 16px; position: relative; cursor: pointer;
+  }
+  .drow + .drow::before { content: ""; position: absolute; top: 0; left: 58px; right: 0; height: 1px; background: var(--line); }
+  .drow:hover { background: var(--surface-hover); }
+  .drow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
+  .drow .av { width: 30px; height: 30px; font-size: 12px; }
+  .drow .amt { font-weight: 600; font-size: 15px; }
+  .drow .meta { margin-top: 2px; }
+  .drow .end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .d-empty { text-align: center; color: var(--text-2); padding: 28px 16px; }
+  .d-new { justify-content: center; padding: 12px 20px; font-size: 15px; margin-top: 4px; }
+
+  .stars { display: inline-flex; gap: 2px; color: var(--star); }
+  .stars svg { width: var(--sz, 14px); height: var(--sz, 14px); }
+  .stars .off { color: var(--star-off); }
+  .rate { display: inline-flex; gap: 4px; }
+  .rate button { border: 0; background: none; padding: 2px; color: var(--star-off); line-height: 0; border-radius: 6px; transition: transform .1s; }
+  .rate button.on { color: var(--star); }
+  .rate button:hover { transform: scale(1.12); }
+  .rate button:focus-visible { outline: 2px solid var(--accent); }
+  .rate svg { width: 24px; height: 24px; }
+  .rate-row + .rate-row, .resolve-row + .resolve-row { border-top: 1px solid var(--line); margin-left: 16px; padding-left: 0; }
+
+  @media (max-width: 640px) {
+    .drow .info, .drow .end, .drow .av { grid-area: auto; }
+    .drawer { width: 100%; top: auto; height: 92vh; border-radius: 24px 24px 0 0; transform: translateY(104%); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  }
   body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--bg); }
 
   /* ---------- Responsive ---------- */
@@ -397,7 +456,7 @@
       <span class="legend"><i></i>Ordered from in the last 30 days</span>
     </div>
     <div class="cards" id="cards"></div>
-    <p class="foot">Tap a store to see its orders</p>
+    <p class="foot">Tap a store to see its orders and ratings</p>
   </section>
 </main>
 
@@ -429,7 +488,8 @@
     <div class="reveal" id="resolveWrap">
       <div>
         <div class="fgroup">
-          <label class="resolve-row"><span id="resolveLabel">Refunded on</span><input id="fResolved" type="date"></label>
+          <label class="resolve-row"><span id="resolveLabel">Returned on</span><input id="fResolved" type="date"></label>
+          <div class="resolve-row" id="rateRow"><span>Rating</span><div class="rate" id="fRate" role="radiogroup" aria-label="Rating"></div></div>
         </div>
         <p class="resolve-hint" id="resolveHint"></p>
       </div>
@@ -441,6 +501,21 @@
     </div>
   </form>
 </div>
+
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="d-head">
+    <div id="dTile"></div>
+    <div><h2 id="dTitle"></h2><p id="dSub"></p></div>
+    <button type="button" class="icon-btn" id="dClose" aria-label="Close">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="d-stats" id="dStats"></div>
+  <h3 class="d-title">Orders</h3>
+  <div class="group" id="dList"></div>
+  <button type="button" class="btn btn-primary d-new" id="dNew"></button>
+</aside>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
@@ -457,8 +532,8 @@ const PEOPLE = {
   Preston: ["#D9DDFF", "#3F45B5"],  // lavender
   Isaac:   ["#FCDCC6", "#9E4A1C"],  // apricot
 };
-const STATUSES = ["ordered", "delivered", "failed", "refunded"];
-const LABEL = { all: "All", ordered: "Ordered", delivered: "Delivered", failed: "Failed", refunded: "Refunded" };
+const STATUSES = ["ordered", "delivered", "failed", "returned"];
+const LABEL = { all: "All", ordered: "Ordered", delivered: "Delivered", failed: "Failed", returned: "Returned" };
 
 let orders = [
   ["FragranceNet", 328.00, "2026-11-28", "ordered", "Abram"],
@@ -469,22 +544,22 @@ let orders = [
   ["The North Face", 292.11, "2026-11-24", "ordered", "Jaxon"],
   ["Banana Republic", 196.13, "2026-11-24", "ordered", "Jaxon"],
   ["Skims", 181.39, "2026-11-24", "ordered", "Jaxon"],
-  ["Bombas", 273.49, "2026-11-24", "delivered", "Jaxon", "2026-11-28"],
-  ["Nike", 156.57, "2026-11-24", "delivered", "Jaxon", "2026-11-27"],
+  ["Bombas", 273.49, "2026-11-24", "delivered", "Jaxon", "2026-11-28", 5],
+  ["Nike", 156.57, "2026-11-24", "delivered", "Jaxon", "2026-11-27", 4],
   ["Staples", 342.39, "2026-11-21", "ordered", "Jaxon"],
-  ["Uniqlo", 224.17, "2026-11-21", "refunded", "Jaxon", "2026-11-26"],
+  ["Uniqlo", 224.17, "2026-11-21", "returned", "Jaxon", "2026-11-26", 2],
   ["Urban Outfitters", 155.15, "2026-11-21", "failed", "Jaxon", "2026-11-25"],
-  ["FragranceNet", 308.07, "2026-11-20", "delivered", "Alex", "2026-11-25"],
-  ["Arc'teryx", 856.00, "2026-11-20", "refunded", "Alex", "2026-11-27"],
-  ["Bombas", 403.01, "2026-11-16", "refunded", "Alex", "2026-11-23"],
-  ["Gap", 184.75, "2026-11-15", "refunded", "Preston", "2026-11-20"],
-  ["Alo Yoga", 440.84, "2026-11-13", "refunded", "Preston", "2026-11-22"],
-  ["Patagonia", 512.40, "2026-10-30", "delivered", "Preston", "2026-11-04"],
-  ["Sonos", 449.00, "2026-10-28", "delivered", "Abram", "2026-11-02"],
-  ["Ralph Lauren", 289.50, "2026-10-22", "refunded", "Abram", "2026-10-30"],
-  ["Salomon", 210.00, "2026-10-18", "delivered", "Alex", "2026-10-23"],
-  ["Govee", 89.99, "2026-10-12", "delivered", "Jaxon", "2026-10-15"],
-].map(([store, amount, date, status, by, resolved], i) => ({ id: i + 1, store, amount, date, status, by, resolved }));
+  ["FragranceNet", 308.07, "2026-11-20", "delivered", "Alex", "2026-11-25", 4],
+  ["Arc'teryx", 856.00, "2026-11-20", "returned", "Alex", "2026-11-27", 3],
+  ["Bombas", 403.01, "2026-11-16", "returned", "Alex", "2026-11-23", 4],
+  ["Gap", 184.75, "2026-11-15", "returned", "Preston", "2026-11-20", 2],
+  ["Alo Yoga", 440.84, "2026-11-13", "returned", "Preston", "2026-11-22", 3],
+  ["Patagonia", 512.40, "2026-10-30", "delivered", "Preston", "2026-11-04", 5],
+  ["Sonos", 449.00, "2026-10-28", "delivered", "Abram", "2026-11-02", 5],
+  ["Ralph Lauren", 289.50, "2026-10-22", "returned", "Abram", "2026-10-30", 2],
+  ["Salomon", 210.00, "2026-10-18", "delivered", "Alex", "2026-10-23", 4],
+  ["Govee", 89.99, "2026-10-12", "delivered", "Jaxon", "2026-10-15", 3],
+].map(([store, amount, date, status, by, resolved, rating], i) => ({ id: i + 1, store, amount, date, status, by, resolved, rating }));
 let nextId = orders.length + 1;
 
 const CATEGORIES = [
@@ -544,7 +619,7 @@ function renderStats() {
   const monthKey = TODAY.slice(0, 7);
   const thisMonth = orders.filter(o => o.date.startsWith(monthKey));
   const open = orders.filter(o => o.status === "ordered");
-  const refunded = orders.filter(o => o.status === "refunded");
+  const returned = orders.filter(o => o.status === "returned");
   const rated = orders.filter(o => o.resolved);
   const avgDays = rated.length ? Math.round(rated.reduce((t, o) => t + days(o.date, o.resolved), 0) / rated.length) : 0;
 
@@ -552,7 +627,7 @@ function renderStats() {
     ["Total value", moneyShort(sum(orders)), `${money.format(sum(thisMonth))} this month`, true],
     ["Orders", orders.length, `${thisMonth.length} this month`],
     ["On the way", open.length, `${money.format(sum(open))} pending`],
-    ["Refunded", money.format(sum(refunded)), `${refunded.length} orders · avg ${avgDays} days to resolve`],
+    ["Returned", money.format(sum(returned)), `${returned.length} orders · avg ${avgDays} days to resolve`],
   ].map(([l, v, s, g]) => `
     <div class="stat">
       <div class="stat-label">${l}</div>
@@ -614,6 +689,64 @@ function row(o) {
     </button>`;
 }
 
+const STAR = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg>`;
+const stars = (n, sz = 14) => `<span class="stars" style="--sz:${sz}px" aria-label="${n} out of 5 stars">${
+  [1, 2, 3, 4, 5].map(i => i <= Math.round(n) ? STAR : STAR.replace("<svg", '<svg class="off"')).join("")}</span>`;
+
+/* ---------------- Store drawer ---------------- */
+let drawerStore = null;
+const sameStore = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+function openStore(name) {
+  drawerStore = name;
+  renderDrawer();
+  $("#drawer").classList.add("open"); $("#drawerBg").classList.add("open");
+  $("#drawer").scrollTop = 0;
+  setTimeout(() => $("#dClose").focus(), 50);
+}
+function closeStore() { drawerStore = null; $("#drawer").classList.remove("open"); $("#drawerBg").classList.remove("open"); }
+
+function renderDrawer() {
+  if (!drawerStore) return;
+  const name = drawerStore;
+  const list = orders.filter(o => sameStore(o.store, name)).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const cat = (CATEGORIES.find(([, st]) => st.some(x => sameStore(x, name))) || ["Store"])[0];
+  const total = list.reduce((t, o) => t + o.amount, 0);
+  const resolved = list.filter(o => o.resolved);
+  const avgDays = resolved.length ? resolved.reduce((t, o) => t + days(o.date, o.resolved), 0) / resolved.length : null;
+  const rated = list.filter(o => o.rating);
+  const avgRating = rated.length ? rated.reduce((t, o) => t + o.rating, 0) / rated.length : null;
+  const people = [...new Set(list.map(o => o.by))];
+
+  $("#dTile").innerHTML = tile(name);
+  $("#dTitle").textContent = name;
+  $("#dSub").textContent = `${cat} · ${list.length} order${list.length === 1 ? "" : "s"}`;
+  $("#dNew").textContent = `New order from ${name}`;
+
+  $("#dStats").innerHTML = `
+    <div class="stat"><div class="stat-label">Total value</div><div class="stat-value num">${money.format(total)}</div>
+      <div class="stat-sub">${people.length ? `${people.length} ${people.length === 1 ? "person" : "people"}` : "No orders yet"}</div></div>
+    <div class="stat"><div class="stat-label">Avg. resolution</div><div class="stat-value num">${avgDays === null ? "—" : avgDays.toFixed(1) + "d"}</div>
+      <div class="stat-sub">${resolved.length ? `from ${resolved.length} order${resolved.length === 1 ? "" : "s"}` : "Nothing resolved yet"}</div></div>
+    <div class="stat rating">
+      <div><div class="stat-label">Avg. rating</div>
+        <div class="stat-sub">${rated.length ? `${rated.length} rating${rated.length === 1 ? "" : "s"}` : "No ratings yet"}</div></div>
+      <div class="stat-value num">${avgRating === null ? stars(0, 20) : stars(avgRating, 20) + avgRating.toFixed(1)}</div>
+    </div>`;
+
+  $("#dList").innerHTML = list.length ? list.map(o => {
+    const dates = o.resolved
+      ? `${md(o.date)}<span class="arrow" aria-label="to">→</span>${md(o.resolved)}<span class="dur" data-s="${o.status}">${days(o.date, o.resolved)}d</span>`
+      : md(o.date);
+    return `
+      <button class="drow" data-id="${o.id}">
+        ${avatar(o.by)}
+        <div class="info"><div class="amt num">${money.format(o.amount)}</div><div class="meta num">${dates}</div></div>
+        <div class="end"><span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>${o.rating ? stars(o.rating, 12) : ""}</div>
+      </button>`;
+  }).join("") : `<div class="d-empty">No orders from ${esc(name)} yet.</div>`;
+}
+
 /* ---------------- Stores ---------------- */
 function renderStores() {
   const cutoff = new Date(today); cutoff.setDate(cutoff.getDate() - 30);
@@ -651,18 +784,20 @@ function allStores() {
   return [...new Set([...orders.map(o => o.store), ...CATEGORIES.flatMap(([, s]) => s)])].sort();
 }
 
-function openSheet(id) {
+let fRating = 0;
+function openSheet(id, presetStore) {
   editing = id ? orders.find(o => o.id === id) : null;
   const o = editing;
   $("#sheetTitle").textContent = o ? "Edit Order" : "New Order";
   $("#saveBtn").textContent = o ? "Save" : "Add Order";
   $("#deleteBtn").hidden = !o;
   $("#fAmount").value = o ? o.amount.toFixed(2) : "";
-  $("#fStore").value = o ? o.store : "";
+  $("#fStore").value = o ? o.store : (presetStore || "");
   $("#fDate").value = o ? o.date : TODAY;
   $("#fResolved").value = o?.resolved || TODAY;
   fStatus = o ? o.status : "ordered";
   fBy = o ? o.by : fBy;
+  fRating = o?.rating || 0;
 
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
 
@@ -682,8 +817,16 @@ function renderSheetControls() {
   renderResolve();
 }
 
+function renderRating() {
+  $("#fRate").innerHTML = [1, 2, 3, 4, 5].map(i =>
+    `<button type="button" class="${i <= fRating ? "on" : ""}" data-r="${i}" role="radio" aria-checked="${i === fRating}" aria-label="${i} star${i > 1 ? "s" : ""}">${STAR}</button>`
+  ).join("");
+}
+
 function renderResolve() {
   const open = fStatus !== "ordered";
+  $("#rateRow").hidden = !(fStatus === "delivered" || fStatus === "returned");
+  renderRating();
   $("#resolveWrap").classList.toggle("open", open);
   $("#fResolved").tabIndex = open ? 0 : -1;
   if (!open) return;
@@ -717,11 +860,12 @@ function save(e) {
     $("#fResolved").focus();
     return;
   }
+  const rating = (fStatus === "delivered" || fStatus === "returned") && fRating ? fRating : undefined;
   if (editing) {
-    Object.assign(editing, { store, amount, date, status: fStatus, by: fBy, resolved });
+    Object.assign(editing, { store, amount, date, status: fStatus, by: fBy, resolved, rating });
     toast(`${store} updated`);
   } else {
-    orders.push({ id: nextId++, store, amount, date, status: fStatus, by: fBy, resolved });
+    orders.push({ id: nextId++, store, amount, date, status: fStatus, by: fBy, resolved, rating });
     toast(`${store} · ${money.format(amount)} added`);
   }
   closeSheet(); renderAll();
@@ -757,7 +901,7 @@ $("#themeBtn").addEventListener("click", () => {
   try { localStorage.setItem("theme-v2", t); } catch (e) {}
 });
 
-function renderAll() { renderStats(); renderFilters(); renderList(); renderStores(); }
+function renderAll() { renderStats(); renderFilters(); renderList(); renderStores(); renderDrawer(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -766,10 +910,18 @@ $("#filters").addEventListener("click", e => { const b = e.target.closest("butto
 $("#q").addEventListener("input", e => { state.q = e.target.value; renderList(); });
 $("#sq").addEventListener("input", e => { state.sq = e.target.value; renderStores(); });
 $("#list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) openSheet(+r.dataset.id); });
-$("#cards").addEventListener("click", e => {
-  const c = e.target.closest(".chip"); if (!c) return;
-  state.q = c.dataset.store; state.filter = "all"; $("#q").value = state.q;
-  renderFilters(); renderList(); setView("orders");
+$("#cards").addEventListener("click", e => { const c = e.target.closest(".chip"); if (c) openStore(c.dataset.store); });
+$("#list").addEventListener("click", e => {
+  const t = e.target.closest(".mono"); if (!t) return;
+  e.stopPropagation(); openStore(orders.find(o => o.id === +t.closest(".row").dataset.id).store);
+}, true);
+$("#dClose").addEventListener("click", closeStore);
+$("#drawerBg").addEventListener("click", closeStore);
+$("#dList").addEventListener("click", e => { const r = e.target.closest(".drow"); if (r) openSheet(+r.dataset.id); });
+$("#dNew").addEventListener("click", () => openSheet(null, drawerStore));
+$("#fRate").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const r = +b.dataset.r; fRating = fRating === r ? 0 : r; renderRating();
 });
 
 $("#newBtn").addEventListener("click", () => openSheet());
@@ -791,6 +943,7 @@ $("#deleteBtn").addEventListener("click", () => {
 document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if (e.key === "Escape" && $("#backdrop").classList.contains("open")) closeSheet();
+  else if (e.key === "Escape" && drawerStore) closeStore();
   else if (!typing && !e.metaKey && !e.ctrlKey && (e.key === "n" || e.key === "N") && !$("#backdrop").classList.contains("open")) { e.preventDefault(); openSheet(); }
   else if (!typing && e.key === "/") { e.preventDefault(); (state.view === "orders" ? $("#q") : $("#sq")).focus(); }
 });
