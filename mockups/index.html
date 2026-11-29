@@ -19,6 +19,7 @@
     --fill: rgba(118, 118, 128, .12);
     --fill-2: rgba(118, 118, 128, .08);
     --accent: #0071e3;
+    --danger: #e0352b;
     --star: #f5a000; --star-off: rgba(118, 118, 128, .28);
     --accent-hover: #0077ed;
     --bar: rgba(235, 235, 238, .72);
@@ -40,7 +41,7 @@
       --bg: #161618; --surface: #222225; --surface-hover: #2a2a2e;
       --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93;
       --line: rgba(255, 255, 255, .09); --fill: rgba(118, 118, 128, .24); --fill-2: rgba(118, 118, 128, .16);
-      --accent: #0a84ff; --accent-hover: #409cff; --star: #ffb340; --star-off: rgba(160, 160, 170, .3); --bar: rgba(22, 22, 24, .72);
+      --accent: #0a84ff; --accent-hover: #409cff; --danger: #ff453a; --star: #ffb340; --star-off: rgba(160, 160, 170, .3); --bar: rgba(22, 22, 24, .72);
       --shadow: none; --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .6);
       --s-ordered: #409cff;   --s-ordered-bg: rgba(10, 132, 255, .18);
       --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
@@ -54,7 +55,7 @@
     --bg: #161618; --surface: #222225; --surface-hover: #2a2a2e;
     --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93;
     --line: rgba(255, 255, 255, .09); --fill: rgba(118, 118, 128, .24); --fill-2: rgba(118, 118, 128, .16);
-    --accent: #0a84ff; --accent-hover: #409cff; --star: #ffb340; --star-off: rgba(160, 160, 170, .3); --bar: rgba(22, 22, 24, .72);
+    --accent: #0a84ff; --accent-hover: #409cff; --danger: #ff453a; --star: #ffb340; --star-off: rgba(160, 160, 170, .3); --bar: rgba(22, 22, 24, .72);
     --shadow: none; --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .6);
     --s-ordered: #409cff;   --s-ordered-bg: rgba(10, 132, 255, .18);
     --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
@@ -301,6 +302,27 @@
 
   [hidden] { display: none !important; }
 
+  /* ---------- Delete confirmation ---------- */
+  .confirm-bg {
+    position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.35);
+    display: grid; place-items: center; padding: 16px;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .confirm-bg.open { opacity: 1; pointer-events: auto; }
+  .confirm {
+    width: 100%; max-width: 320px; background: var(--surface); border-radius: 22px; padding: 24px 20px 18px;
+    text-align: center; box-shadow: var(--sheet-shadow); transform: scale(.94); transition: transform .25s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .confirm-bg.open .confirm { transform: none; }
+  .confirm .mono { margin: 0 auto 14px; width: 52px; height: 52px; border-radius: 14px; }
+  .confirm h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .confirm p { margin: 6px 0 0; color: var(--text-2); font-size: 14px; }
+  .confirm .c-order { color: var(--text); font-weight: 500; }
+  .c-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
+  .c-actions .btn { justify-content: center; padding: 11px 16px; font-size: 15px; }
+  .c-delete { background: var(--danger); color: #fff; }
+  .c-delete:hover { filter: brightness(1.08); }
+
   /* ---------- Store drawer ---------- */
   .drawer-bg {
     position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.28);
@@ -504,6 +526,18 @@
       <button type="submit" class="btn btn-primary" id="saveBtn">Add Order</button>
     </div>
   </form>
+</div>
+
+<div class="confirm-bg" id="confirmBg">
+  <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText">
+    <div id="cTile"></div>
+    <h3 id="cTitle">Delete this order?</h3>
+    <p id="cText"></p>
+    <div class="c-actions">
+      <button type="button" class="btn btn-ghost" id="cCancel">Cancel</button>
+      <button type="button" class="btn c-delete" id="cDelete">Delete</button>
+    </div>
+  </div>
 </div>
 
 <div class="drawer-bg" id="drawerBg"></div>
@@ -938,16 +972,29 @@ $("#people").addEventListener("click", e => { const b = e.target.closest("button
 $("#fStatus").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { fStatus = b.dataset.st; renderSheetControls(); } });
 $("#fResolved").addEventListener("input", renderResolve);
 $("#fDate").addEventListener("input", renderResolve);
-$("#deleteBtn").addEventListener("click", () => {
+function openConfirm() {
   if (!editing) return;
+  const o = editing;
+  $("#cTile").innerHTML = tile(o.store);
+  $("#cText").innerHTML = `<span class="c-order">${esc(o.store)} · ${money.format(o.amount)} · ${md(o.date)}</span><br>This can't be undone.`;
+  $("#confirmBg").classList.add("open");
+  setTimeout(() => $("#cCancel").focus(), 50);
+}
+function closeConfirm() { $("#confirmBg").classList.remove("open"); }
+$("#deleteBtn").addEventListener("click", openConfirm);
+$("#cCancel").addEventListener("click", () => { closeConfirm(); $("#deleteBtn").focus(); });
+$("#confirmBg").addEventListener("mousedown", e => { if (e.target.id === "confirmBg") closeConfirm(); });
+$("#cDelete").addEventListener("click", () => {
+  if (!editing) return closeConfirm();
   const name = editing.store;
   orders = orders.filter(o => o !== editing);
-  closeSheet(); renderAll(); toast(`${name} deleted`);
+  closeConfirm(); closeSheet(); renderAll(); toast(`${name} order deleted`);
 });
 
 document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
-  if (e.key === "Escape" && $("#backdrop").classList.contains("open")) closeSheet();
+  if (e.key === "Escape" && $("#confirmBg").classList.contains("open")) closeConfirm();
+  else if (e.key === "Escape" && $("#backdrop").classList.contains("open")) closeSheet();
   else if (e.key === "Escape" && drawerStore) closeStore();
   else if (!typing && !e.metaKey && !e.ctrlKey && (e.key === "n" || e.key === "N") && !$("#backdrop").classList.contains("open")) { e.preventDefault(); openSheet(); }
   else if (!typing && e.key === "/") { e.preventDefault(); (state.view === "orders" ? $("#q") : $("#sq")).focus(); }
