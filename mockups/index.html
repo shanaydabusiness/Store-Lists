@@ -446,7 +446,13 @@
 
 <script>
 /* ---------------- Sample data ---------------- */
-const PEOPLE = { Abram: 275, Alex: 165, Jaxon: 28, Preston: 212 };
+// Soft pastels that follow the brand gradient (sky -> lavender -> orchid -> blush); [background, initials]
+const PEOPLE = {
+  Abram:   ["#E8D5F7", "#7338A8"],  // orchid
+  Alex:    ["#CFE6F8", "#1B6A99"],  // sky
+  Jaxon:   ["#F9D3DD", "#A3304F"],  // blush
+  Preston: ["#D9DDFF", "#3F45B5"],  // lavender
+};
 const STATUSES = ["ordered", "delivered", "failed", "refunded"];
 const LABEL = { all: "All", ordered: "Ordered", delivered: "Delivered", failed: "Failed", refunded: "Refunded" };
 
@@ -512,7 +518,11 @@ const tile = s => {
     ? `<div class="mono logo${l[1] ? " full" : ""}"><img src="${l[0]}" alt=""></div>`
     : `<div class="mono" style="--h:${hue(s)}">${monogram(s)}</div>`;
 };
-const avatar = name => `<span class="av" style="--h:${PEOPLE[name] ?? hue(name)}">${initials(name)}</span>`;
+const avatar = name => {
+  const c = PEOPLE[name];
+  const style = c ? `background:${c[0]};color:${c[1]}` : `--h:${hue(name)}`;
+  return `<span class="av" style="${style}">${initials(name)}</span>`;
+};
 
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const TODAY = iso(today);
