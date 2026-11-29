@@ -1,0 +1,75 @@
+-- Store Lists schema. Safe to run on every start (everything is "if not exists").
+-- Money is stored in cents; dates as YYYY-MM-DD text so they never shift with time zones.
+
+create table if not exists people (
+  name     text primary key,
+  bg       text not null,
+  fg       text not null,
+  position int  not null default 0
+);
+
+create table if not exists categories (
+  id       serial primary key,
+  name     text not null unique,
+  position int  not null default 0
+);
+
+create table if not exists stores (
+  id          serial primary key,
+  name        text not null,
+  category_id int  not null references categories(id) on delete restrict,
+  domain      text
+);
+create unique index if not exists stores_name_lower on stores (lower(name));
+
+create table if not exists photos (
+  id         serial primary key,
+  mime       text  not null,
+  data       bytea not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists orders (
+  id           serial primary key,
+  store        text not null,
+  amount_cents int  not null check (amount_cents > 0),
+  ordered_on   text not null check (ordered_on ~ '^\d{4}-\d{2}-\d{2}$'),
+  status       text not null check (status in ('ordered', 'delivered', 'failed', 'returned')),
+  person       text not null,
+  resolved_on  text check (resolved_on is null or resolved_on ~ '^\d{4}-\d{2}-\d{2}$'),
+  rating       int  check (rating between 1 and 5),
+  created_at   timestamptz not null default now()
+);
+
+create table if not exists plans (
+  id         serial primary key,
+  store      text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists plan_items (
+  id          serial primary key,
+  plan_id     int  not null references plans(id) on delete cascade,
+  name        text not null,
+  details     text not null default '',
+  price_cents int  not null default 0 check (price_cents >= 0),
+  link        text not null default '',
+  person      text not null,
+  photo_id    int  references photos(id) on delete set null,
+  liked_by    text[] not null default '{}',
+  created_at  timestamptz not null default now()
+);
+
+-- Cached store logos (fetched from Google's favicon service). ok = false means "no usable logo".
+create table if not exists logos (
+  domain     text primary key,
+  mime       text,
+  data       bytea,
+  ok         boolean not null,
+  fetched_at timestamptz not null default now()
+);
+
+create table if not exists meta (
+  key   text primary key,
+  value text
+);

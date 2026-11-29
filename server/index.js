@@ -1,0 +1,324 @@
+import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { query, tx, migrate, kind, toBuffer } from "./db.js";
+import { logoForName, cleanDomain } from "./logos.js";
+import { unfurl } from "./unfurl.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+app.disable("x-powered-by");
+app.use(express.json({ limit: "6mb" }));
+
+/* ---------------- validation helpers ---------------- */
+class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
+const bad = (msg) => { throw new HttpError(400, msg); };
+const STATUSES = ["ordered", "delivered", "failed", "returned"];
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+const text = (v, field, max = 120, { optional = false } = {}) => {
+  const s = typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "";
+  if (!s && !optional) bad(`${field} is required.`);
+  if (s.length > max) bad(`${field} is too long.`);
+  return s;
+};
+const cents = (v, field, { allowZero = false } = {}) => {
+  const n = Math.round(Number(v) * 100);
+  if (!Number.isFinite(n) || n < 0 || (!allowZero && n === 0) || n > 100_000_000) bad(`${field} must be a positive amount.`);
+  return n;
+};
+const date = (v, field, { optional = false } = {}) => {
+  if ((v == null || v === "") && optional) return null;
+  if (typeof v !== "string" || !DATE.test(v) || isNaN(Date.parse(v))) bad(`${field} must be a date.`);
+  return v;
+};
+const id = (v) => { const n = Number(v); if (!Number.isInteger(n) || n <= 0) throw new HttpError(404, "Not found."); return n; };
+async function person(v) {
+  const name = text(v, "Person", 40);
+  const { rows } = await query("select 1 from people where name = $1", [name]);
+  if (!rows.length) bad("Pick someone from the list.");
+  return name;
+}
+
+function orderFields(b) {
+  const status = STATUSES.includes(b.status) ? b.status : bad("Pick a status.");
+  const orderedOn = date(b.date, "Order date");
+  const resolvedOn = status === "ordered" ? null : date(b.resolved, "Resolved date", { optional: true });
+  if (resolvedOn && resolvedOn < orderedOn) bad("The resolved date is before the order date.");
+  const rating = (status === "delivered" || status === "returned") && b.rating ? Number(b.rating) : null;
+  if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) bad("Rating must be 1 to 5 stars.");
+  return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, resolvedOn, rating };
+}
+
+async function savePhoto(q, dataUrl) {
+  const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl || "");
+  if (!m) bad("That photo couldn't be read.");
+  const data = Buffer.from(m[2], "base64");
+  if (data.length > 4_000_000) bad("That photo is too large.");
+  const { rows } = await q("insert into photos (mime, data) values ($1, $2) returning id", [m[1], data]);
+  return rows[0].id;
+}
+
+/* ---------------- read everything ---------------- */
+app.get("/api/state", async (req, res) => {
+  const [people, categories, stores, orders, plans, items] = await Promise.all([
+    query("select name, bg, fg from people order by position, name"),
+    query("select id, name from categories order by position, id"),
+    query("select id, name, category_id, domain from stores order by lower(name)"),
+    query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating
+           from orders order by ordered_on desc, id desc`),
+    query("select id, store from plans order by created_at desc, id desc"),
+    query(`select id, plan_id, name, details, price_cents, link, person, photo_id, liked_by
+           from plan_items order by created_at, id`),
+  ]);
+  res.set("cache-control", "no-store").json({
+    people: people.rows,
+    categories: categories.rows.map((c) => ({
+      id: c.id, name: c.name,
+      stores: stores.rows.filter((s) => s.category_id === c.id).map((s) => ({ id: s.id, name: s.name, domain: s.domain })),
+    })),
+    orders: orders.rows.map((o) => ({
+      id: o.id, store: o.store, amount: o.amount_cents / 100, date: o.ordered_on, status: o.status,
+      by: o.person, resolved: o.resolved_on || undefined, rating: o.rating || undefined,
+    })),
+    plans: plans.rows.map((p) => ({
+      id: p.id, store: p.store,
+      items: items.rows.filter((i) => i.plan_id === p.id).map((i) => ({
+        id: i.id, name: i.name, details: i.details, price: i.price_cents / 100, link: i.link, by: i.person,
+        photo: i.photo_id ? `/api/photos/${i.photo_id}` : null, photoId: i.photo_id, likedBy: i.liked_by || [],
+      })),
+    })),
+  });
+});
+
+/* ---------------- orders ---------------- */
+app.post("/api/orders", async (req, res) => {
+  const f = orderFields(req.body);
+  const by = await person(req.body.by);
+  const { rows } = await query(
+    `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating)
+     values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating]
+  );
+  res.status(201).json({ id: rows[0].id });
+});
+
+app.patch("/api/orders/:id", async (req, res) => {
+  const f = orderFields(req.body);
+  const by = await person(req.body.by);
+  const { rowCount } = await query(
+    `update orders set store = $1, amount_cents = $2, ordered_on = $3, status = $4, person = $5, resolved_on = $6, rating = $7
+     where id = $8`,
+    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, id(req.params.id)]
+  );
+  if (!rowCount) throw new HttpError(404, "That order no longer exists.");
+  res.json({ ok: true });
+});
+
+app.delete("/api/orders/:id", async (req, res) => {
+  await query("delete from orders where id = $1", [id(req.params.id)]);
+  res.json({ ok: true });
+});
+
+/* ---------------- stores ---------------- */
+async function categoryId(name) {
+  const { rows } = await query("select id from categories where name = $1", [text(name, "Category")]);
+  if (!rows.length) bad("Pick a category.");
+  return rows[0].id;
+}
+
+app.post("/api/stores", async (req, res) => {
+  const name = text(req.body.name, "Store name", 60);
+  const cat = await categoryId(req.body.category);
+  const { rows: dup } = await query(
+    "select s.name, c.name as category from stores s join categories c on c.id = s.category_id where lower(s.name) = lower($1)", [name]);
+  if (dup.length) bad(`${dup[0].name} is already on the list, under ${dup[0].category}.`);
+  const { rows } = await query("insert into stores (name, category_id, domain) values ($1, $2, $3) returning id",
+    [name, cat, cleanDomain(req.body.domain)]);
+  res.status(201).json({ id: rows[0].id });
+});
+
+app.patch("/api/stores/:id", async (req, res) => {
+  const storeId = id(req.params.id);
+  const name = text(req.body.name, "Store name", 60);
+  const cat = await categoryId(req.body.category);
+  await tx(async (q) => {
+    const { rows: [old] } = await q("select name, domain from stores where id = $1", [storeId]);
+    if (!old) throw new HttpError(404, "That store no longer exists.");
+    const { rows: clash } = await q("select name from stores where lower(name) = lower($1) and id <> $2", [name, storeId]);
+    if (clash.length) bad(`${clash[0].name} is already on the list.`);
+    const domain = "domain" in req.body ? cleanDomain(req.body.domain) : old.domain;
+    await q("update stores set name = $1, category_id = $2, domain = $3 where id = $4", [name, cat, domain, storeId]);
+    if (name !== old.name) {
+      // keep existing orders and lists linked to the renamed store
+      await q("update orders set store = $1 where lower(store) = lower($2)", [name, old.name]);
+      await q("update plans set store = $1 where lower(store) = lower($2)", [name, old.name]);
+    }
+  });
+  res.json({ ok: true });
+});
+
+app.delete("/api/stores/:id", async (req, res) => {
+  await query("delete from stores where id = $1", [id(req.params.id)]); // past orders keep the store name
+  res.json({ ok: true });
+});
+
+/* ---------------- Up Next: lists and items ---------------- */
+app.post("/api/plans", async (req, res) => {
+  let store = text(req.body.store, "Store", 60);
+  const { rows: known } = await query("select name from stores where lower(name) = lower($1)", [store]);
+  store = known[0]?.name || store;
+  const { rows: dup } = await query("select 1 from plans where lower(store) = lower($1)", [store]);
+  if (dup.length) bad(`There's already a ${store} list.`);
+  const { rows } = await query("insert into plans (store) values ($1) returning id", [store]);
+  res.status(201).json({ id: rows[0].id, store });
+});
+
+app.delete("/api/plans/:id", async (req, res) => {
+  await tx(async (q) => {
+    const { rows } = await q("delete from plan_items where plan_id = $1 returning photo_id", [id(req.params.id)]);
+    for (const r of rows) if (r.photo_id) await q("delete from photos where id = $1", [r.photo_id]);
+    await q("delete from plans where id = $1", [id(req.params.id)]);
+  });
+  res.json({ ok: true });
+});
+
+// "Mark as ordered": turn a list into an order in one step
+app.post("/api/plans/:id/complete", async (req, res) => {
+  const f = orderFields(req.body);
+  const by = await person(req.body.by);
+  const planId = id(req.params.id);
+  const orderId = await tx(async (q) => {
+    const { rows: [order] } = await q(
+      `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating)
+       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+      [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating]
+    );
+    const { rows } = await q("delete from plan_items where plan_id = $1 returning photo_id", [planId]);
+    for (const r of rows) if (r.photo_id) await q("delete from photos where id = $1", [r.photo_id]);
+    await q("delete from plans where id = $1", [planId]);
+    return order.id;
+  });
+  res.status(201).json({ id: orderId });
+});
+
+async function itemFields(b) {
+  return {
+    name: text(b.name, "Item", 120),
+    details: text(b.details, "Details", 120, { optional: true }),
+    price: b.price === "" || b.price == null ? 0 : cents(b.price, "Price", { allowZero: true }),
+    link: (() => {
+      const l = text(b.link, "Link", 2000, { optional: true });
+      if (l && !/^https?:\/\//i.test(l)) bad("Links need to start with http:// or https://");
+      return l;
+    })(),
+    by: await person(b.by),
+  };
+}
+
+app.post("/api/plans/:id/items", async (req, res) => {
+  const planId = id(req.params.id);
+  const f = await itemFields(req.body);
+  const itemId = await tx(async (q) => {
+    const { rows: plan } = await q("select 1 from plans where id = $1", [planId]);
+    if (!plan.length) throw new HttpError(404, "That list no longer exists.");
+    const photoId = req.body.photoData ? await savePhoto(q, req.body.photoData) : (req.body.photoId ? id(req.body.photoId) : null);
+    const { rows } = await q(
+      `insert into plan_items (plan_id, name, details, price_cents, link, person, photo_id)
+       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+      [planId, f.name, f.details, f.price, f.link, f.by, photoId]
+    );
+    return rows[0].id;
+  });
+  res.status(201).json({ id: itemId });
+});
+
+app.patch("/api/items/:id", async (req, res) => {
+  const itemId = id(req.params.id);
+  const f = await itemFields(req.body);
+  await tx(async (q) => {
+    const { rows: [old] } = await q("select photo_id from plan_items where id = $1", [itemId]);
+    if (!old) throw new HttpError(404, "That item no longer exists.");
+    let photoId = old.photo_id;
+    if (req.body.photoData) photoId = await savePhoto(q, req.body.photoData);
+    else if (req.body.photoId !== undefined) photoId = req.body.photoId ? id(req.body.photoId) : null;
+    await q(`update plan_items set name = $1, details = $2, price_cents = $3, link = $4, person = $5, photo_id = $6 where id = $7`,
+      [f.name, f.details, f.price, f.link, f.by, photoId, itemId]);
+    if (old.photo_id && old.photo_id !== photoId) await q("delete from photos where id = $1", [old.photo_id]);
+  });
+  res.json({ ok: true });
+});
+
+app.delete("/api/items/:id", async (req, res) => {
+  await tx(async (q) => {
+    const { rows } = await q("delete from plan_items where id = $1 returning photo_id", [id(req.params.id)]);
+    if (rows[0]?.photo_id) await q("delete from photos where id = $1", [rows[0].photo_id]);
+  });
+  res.json({ ok: true });
+});
+
+// Hearts: no sign-in, so each device (a random id the browser keeps) counts once.
+app.post("/api/items/:id/like", async (req, res) => {
+  const who = typeof req.body.device === "string" && /^[a-z0-9-]{8,64}$/.test(req.body.device) ? req.body.device : bad("Missing device id.");
+  const { rows } = await query(
+    `update plan_items set liked_by = case when $1 = any(liked_by) then array_remove(liked_by, $1) else array_append(liked_by, $1) end
+     where id = $2 returning liked_by`,
+    [who, id(req.params.id)]
+  );
+  if (!rows.length) throw new HttpError(404, "That item no longer exists.");
+  res.json({ likedBy: rows[0].liked_by });
+});
+
+/* ---------------- photos, logos, link autofill ---------------- */
+app.get("/api/photos/:id", async (req, res) => {
+  const { rows } = await query("select mime, data from photos where id = $1", [id(req.params.id)]);
+  if (!rows.length) throw new HttpError(404, "Not found.");
+  res.set({ "content-type": rows[0].mime, "cache-control": "public, max-age=31536000, immutable" }).send(toBuffer(rows[0].data));
+});
+
+app.get("/api/logo", async (req, res) => {
+  const name = text(req.query.name, "Store", 80);
+  const logo = await logoForName(name);
+  if (!logo) return res.status(404).set("cache-control", "public, max-age=86400").end();
+  res.set({ "content-type": logo.mime, "cache-control": "public, max-age=604800" }).send(logo.data);
+});
+
+app.post("/api/unfurl", async (req, res) => {
+  const url = text(req.body.url, "Link", 2000);
+  let info;
+  try { info = await unfurl(url); } catch (err) { throw new HttpError(422, err.message || "Couldn't read that link."); }
+  let photoId = null;
+  if (info.image) {
+    const { rows } = await query("insert into photos (mime, data) values ($1, $2) returning id", [info.image.mime, info.image.data]);
+    photoId = rows[0].id;
+  }
+  // match the link's website to a store on the list (www.gap.com -> Gap)
+  const host = new URL(info.finalUrl).hostname.replace(/^www\./, "");
+  const { rows: stores } = await query("select name, domain from stores where domain is not null");
+  const store = stores.find((s) => host === s.domain || host.endsWith("." + s.domain))?.name || null;
+  res.json({ name: info.name, price: info.price, photoId, photo: photoId ? `/api/photos/${photoId}` : null, store });
+});
+
+app.get("/healthz", async (req, res) => {
+  await query("select 1");
+  res.json({ ok: true });
+});
+
+/* ---------------- web app ---------------- */
+app.use(express.static(path.join(here, "..", "public"), { maxAge: "5m" }));
+app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
+
+app.use((err, req, res, next) => {
+  const status = err.status || (err.type === "entity.too.large" ? 413 : 500);
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status >= 500 ? "Something went wrong on the server. Try again." : err.message });
+});
+
+const seeded = await migrate();
+// Photos read from links but never saved to an item are removed after a day.
+await query(`delete from photos where created_at < now() - interval '1 day'
+             and id not in (select photo_id from plan_items where photo_id is not null)`);
+const port = Number(process.env.PORT) || 3000;
+app.listen(port, () => {
+  console.log(`Store Lists running on http://localhost:${port}  (database: ${kind}${seeded ? ", loaded starting data" : ""})`);
+});

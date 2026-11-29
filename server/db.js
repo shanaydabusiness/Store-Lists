@@ -1,0 +1,77 @@
+// Database access.
+// - With DATABASE_URL set (Railway), connects to that Postgres.
+// - Without it (your laptop), runs an embedded Postgres (PGlite) stored in ./.data, so no setup is needed.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { PEOPLE, CATEGORIES, ORDERS } from "./seed-data.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+let query, tx, exec, close, kind;
+
+if (process.env.DATABASE_URL) {
+  const { default: pg } = await import("pg");
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+  kind = "postgres";
+  query = (text, params) => pool.query(text, params);
+  exec = (sql) => pool.query(sql);
+  tx = async (fn) => {
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      const result = await fn((t, p) => client.query(t, p));
+      await client.query("commit");
+      return result;
+    } catch (err) {
+      await client.query("rollback");
+      throw err;
+    } finally {
+      client.release();
+    }
+  };
+  close = () => pool.end();
+} else {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const dir = process.env.PGLITE_DIR || path.join(here, "..", ".data", "pglite");
+  fs.mkdirSync(dir, { recursive: true });
+  const lite = new PGlite(dir);
+  kind = `embedded (${path.relative(process.cwd(), dir) || dir})`;
+  // PGlite reports changed rows as affectedRows; give it the same shape as pg (rowCount).
+  const shape = (r) => ({ rows: r.rows, rowCount: r.affectedRows ?? r.rows.length });
+  query = async (text, params) => shape(await lite.query(text, params));
+  exec = (sql) => lite.exec(sql);
+  tx = (fn) => lite.transaction((t) => fn(async (s, p) => shape(await t.query(s, p))));
+  close = () => lite.close();
+}
+
+export { query, tx, close, kind };
+
+// bytea comes back as a Buffer from pg and a Uint8Array from PGlite.
+export const toBuffer = (v) => (v == null ? null : Buffer.from(v));
+
+export async function migrate() {
+  await exec(fs.readFileSync(path.join(here, "schema.sql"), "utf8"));
+  const { rows } = await query("select value from meta where key = 'seeded'");
+  if (rows.length) return false;
+
+  await tx(async (q) => {
+    for (const [i, p] of PEOPLE.entries()) {
+      await q("insert into people (name, bg, fg, position) values ($1, $2, $3, $4) on conflict do nothing", [p.name, p.bg, p.fg, i]);
+    }
+    for (const [i, c] of CATEGORIES.entries()) {
+      const { rows: [cat] } = await q("insert into categories (name, position) values ($1, $2) returning id", [c.name, i]);
+      for (const [name, domain] of c.stores) {
+        await q("insert into stores (name, category_id, domain) values ($1, $2, $3)", [name, cat.id, domain]);
+      }
+    }
+    for (const [store, amount, orderedOn, status, person, resolvedOn] of ORDERS) {
+      await q(
+        "insert into orders (store, amount_cents, ordered_on, status, person, resolved_on) values ($1, $2, $3, $4, $5, $6)",
+        [store, Math.round(amount * 100), orderedOn, status, person, resolvedOn]
+      );
+    }
+    await q("insert into meta (key, value) values ('seeded', $1)", [new Date().toISOString()]);
+  });
+  return true;
+}
