@@ -302,6 +302,21 @@
 
   [hidden] { display: none !important; }
 
+  /* ---------- Stores: collapse + add ---------- */
+  .more-btn {
+    border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 500;
+    padding: 6px 2px; margin-top: 14px; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .more-btn:hover { text-decoration: underline; }
+  .more-btn svg { transition: transform .2s; }
+  .more-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .chip.just-added { animation: pop 1.6s ease; }
+  @keyframes pop { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 30% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .frow select { border: 0; outline: none; background: none; text-align: right; font-size: 15px; color: var(--text); flex: 1; min-width: 0; cursor: pointer; }
+  .frow select option { color: #1d1d1f; }
+  .add-error { color: var(--s-failed); font-size: 13px; margin: 8px 4px 0; min-height: 18px; }
+  .sheet.small { max-width: 400px; }
+
   /* ---------- Delete confirmation ---------- */
   .confirm-bg {
     position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.35);
@@ -488,6 +503,10 @@
         <input id="sq" type="search" placeholder="Find a store" autocomplete="off">
       </label>
       <span class="legend"><i></i>Ordered from in the last 30 days</span>
+      <button type="button" class="btn btn-ghost" id="addStoreBtn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Add store
+      </button>
     </div>
     <div class="cards" id="cards"></div>
     <p class="foot">Tap a store to see its orders and ratings</p>
@@ -532,6 +551,25 @@
     <div class="sheet-foot">
       <button type="button" class="btn btn-danger" id="deleteBtn" hidden>Delete</button>
       <button type="submit" class="btn btn-primary" id="saveBtn">Add Order</button>
+    </div>
+  </form>
+</div>
+
+<div class="backdrop" id="storeBackdrop">
+  <form class="sheet small" id="storeSheet" role="dialog" aria-modal="true" aria-labelledby="storeSheetTitle" autocomplete="off">
+    <div class="sheet-head">
+      <h3 id="storeSheetTitle">Add Store</h3>
+      <button type="button" class="icon-btn" id="storeClose" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="fgroup" style="margin-top:20px">
+      <label class="frow"><span>Name</span><input id="sName" placeholder="Store name"></label>
+      <label class="frow"><span>Category</span><select id="sCat"></select></label>
+    </div>
+    <p class="add-error" id="sError" role="alert"></p>
+    <div class="sheet-foot" style="margin-top:12px">
+      <button type="submit" class="btn btn-primary">Add Store</button>
     </div>
   </form>
 </div>
@@ -820,6 +858,10 @@ function renderDrawer() {
 }
 
 /* ---------------- Stores ---------------- */
+const STORE_LIMIT = 20;
+const expanded = new Set();
+let justAdded = null;
+
 function renderStores() {
   const cutoff = new Date(today); cutoff.setDate(cutoff.getDate() - 30);
   const hot = new Set(orders.filter(o => parse(o.date) >= cutoff).map(o => o.store.toLowerCase()));
@@ -830,18 +872,48 @@ function renderStores() {
   $("#cats").innerHTML = CATEGORIES.map(([c]) => `<a href="#cat-${hue(c)}">${esc(c)}</a>`).join("");
 
   const html = CATEGORIES.map(([c, stores], i) => {
-    const shown = stores.filter(s => !q || s.toLowerCase().includes(q));
-    if (!shown.length) return "";
+    const matches = stores.filter(s => !q || s.toLowerCase().includes(q));
+    if (!matches.length) return "";
+    const open = q || expanded.has(c) || matches.length <= STORE_LIMIT;
+    const shown = open ? matches : matches.slice(0, STORE_LIMIT);
+    const more = matches.length > STORE_LIMIT && !q
+      ? `<button type="button" class="more-btn" data-cat="${esc(c)}" aria-expanded="${expanded.has(c)}">${expanded.has(c) ? "Show less" : `Show all ${matches.length}`}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`
+      : "";
     return `
       <section class="card${i === 0 && !q ? " wide" : ""}" id="cat-${hue(c)}">
         <h2>${esc(c)}</h2>
         <p class="count">${stores.length} stores</p>
         <div class="chips">${shown.map(s =>
-          `<button class="chip${hot.has(s.toLowerCase()) ? " hot" : ""}" data-store="${esc(s)}">${chipLogo(s)}${esc(s)}</button>`
-        ).join("")}</div>
+          `<button class="chip${hot.has(s.toLowerCase()) ? " hot" : ""}${s === justAdded ? " just-added" : ""}" data-store="${esc(s)}">${chipLogo(s)}${esc(s)}</button>`
+        ).join("")}</div>${more}
       </section>`;
   }).join("");
   $("#cards").innerHTML = html || `<div class="empty" style="grid-column:1/-1"><strong>No stores match</strong>Try another name.</div>`;
+}
+
+function openAddStore() {
+  $("#sName").value = ""; $("#sError").textContent = "";
+  $("#sCat").innerHTML = CATEGORIES.map(([c]) => `<option>${esc(c)}</option>`).join("");
+  $("#storeBackdrop").classList.add("open");
+  setTimeout(() => $("#sName").focus(), 60);
+}
+function closeAddStore() { $("#storeBackdrop").classList.remove("open"); }
+function addStore(e) {
+  e.preventDefault();
+  const name = $("#sName").value.trim().replace(/\s+/g, " ");
+  const cat = $("#sCat").value;
+  if (!name) { $("#sError").textContent = "Type the store's name."; $("#sName").focus(); return; }
+  const existing = CATEGORIES.find(([, st]) => st.some(x => sameStore(x, name)));
+  if (existing) { const real = existing[1].find(x => sameStore(x, name)); $("#sError").textContent = `${real} is already on the list, under ${existing[0]}.`; $("#sName").focus(); return; }
+  const entry = CATEGORIES.find(([c]) => c === cat);
+  entry[1].push(name); entry[1].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  if (entry[1].indexOf(name) >= STORE_LIMIT) expanded.add(cat);
+  justAdded = name; state.sq = ""; $("#sq").value = "";
+  closeAddStore(); renderStores(); justAdded = null;
+  const chip = document.querySelector(`.chip[data-store="${CSS.escape(name)}"]`);
+  chip?.scrollIntoView({ behavior: "smooth", block: "center" });
+  toast(`${name} added to ${cat}`);
 }
 
 function chipLogo(s) {
@@ -982,7 +1054,16 @@ $("#filters").addEventListener("click", e => { const b = e.target.closest("butto
 $("#q").addEventListener("input", e => { state.q = e.target.value; renderList(); });
 $("#sq").addEventListener("input", e => { state.sq = e.target.value; renderStores(); });
 $("#list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) openSheet(+r.dataset.id); });
-$("#cards").addEventListener("click", e => { const c = e.target.closest(".chip"); if (c) openStore(c.dataset.store); });
+$("#cards").addEventListener("click", e => {
+  const m = e.target.closest(".more-btn");
+  if (m) { const c = m.dataset.cat; expanded.has(c) ? expanded.delete(c) : expanded.add(c); renderStores(); return; }
+  const c = e.target.closest(".chip"); if (c) openStore(c.dataset.store);
+});
+$("#addStoreBtn").addEventListener("click", openAddStore);
+$("#storeClose").addEventListener("click", closeAddStore);
+$("#storeBackdrop").addEventListener("mousedown", e => { if (e.target.id === "storeBackdrop") closeAddStore(); });
+$("#storeSheet").addEventListener("submit", addStore);
+$("#sName").addEventListener("input", () => { $("#sError").textContent = ""; });
 $("#list").addEventListener("click", e => {
   const t = e.target.closest(".mono"); if (!t) return;
   e.stopPropagation(); openStore(orders.find(o => o.id === +t.closest(".row").dataset.id).store);
@@ -1027,6 +1108,7 @@ $("#cDelete").addEventListener("click", () => {
 document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if (e.key === "Escape" && $("#confirmBg").classList.contains("open")) closeConfirm();
+  else if (e.key === "Escape" && $("#storeBackdrop").classList.contains("open")) closeAddStore();
   else if (e.key === "Escape" && $("#backdrop").classList.contains("open")) closeSheet();
   else if (e.key === "Escape" && drawerStore) closeStore();
   else if (!typing && !e.metaKey && !e.ctrlKey && (e.key === "n" || e.key === "N") && !$("#backdrop").classList.contains("open")) { e.preventDefault(); openSheet(); }
