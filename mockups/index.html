@@ -147,7 +147,7 @@
   .group { background: var(--surface); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
 
   .row {
-    display: grid; grid-template-columns: 44px minmax(0, 1fr) 130px 104px 110px; gap: 16px; align-items: center;
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) 96px 130px 104px 110px; gap: 16px; align-items: center;
     padding: 14px 20px; position: relative; cursor: pointer; transition: background .15s;
     width: 100%; border: 0; background: none; text-align: left;
   }
@@ -173,6 +173,8 @@
   .dur[data-s="returned"]  { color: var(--s-returned);  background: var(--s-returned-bg); }
   .dur[data-s="failed"]    { color: var(--s-failed);    background: var(--s-failed-bg); }
   .who-inline { display: none; }
+  .row .rcol { justify-self: center; display: flex; }
+  .rate-inline { display: none; }
   .who { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 14px; min-width: 0; }
   .who span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .who .av { width: 22px; height: 22px; font-size: 10px; }
@@ -384,7 +386,9 @@
     .amount { grid-area: a; }
     .row .pill { grid-area: s; justify-self: end; }
     .who { display: none; }
-    .who-inline { display: inline-flex; margin-left: 6px; }
+    .row .rcol { display: none; }
+    .rate-inline { display: inline-flex; margin-left: 4px; }
+    .row .meta { flex-wrap: wrap; row-gap: 3px; }
     .card { padding: 24px; border-radius: 24px; }
     .backdrop { place-items: end center; padding: 0; }
     .sheet { border-radius: 24px 24px 0 0; max-height: 92vh; }
@@ -681,8 +685,9 @@ function row(o) {
       ${tile(o.store)}
       <div class="info">
         <div class="name">${esc(o.store)}</div>
-        <div class="meta num">${dates}<span class="who-inline">${avatar(o.by)}</span></div>
+        <div class="meta num">${dates}<span class="who-inline">${avatar(o.by)}</span>${o.rating ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}</div>
       </div>
+      <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
       <div class="who">${avatar(o.by)}<span>${esc(o.by)}</span></div>
       <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
       <div class="amount num">${money.format(o.amount)}</div>
