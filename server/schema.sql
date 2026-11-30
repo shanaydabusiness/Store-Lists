@@ -21,6 +21,9 @@ create table if not exists stores (
   domain      text
 );
 create unique index if not exists stores_name_lower on stores (lower(name));
+-- When a store was added (for the "new" ring). Stores from before this existed stay null = not new.
+alter table stores add column if not exists created_at timestamptz;
+alter table stores alter column created_at set default now();
 
 create table if not exists photos (
   id         serial primary key,

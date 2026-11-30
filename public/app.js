@@ -6,6 +6,7 @@ let orders = [];
 let CATEGORIES = [];      // [categoryName, [storeName, ...]]
 let STORE_IDS = {};       // lower-case store name -> id
 let STORE_DOMAINS = {};   // lower-case store name -> website
+let STORE_ADDED = {};     // lower-case store name -> when it was added (ISO), if known
 let plans = [];
 
 // No sign-in: this device gets a random id (for hearts) and remembers the last person picked.
@@ -30,8 +31,8 @@ async function load() {
   PEOPLE = Object.fromEntries(st.people.map(p => [p.name, [p.bg, p.fg]]));
   if (LAST_BY && !PEOPLE[LAST_BY]) LAST_BY = null;
   CATEGORIES = st.categories.map(c => [c.name, c.stores.map(x => x.name)]);
-  STORE_IDS = {}; STORE_DOMAINS = {};
-  st.categories.forEach(c => c.stores.forEach(x => { STORE_IDS[x.name.toLowerCase()] = x.id; STORE_DOMAINS[x.name.toLowerCase()] = x.domain || ""; }));
+  STORE_IDS = {}; STORE_DOMAINS = {}; STORE_ADDED = {};
+  st.categories.forEach(c => c.stores.forEach(x => { STORE_IDS[x.name.toLowerCase()] = x.id; STORE_DOMAINS[x.name.toLowerCase()] = x.domain || ""; STORE_ADDED[x.name.toLowerCase()] = x.added; }));
   orders = st.orders;
   plans = st.plans.map(p => ({ ...p, items: p.items.map(i => ({ ...i, likes: i.likedBy.length, liked: i.likedBy.includes(DEVICE) })) }));
 }
@@ -250,17 +251,27 @@ let justAdded = null;
 function renderStores() {
   const cutoff = new Date(today); cutoff.setDate(cutoff.getDate() - 30);
   const hot = new Set(orders.filter(o => parse(o.date) >= cutoff).map(o => o.store.toLowerCase()));
+  // added to the list in the last 30 days (the ordered ring wins if a store is both)
+  const isNew = s => { const a = STORE_ADDED[s.toLowerCase()]; return !!a && new Date(a) >= cutoff; };
   const q = state.sq.trim().toLowerCase();
   const total = CATEGORIES.reduce((t, [, s]) => t + s.length, 0);
+  // Most-ordered stores first; stores with the same count (including none) stay alphabetical.
+  const orderCount = {};
+  orders.forEach(o => { const k = o.store.toLowerCase(); orderCount[k] = (orderCount[k] || 0) + 1; });
+  const byOrders = list => list.slice().sort((a, b) =>
+    (orderCount[b.toLowerCase()] || 0) - (orderCount[a.toLowerCase()] || 0) || a.localeCompare(b, undefined, { sensitivity: "base" }));
 
   $("#storeCount").textContent = `${total} stores. ${CATEGORIES.length} categories.`;
+  // only explain the gold ring when some store is actually showing it
+  $("#legendNew").hidden = !CATEGORIES.some(([, st]) => st.some(s => isNew(s) && !hot.has(s.toLowerCase())));
   $("#cats").innerHTML = CATEGORIES.map(([c]) => `<a href="#cat-${hue(c)}">${esc(c)}</a>`).join("");
 
   const html = CATEGORIES.map(([c, stores], i) => {
-    const matches = stores.filter(s => !q || s.toLowerCase().includes(q));
+    const matches = byOrders(stores.filter(s => !q || s.toLowerCase().includes(q)));
     if (!matches.length) return "";
     const open = q || expanded.has(c) || matches.length <= STORE_LIMIT;
-    const shown = open ? matches : matches.slice(0, STORE_LIMIT);
+    // collapsed: the top stores, plus any newly added store so it's visible without "Show all"
+    const shown = open ? matches : matches.filter((s, idx) => idx < STORE_LIMIT || (isNew(s) && !hot.has(s.toLowerCase())));
     const more = matches.length > STORE_LIMIT && !q
       ? `<div class="more-wrap"><button type="button" class="more-btn" data-cat="${esc(c)}" aria-expanded="${expanded.has(c)}">${expanded.has(c) ? "Show less" : "Show all"}
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>`
@@ -270,7 +281,7 @@ function renderStores() {
         <h2>${esc(c)}</h2>
         <p class="count">${stores.length} stores</p>
         <div class="chips">${shown.map(s =>
-          `<button class="chip${hot.has(s.toLowerCase()) ? " hot" : ""}${s === justAdded ? " just-added" : ""}" data-store="${esc(s)}">${chipLogo(s)}${esc(s)}</button>`
+          `<button class="chip${hot.has(s.toLowerCase()) ? " hot" : isNew(s) ? " fresh" : ""}${s === justAdded ? " just-added" : ""}" data-store="${esc(s)}">${chipLogo(s)}${esc(s)}</button>`
         ).join("")}</div>${more}
       </section>`;
   }).join("");
@@ -337,8 +348,6 @@ async function addStore(e) {
   try { await api("POST", "/api/stores", { name, category: cat, domain: $("#sDomain").value }); }
   catch (err) { $("#sError").textContent = err.message; $("#sName").focus(); return; }
   await refresh();
-  const entry = CATEGORIES.find(([c]) => c === cat);
-  if (entry && entry[1].indexOf(name) >= STORE_LIMIT) { expanded.add(cat); renderStores(); }
   lastAdded = name; editingStore = null; storeFind = ""; $("#sFind").value = "";
   $("#sName").value = ""; $("#sDomain").value = "";
   renderStoreManager();

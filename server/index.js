@@ -65,7 +65,7 @@ app.get("/api/state", async (req, res) => {
   const [people, categories, stores, orders, plans, items] = await Promise.all([
     query("select name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
-    query("select id, name, category_id, domain from stores order by lower(name)"),
+    query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
     query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating
            from orders order by ordered_on desc, id desc`),
     query("select id, store from plans order by created_at desc, id desc"),
@@ -76,7 +76,9 @@ app.get("/api/state", async (req, res) => {
     people: people.rows,
     categories: categories.rows.map((c) => ({
       id: c.id, name: c.name,
-      stores: stores.rows.filter((s) => s.category_id === c.id).map((s) => ({ id: s.id, name: s.name, domain: s.domain })),
+      stores: stores.rows.filter((s) => s.category_id === c.id).map((s) => ({
+        id: s.id, name: s.name, domain: s.domain, added: s.created_at ? new Date(s.created_at).toISOString() : null,
+      })),
     })),
     orders: orders.rows.map((o) => ({
       id: o.id, store: o.store, amount: o.amount_cents / 100, date: o.ordered_on, status: o.status,

@@ -73,7 +73,7 @@ export async function migrate() {
     for (const [i, c] of CATEGORIES.entries()) {
       const { rows: [cat] } = await q("insert into categories (name, position) values ($1, $2) returning id", [c.name, i]);
       for (const [name, domain] of c.stores) {
-        await q("insert into stores (name, category_id, domain) values ($1, $2, $3)", [name, cat.id, domain]);
+        await q("insert into stores (name, category_id, domain, created_at) values ($1, $2, $3, null)", [name, cat.id, domain]);
       }
     }
     for (const [store, amount, orderedOn, status, person, resolvedOn] of ORDERS) {
