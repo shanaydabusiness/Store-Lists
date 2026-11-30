@@ -160,6 +160,9 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .row .mono:hover { transform: scale(1.06); }
 .info { min-width: 0; }
 .name { font-weight: 600; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* store name in an order row: only the text is clickable (opens the store panel) */
+.row .name { display: inline-block; max-width: 100%; vertical-align: top; }
+.row .name:hover { text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: 3px; }
 .meta { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; margin-top: 3px; }
 .meta .arrow { color: var(--text-3); font-size: 12px; }
 .meta .dur { margin-left: 4px; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 980px; }

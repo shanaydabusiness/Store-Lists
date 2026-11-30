@@ -782,7 +782,8 @@ $("#storeList2").addEventListener("click", e => {
 });
 $("#storeList2").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "eName") { e.preventDefault(); saveStore(); } });
 $("#list").addEventListener("click", e => {
-  const t = e.target.closest(".mono"); if (!t) return;
+  // logo or store name opens the store panel; anywhere else on the row edits the order
+  const t = e.target.closest(".row .mono, .row .name"); if (!t) return;
   e.stopPropagation(); openStore(orders.find(o => o.id === +t.closest(".row").dataset.id).store);
 }, true);
 $("#dClose").addEventListener("click", closeStore);
