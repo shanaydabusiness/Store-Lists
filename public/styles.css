@@ -120,7 +120,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .group { background: var(--surface); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
 
 .row {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) 130px 104px 110px; gap: 16px; align-items: center;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 26px 104px 110px; gap: 16px; align-items: center;
   padding: 14px 20px; position: relative; cursor: pointer; transition: background .15s;
   width: 100%; border: 0; background: none; text-align: left;
 }
@@ -155,8 +155,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .who-inline { display: none; }
 .row .rcol { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; pointer-events: none; }
 .rate-inline { display: none; }
-.who { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 14px; min-width: 0; }
-.who span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who { display: flex; align-items: center; justify-content: center; min-width: 0; } /* just the avatar; the name shows on hover */
 .who .av { width: 22px; height: 22px; font-size: 10px; }
 .av {
   width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center;
@@ -536,12 +535,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .cards { grid-template-columns: 1fr; }
 }
 @media (min-width: 641px) and (max-width: 1000px) {
-  .row { grid-template-columns: 44px minmax(0, 1fr) 76px 110px 96px 96px; gap: 12px; }
+  .row { grid-template-columns: 44px minmax(0, 1fr) 76px 26px 96px 96px; gap: 12px; }
   .row .rcol { position: static; transform: none; justify-self: center; }
 }
 @media (min-width: 641px) and (max-width: 820px) {
-  .row { grid-template-columns: 44px minmax(0, 1fr) 76px 24px 96px 92px; }
-  .who span:last-child { display: none; }
+  .row { grid-template-columns: 44px minmax(0, 1fr) 76px 26px 96px 92px; }
 }
 @media (max-width: 640px) {
   .stores-tools { grid-template-columns: 1fr; justify-items: stretch; }

@@ -184,7 +184,7 @@ function row(o) {
         <div class="meta num">${dates}<span class="who-inline">${avatar(o.by)}</span>${o.rating ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}</div>
       </div>
       <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
-      <div class="who">${avatar(o.by)}<span>${esc(o.by)}</span></div>
+      <div class="who" title="${esc(o.by)}" aria-label="Ordered by ${esc(o.by)}">${avatar(o.by)}</div>
       <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
       <div class="amount num">${money.format(o.amount)}</div>
     </button>`;
