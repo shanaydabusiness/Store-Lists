@@ -1,4 +1,5 @@
 import express from "express";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { query, tx, migrate, kind, toBuffer } from "./db.js";
@@ -305,6 +306,13 @@ app.get("/healthz", async (req, res) => {
 });
 
 /* ---------------- web app ---------------- */
+// The page is served with the site's own address filled in, because link previews need full image URLs.
+app.set("trust proxy", true);
+const indexHtml = fs.readFileSync(path.join(here, "..", "public", "index.html"), "utf8");
+app.get(["/", "/index.html"], (req, res) => {
+  const origin = `${req.protocol}://${req.get("host")}`.replace(/[<>"']/g, "");
+  res.set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).send(indexHtml.replaceAll("__ORIGIN__", origin));
+});
 app.use(express.static(path.join(here, "..", "public"), { maxAge: "5m" }));
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
 
