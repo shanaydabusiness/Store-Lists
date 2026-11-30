@@ -103,7 +103,7 @@ const avatar = name => {
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const TODAY = iso(today);
 
-let state = { view: "orders", filter: "all", q: "", sq: "" };
+let state = { view: "orders", filter: "all", q: "", sq: "", activeCat: null };
 
 /* ---------------- Orders ---------------- */
 function renderStats() {
@@ -264,20 +264,27 @@ function renderStores() {
   $("#storeCount").textContent = `${total} stores. ${CATEGORIES.length} categories.`;
   // only explain the gold ring when some store is actually showing it
   $("#legendNew").hidden = !CATEGORIES.some(([, st]) => st.some(s => isNew(s) && !hot.has(s.toLowerCase())));
-  $("#cats").innerHTML = CATEGORIES.map(([c]) => `<a href="#cat-${hue(c)}">${esc(c)}</a>`).join("");
+  $("#cats").innerHTML = CATEGORIES.map(([c]) =>
+    `<a href="#cat-${hue(c)}" data-cat="${esc(c)}"${c === state.activeCat ? ' class="active" aria-current="true"' : ""}>${esc(c)}</a>`).join("");
 
   const html = CATEGORIES.map(([c, stores], i) => {
     const matches = byOrders(stores.filter(s => !q || s.toLowerCase().includes(q)));
     if (!matches.length) return "";
     const open = q || expanded.has(c) || matches.length <= STORE_LIMIT;
-    // collapsed: the top stores, plus any newly added store so it's visible without "Show all"
-    const shown = open ? matches : matches.filter((s, idx) => idx < STORE_LIMIT || (isNew(s) && !hot.has(s.toLowerCase())));
+    // Collapsed shows exactly STORE_LIMIT stores. Newly added stores always make the cut; each one
+    // takes the place of the lowest-ranked store (fewest orders, last alphabetically).
+    let shown = matches;
+    if (!open) {
+      const fresh = matches.filter(s => isNew(s) && !hot.has(s.toLowerCase())).slice(0, STORE_LIMIT);
+      const keep = new Set([...matches.filter(s => !fresh.includes(s)).slice(0, STORE_LIMIT - fresh.length), ...fresh]);
+      shown = matches.filter(s => keep.has(s));
+    }
     const more = matches.length > STORE_LIMIT && !q
       ? `<div class="more-wrap"><button type="button" class="more-btn" data-cat="${esc(c)}" aria-expanded="${expanded.has(c)}">${expanded.has(c) ? "Show less" : "Show all"}
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>`
       : "";
     return `
-      <section class="card${i === 0 && !q ? " wide" : ""}" id="cat-${hue(c)}">
+      <section class="card${i === 0 && !q ? " wide" : ""}${c === state.activeCat ? " selected" : ""}" id="cat-${hue(c)}">
         <h2>${esc(c)}</h2>
         <p class="count">${stores.length} stores</p>
         <div class="chips">${shown.map(s =>
@@ -632,6 +639,7 @@ function toast(msg, kind) {
 /* ---------------- Wiring ---------------- */
 function setView(v) {
   state.view = v;
+  if (state.activeCat) { state.activeCat = null; renderStores(); } // leaving clears the highlighted category
   document.querySelectorAll(".bar nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
   ["orders", "stores", "next"].forEach(k => $("#view-" + k).hidden = v !== k);
   window.scrollTo({ top: 0 });
@@ -665,6 +673,14 @@ $("#cards").addEventListener("click", e => {
   const c = e.target.closest(".chip"); if (c) openStore(c.dataset.store);
 });
 $("#storesBtn").addEventListener("click", openStores);
+$("#cats").addEventListener("click", e => {
+  const a = e.target.closest("a[data-cat]"); if (!a) return;
+  e.preventDefault();
+  state.activeCat = a.dataset.cat;
+  if (state.sq) { state.sq = ""; $("#sq").value = ""; } // make sure the chosen category is on screen
+  renderStores();
+  document.getElementById(`cat-${hue(state.activeCat)}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 $("#newPlanBtn").addEventListener("click", openPlan);
 $("#planClose").addEventListener("click", closePlan);
 $("#planBackdrop").addEventListener("mousedown", e => { if (e.target.id === "planBackdrop") closePlan(); });
