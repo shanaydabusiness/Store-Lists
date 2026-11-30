@@ -37,12 +37,21 @@ create table if not exists orders (
   store        text not null,
   amount_cents int  not null check (amount_cents > 0),
   ordered_on   text not null check (ordered_on ~ '^\d{4}-\d{2}-\d{2}$'),
-  status       text not null check (status in ('ordered', 'delivered', 'failed', 'returned')),
+  status       text not null,
   person       text not null,
   resolved_on  text check (resolved_on is null or resolved_on ~ '^\d{4}-\d{2}-\d{2}$'),
   rating       int  check (rating between 1 and 5),
   created_at   timestamptz not null default now()
 );
+
+-- Statuses: ordered -> shipped -> delivered, or exchange / credited / failed.
+-- "returned" was renamed to "credited"; the check is re-made on every start so old databases pick up the new list.
+alter table orders drop constraint if exists orders_status_check;
+update orders set status = 'credited' where status = 'returned';
+alter table orders add constraint orders_status_check
+  check (status in ('ordered', 'shipped', 'delivered', 'exchange', 'credited', 'failed'));
+-- When an exchange started. Kept after the new items arrive, so the order still shows it was exchanged.
+alter table orders add column if not exists exchanged_on text check (exchanged_on is null or exchanged_on ~ '^\d{4}-\d{2}-\d{2}$');
 
 create table if not exists plans (
   id         serial primary key,

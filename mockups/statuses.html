@@ -170,7 +170,7 @@
   <div class="top">
     <div>
       <h1>Status <span>rings</span></h1>
-      <p class="lede">Order statuses drawn like the store rings: a thin gradient outline, no tinted bubble. Returned becomes Credited and takes the brand gradient; Shipped and Reorder are new.</p>
+      <p class="lede">Order statuses drawn like the store rings: a thin gradient outline, no tinted bubble. Returned becomes Credited and takes the brand gradient; Shipped and Exchange are new.</p>
     </div>
     <button class="theme" id="theme">Light mode</button>
   </div>
@@ -218,7 +218,7 @@
           <button class="step" data-s="delivered">Delivered</button>
         </div>
         <div class="issues">Problem?
-          <button data-s="reorder">Reorder</button>
+          <button data-s="reorder">Exchange</button>
           <button data-s="credited">Credited</button>
           <button data-s="failed">Failed</button>
         </div>
@@ -240,7 +240,7 @@
         <div class="flabel">Status</div>
         <div class="grid6">
           <button data-s="ordered">Ordered</button><button data-s="shipped">Shipped</button><button data-s="delivered">Delivered</button>
-          <button data-s="reorder">Reorder</button><button data-s="credited">Credited</button><button data-s="failed">Failed</button>
+          <button data-s="reorder">Exchange</button><button data-s="credited">Credited</button><button data-s="failed">Failed</button>
         </div>
         <div class="reveal" data-reveal></div>
         <div class="foot"><button class="btn">Save</button></div>
@@ -264,7 +264,7 @@
           <button data-s="shipped"><i class="bar"></i><span><div class="t">Shipped</div><div class="d">On its way</div></span><span class="ck">✓</span></button>
           <button data-s="delivered"><i class="bar"></i><span><div class="t">Delivered</div><div class="d">Arrived</div></span><span class="ck">✓</span></button>
           <hr>
-          <button data-s="reorder"><i class="bar"></i><span><div class="t">Reorder</div><div class="d">Needs to be placed again</div></span><span class="ck">✓</span></button>
+          <button data-s="reorder"><i class="bar"></i><span><div class="t">Exchange</div><div class="d">Sent back for different items</div></span><span class="ck">✓</span></button>
           <button data-s="credited"><i class="bar"></i><span><div class="t">Credited</div><div class="d">Money came back</div></span><span class="ck">✓</span></button>
           <button data-s="failed"><i class="bar"></i><span><div class="t">Failed</div><div class="d">Cancelled or never came</div></span><span class="ck">✓</span></button>
         </div>
@@ -280,7 +280,7 @@
 
 <script>
   const S = ["ordered", "shipped", "delivered", "reorder", "credited", "failed"];
-  const L = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", reorder: "Reorder", credited: "Credited", failed: "Failed" };
+  const L = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", reorder: "Exchange", credited: "Credited", failed: "Failed" };
   const chip = (s, cls = "") => `<span class="st ${cls}" data-s="${s}"><span>${L[s]}</span></span>`;
   document.querySelectorAll("[data-chips]").forEach(el => el.innerHTML = S.map(s => chip(s, el.dataset.chips)).join(""));
 

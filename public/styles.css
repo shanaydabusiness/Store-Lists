@@ -23,7 +23,18 @@
   --s-ordered: #0071e3;   --s-ordered-bg: rgba(0, 113, 227, .10);
   --s-delivered: #248a3d; --s-delivered-bg: rgba(52, 199, 89, .14);
   --s-failed: #d70015;    --s-failed-bg: rgba(255, 59, 48, .10);
-  --s-returned: #8944ab;  --s-returned-bg: rgba(175, 82, 222, .12);
+
+  /* Order statuses. Finished ones (Delivered, Credited, Failed) get a full gradient ring like the store rings;
+     ones still in progress (Ordered, Shipped, Exchange) get a quiet grey ring with only a coloured dot. */
+  --g-ordered:   linear-gradient(90deg, #8e8e93, #c7c7cc);
+  --g-shipped:   linear-gradient(90deg, #0a84ff, #5ac8fa);
+  --g-delivered: linear-gradient(90deg, #30d158, #0a84ff);
+  --g-exchange:  linear-gradient(90deg, #ff9f0a, #ffd60a);
+  --g-credited:  var(--grad);
+  --g-failed:    linear-gradient(90deg, #ff2d55, #ff6b3d);
+  --ring-quiet: linear-gradient(rgba(0, 0, 0, .16), rgba(0, 0, 0, .16));
+  /* Text colour for the day-count bubbles */
+  --t-ordered: #6e6e73; --t-shipped: #0066cc; --t-delivered: #1a8f3c; --t-exchange: #b35c00; --t-credited: #7a3cf0; --t-failed: #d70015;
 
   --mono-l: 95%; --mono-tl: 42%; --mono-s: 70%;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
@@ -39,7 +50,7 @@
     --s-ordered: #409cff;   --s-ordered-bg: rgba(10, 132, 255, .18);
     --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
     --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
-    --s-returned: #da8fff;  --s-returned-bg: rgba(191, 90, 242, .2);
+    --ring-quiet: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, .2)); --t-ordered: #a1a1a6; --t-shipped: #409cff; --t-delivered: #30d158; --t-exchange: #ffb340; --t-credited: #b48cff; --t-failed: #ff6961;
     --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
     color-scheme: dark;
   }
@@ -53,7 +64,7 @@
   --s-ordered: #409cff;   --s-ordered-bg: rgba(10, 132, 255, .18);
   --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
   --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
-  --s-returned: #da8fff;  --s-returned-bg: rgba(191, 90, 242, .2);
+  --ring-quiet: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, .2)); --t-ordered: #a1a1a6; --t-shipped: #409cff; --t-delivered: #30d158; --t-exchange: #ffb340; --t-credited: #b48cff; --t-failed: #ff6961;
   --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
   color-scheme: dark;
 }
@@ -163,9 +174,17 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .meta { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; margin-top: 3px; }
 .meta .arrow { color: var(--text-3); font-size: 12px; }
 .meta .dur { margin-left: 4px; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 980px; }
-.dur[data-s="delivered"] { color: var(--s-delivered); background: var(--s-delivered-bg); }
-.dur[data-s="returned"]  { color: var(--s-returned);  background: var(--s-returned-bg); }
-.dur[data-s="failed"]    { color: var(--s-failed);    background: var(--s-failed-bg); }
+/* Status colours, used by the rings, the day-count bubbles and the order sheet */
+[data-s="ordered"],   [data-st="ordered"]   { --g: var(--g-ordered);   --t: var(--t-ordered);  --ring: var(--ring-quiet); }
+[data-s="shipped"],   [data-st="shipped"]   { --g: var(--g-shipped);   --t: var(--t-shipped);  --ring: var(--ring-quiet); }
+[data-s="delivered"], [data-st="delivered"] { --g: var(--g-delivered); --t: var(--t-delivered); }
+[data-s="exchange"],  [data-st="exchange"]  { --g: var(--g-exchange);  --t: var(--t-exchange); --ring: var(--ring-quiet); }
+[data-s="credited"],  [data-st="credited"]  { --g: var(--g-credited);  --t: var(--t-credited); }
+[data-s="failed"],    [data-st="failed"]    { --g: var(--g-failed);    --t: var(--t-failed); }
+/* Day-count bubble: status text on a faint wash of the status gradient */
+.dur { color: var(--t); position: relative; isolation: isolate; }
+.dur::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--g); opacity: .2; z-index: -1; }
+.ex-mark { display: inline-grid; place-items: center; color: var(--t-exchange); margin-left: 2px; }
 .who-inline { display: none; }
 .row .rcol { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; pointer-events: none; }
 .rate-inline { display: none; }
@@ -178,15 +197,18 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 }
 .amount { font-weight: 600; font-size: 16px; text-align: right; letter-spacing: -.01em; }
 
+/* Status ring: a thin gradient outline with a see-through middle, so it sits on any row background */
 .pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 9px; border-radius: 980px;
-  font-size: 12px; font-weight: 500; white-space: nowrap; justify-self: start;
+  display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 9px; border-radius: 980px;
+  font-size: 12px; font-weight: 500; white-space: nowrap; justify-self: start; color: var(--text); position: relative;
 }
-.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.pill[data-s="ordered"]   { color: var(--s-ordered);   background: var(--s-ordered-bg); }
-.pill[data-s="delivered"] { color: var(--s-delivered); background: var(--s-delivered-bg); }
-.pill[data-s="failed"]    { color: var(--s-failed);    background: var(--s-failed-bg); }
-.pill[data-s="returned"]  { color: var(--s-returned);  background: var(--s-returned-bg); }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g); flex: none; }
+.pill[data-s="ordered"], .pill[data-s="shipped"], .pill[data-s="exchange"] { color: var(--text-2); }
+.pill::after, .status-pick .issue[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: var(--ring, var(--g)); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
 
 .empty { text-align: center; padding: 72px 20px; color: var(--text-2); }
 .empty strong { display: block; color: var(--text); font-size: 17px; margin-bottom: 4px; }
@@ -298,6 +320,23 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .person:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .flabel .by-name { color: var(--text); margin-left: 4px; }
 .seg.full { display: flex; }
+/* Order sheet status: the journey as a progress track, the other outcomes as small links underneath */
+.status-pick .track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.status-pick .step {
+  border: 0; background: var(--fill-2); border-radius: 12px; padding: 10px 6px 11px; font-size: 13px; font-weight: 500;
+  color: var(--text-2); position: relative; transition: color .15s, background .15s;
+}
+.status-pick .step:hover { color: var(--text); }
+.status-pick .step::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 3px; border-radius: 3px; background: var(--fill); transition: background .2s; }
+.status-pick .step.done { color: var(--text); }
+.status-pick .step.done::after { background: var(--g); }
+.status-pick .step[aria-pressed="true"] { background: var(--fill); }
+.status-pick .issues { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--text-3); }
+.status-pick .issues > span { margin-right: 4px; }
+.status-pick .issue { border: 0; background: none; border-radius: 980px; padding: 4px 11px; font-size: 13px; color: var(--text-2); position: relative; }
+.status-pick .issue:hover { color: var(--text); }
+.status-pick .issue[aria-pressed="true"] { color: var(--text); font-weight: 500; }
+.status-pick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .seg.full button { flex: 1; padding: 7px 8px; }
 .sheet-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; gap: 12px; }
 .sheet-foot .btn-primary { padding: 12px 28px; font-size: 15px; margin-left: auto; }
@@ -500,7 +539,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .rate button:hover { transform: scale(1.12); }
 .rate button:focus-visible { outline: 2px solid var(--accent); }
 .rate svg { width: 24px; height: 24px; }
-.rate-row + .rate-row, .resolve-row + .resolve-row { border-top: 1px solid var(--line); margin-left: 16px; padding-left: 0; }
+.rate-row + .rate-row, .resolve-row:not([hidden]) ~ .resolve-row { border-top: 1px solid var(--line); margin-left: 16px; padding-left: 0; }
 
 @media (max-width: 640px) {
   .drow .info, .drow .end, .drow .av { grid-area: auto; }

@@ -140,11 +140,12 @@
     <div class="people" id="people"></div>
 
     <div class="flabel">Status</div>
-    <div class="seg full" id="fStatus"></div>
+    <div class="status-pick" id="fStatus" role="group" aria-label="Status"></div>
     <div class="reveal" id="resolveWrap">
       <div>
         <div class="fgroup">
-          <label class="resolve-row"><span id="resolveLabel">Returned on</span><input id="fResolved" type="date"></label>
+          <label class="resolve-row" id="exRow"><span id="exLabel">Exchange started</span><input id="fExchanged" type="date"></label>
+          <label class="resolve-row" id="resolveRow"><span id="resolveLabel">Delivered on</span><input id="fResolved" type="date"></label>
           <div class="resolve-row" id="rateRow"><span>Rating</span><div class="rate" id="fRate" role="radiogroup" aria-label="Rating"></div></div>
         </div>
         <p class="resolve-hint" id="resolveHint"></p>

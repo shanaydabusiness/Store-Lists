@@ -1,7 +1,12 @@
 /* ---------------- Data (loaded from the server) ---------------- */
 let PEOPLE = {};          // name -> [background, initials color]
-const STATUSES = ["ordered", "delivered", "failed", "returned"];
-const LABEL = { all: "All", ordered: "Ordered", delivered: "Delivered", failed: "Failed", returned: "Returned" };
+const STATUSES = ["ordered", "shipped", "delivered", "exchange", "credited", "failed"];
+const LABEL = { all: "All", ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Credited", failed: "Failed" };
+const TRACK = ["ordered", "shipped", "delivered"];        // the normal journey, drawn as a progress bar in the order sheet
+const ISSUES = ["exchange", "credited", "failed"];        // everything else, offered underneath
+const OPEN = ["ordered", "shipped", "exchange"];          // still waiting on something: counts as "on the way"
+const RESOLVED = ["delivered", "credited", "failed"];     // finished: gets a "… on" date
+const RATED = ["delivered", "credited"];
 let orders = [];
 let CATEGORIES = [];      // [categoryName, [storeName, ...]]
 let STORE_IDS = {};       // lower-case store name -> id
@@ -110,8 +115,8 @@ function renderStats() {
   const sum = arr => arr.reduce((t, o) => t + o.amount, 0);
   const monthKey = TODAY.slice(0, 7);
   const thisMonth = orders.filter(o => o.date.startsWith(monthKey));
-  const open = orders.filter(o => o.status === "ordered");
-  const returned = orders.filter(o => o.status === "returned");
+  const open = orders.filter(o => OPEN.includes(o.status));
+  const credited = orders.filter(o => o.status === "credited");
   const rated = orders.filter(o => o.resolved);
   const avgDays = rated.length ? Math.round(rated.reduce((t, o) => t + days(o.date, o.resolved), 0) / rated.length) : 0;
 
@@ -119,7 +124,7 @@ function renderStats() {
     ["Total value", moneyShort(sum(orders)), `${money.format(sum(thisMonth))} this month`, true],
     ["Orders", orders.length, `${thisMonth.length} this month`],
     ["On the way", open.length, `${money.format(sum(open))} pending`],
-    ["Returned", moneyShort(sum(returned)), `${returned.length} orders · avg ${avgDays} days to resolve`],
+    ["Credited", moneyShort(sum(credited)), `${credited.length} orders · avg ${avgDays} days to resolve`],
   ].map(([l, v, s, g]) => `
     <div class="stat">
       <div class="stat-label">${l}</div>
@@ -164,10 +169,18 @@ function renderList() {
   }).join("");
 }
 
+const SWAP = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>`;
+// "11/24 → 11/29 5d". An open exchange runs to the day it started; a finished order that was exchanged gets a small swap mark.
+function dateLine(o) {
+  const end = o.resolved || (o.status === "exchange" ? o.exchanged : null);
+  if (!end) return md(o.date);
+  const ex = o.exchanged && o.status !== "exchange"
+    ? `<span class="ex-mark" title="Exchanged ${md(o.exchanged)}" aria-label="exchanged ${md(o.exchanged)}">${SWAP}</span>` : "";
+  return `${md(o.date)}<span class="arrow" aria-label="to">→</span>${md(end)}<span class="dur" data-s="${o.status}">${days(o.date, end)}d</span>${ex}`;
+}
+
 function row(o) {
-  const dates = o.resolved
-    ? `${md(o.date)}<span class="arrow" aria-label="to">→</span>${md(o.resolved)}<span class="dur" data-s="${o.status}">${days(o.date, o.resolved)}d</span>`
-    : md(o.date);
+  const dates = dateLine(o);
   return `
     <button class="row" data-id="${o.id}">
       ${tile(o.store)}
@@ -240,9 +253,7 @@ function renderDrawer() {
     </div>`;
 
   $("#dList").innerHTML = list.length ? list.map(o => {
-    const dates = o.resolved
-      ? `${md(o.date)}<span class="arrow" aria-label="to">→</span>${md(o.resolved)}<span class="dur" data-s="${o.status}">${days(o.date, o.resolved)}d</span>`
-      : md(o.date);
+    const dates = dateLine(o);
     return `
       <button class="drow" data-id="${o.id}">
         ${avatar(o.by)}
@@ -642,6 +653,7 @@ function allStores() {
 }
 
 let fRating = 0;
+let fHadExchange = false; // show the exchange date for this order (it was, or is being, exchanged)
 let fromPlan = null;
 function openSheet(id, presetStore, preset = {}) {
   fromPlan = preset.planId || null;
@@ -654,6 +666,8 @@ function openSheet(id, presetStore, preset = {}) {
   $("#fStore").value = o ? o.store : (presetStore || "");
   $("#fDate").value = o ? o.date : TODAY;
   $("#fResolved").value = o?.resolved || TODAY;
+  $("#fExchanged").value = o?.exchanged || "";
+  fHadExchange = !!o?.exchanged;
   fStatus = o ? o.status : "ordered";
   fBy = o ? o.by : defaultPerson();
   fRating = o?.rating || 0;
@@ -670,9 +684,11 @@ function renderSheetControls() {
     `<button type="button" class="person" data-p="${p}" aria-pressed="${fBy === p}" aria-label="${p}" title="${p}">${avatar(p)}</button>`
   ).join("");
   $("#byName").textContent = "· " + fBy;
-  $("#fStatus").innerHTML = STATUSES.map(s =>
-    `<button type="button" data-st="${s}" aria-pressed="${fStatus === s}">${LABEL[s]}</button>`
-  ).join("");
+  const step = TRACK.indexOf(fStatus);
+  const btn = (s, cls) => `<button type="button" class="${cls}" data-st="${s}" aria-pressed="${fStatus === s}">${LABEL[s]}</button>`;
+  $("#fStatus").innerHTML =
+    `<div class="track">${TRACK.map((s, i) => btn(s, "step" + (step >= 0 && i <= step ? " done" : ""))).join("")}</div>
+     <div class="issues"><span>Problem?</span>${ISSUES.map(s => btn(s, "issue")).join("")}</div>`;
   renderResolve();
 }
 
@@ -683,20 +699,28 @@ function renderRating() {
 }
 
 function renderResolve() {
-  const open = fStatus !== "ordered";
-  $("#rateRow").hidden = !(fStatus === "delivered" || fStatus === "returned");
+  const isEx = fStatus === "exchange", done = RESOLVED.includes(fStatus);
+  const showEx = isEx || (done && fHadExchange);
+  const open = isEx || done;
+  $("#resolveRow").hidden = !done;
+  $("#rateRow").hidden = !RATED.includes(fStatus);
+  $("#exRow").hidden = !showEx;
   renderRating();
   $("#resolveWrap").classList.toggle("open", open);
-  $("#fResolved").tabIndex = open ? 0 : -1;
+  $("#fResolved").tabIndex = done ? 0 : -1;
+  $("#fExchanged").tabIndex = showEx ? 0 : -1;
   if (!open) return;
   $("#resolveLabel").textContent = `${LABEL[fStatus]} on`;
-  const from = $("#fDate").value || TODAY, to = $("#fResolved").value;
+  $("#exLabel").textContent = isEx ? "Exchange started" : "Exchanged on";
+  const from = $("#fDate").value || TODAY, ex = showEx ? $("#fExchanged").value : "", to = isEx ? ex : $("#fResolved").value;
   const hint = $("#resolveHint");
-  if (!to) { hint.className = "resolve-hint"; hint.textContent = "Pick the date it happened"; return; }
+  hint.className = "resolve-hint";
+  if (!to) { hint.textContent = isEx ? "Pick the day the exchange started" : "Pick the date it happened"; return; }
   const d = days(from, to);
   if (d < 0) { hint.className = "resolve-hint bad"; hint.textContent = "This date is before the order date"; return; }
-  hint.className = "resolve-hint";
-  hint.innerHTML = `<b class="dur" data-s="${fStatus}">${d}d</b>${d === 0 ? "Same day as the order" : `${d} day${d === 1 ? "" : "s"} after ordering`}`;
+  if (ex && !isEx && to < ex) { hint.className = "resolve-hint bad"; hint.textContent = "This date is before the exchange started"; return; }
+  const when = d === 0 ? "Same day as the order" : `${d} day${d === 1 ? "" : "s"} after ordering`;
+  hint.innerHTML = `<b class="dur" data-s="${fStatus}">${d}d</b>${isEx ? `${when} · on the way until the new items arrive` : when}`;
 }
 
 function sizeAmount() { const v = $("#fAmount").value; $("#fAmount").style.width = Math.max(4, v.length) + 0.3 + "ch"; }
@@ -713,14 +737,18 @@ async function save(e) {
     (!(amount > 0) ? $("#fAmount") : $("#fStore")).focus();
     return;
   }
-  const resolved = fStatus === "ordered" ? undefined : ($("#fResolved").value || TODAY);
-  if (resolved && resolved < date) {
+  const resolved = RESOLVED.includes(fStatus) ? ($("#fResolved").value || TODAY) : undefined;
+  const showEx = fStatus === "exchange" || (RESOLVED.includes(fStatus) && fHadExchange);
+  const exchanged = showEx ? ($("#fExchanged").value || (fStatus === "exchange" ? TODAY : undefined)) : undefined;
+  const badDate = (resolved && resolved < date) ? "#fResolved" : (exchanged && exchanged < date) ? "#fExchanged"
+    : (resolved && exchanged && resolved < exchanged) ? "#fResolved" : null;
+  if (badDate) {
     const s = $("#sheet"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
-    $("#fResolved").focus();
+    $(badDate).focus();
     return;
   }
-  const rating = (fStatus === "delivered" || fStatus === "returned") && fRating ? fRating : undefined;
-  const body = { store, amount, date, status: fStatus, by: fBy, resolved, rating };
+  const rating = RATED.includes(fStatus) && fRating ? fRating : undefined;
+  const body = { store, amount, date, status: fStatus, by: fBy, resolved, exchanged, rating };
   const btn = $("#saveBtn"); btn.disabled = true;
   try {
     let msg;
@@ -878,8 +906,14 @@ $("#backdrop").addEventListener("mousedown", e => { if (e.target.id === "backdro
 $("#sheet").addEventListener("submit", save);
 $("#fAmount").addEventListener("input", sizeAmount);
 $("#people").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { fBy = b.dataset.p; renderSheetControls(); } });
-$("#fStatus").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { fStatus = b.dataset.st; renderSheetControls(); } });
+$("#fStatus").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  fStatus = b.dataset.st;
+  if (fStatus === "exchange") { fHadExchange = true; if (!$("#fExchanged").value) $("#fExchanged").value = TODAY; }
+  renderSheetControls();
+});
 $("#fResolved").addEventListener("input", renderResolve);
+$("#fExchanged").addEventListener("input", renderResolve);
 $("#fDate").addEventListener("input", renderResolve);
 let pendingConfirm = null, confirmReturn = null;
 function askConfirm({ store, title, html, ok, onOk }) {
