@@ -10,6 +10,17 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 let query, tx, exec, close, kind;
 
+// On Railway the app's own disk is wiped on every deploy, so the embedded database would lose data.
+// Refuse to start there without a real database instead of quietly using a temporary one.
+const onRailway = Object.keys(process.env).some((k) => k.startsWith("RAILWAY_"));
+if (onRailway && !process.env.DATABASE_URL) {
+  console.error(
+    "\nDATABASE_URL is not set, so there's no lasting database to save to.\n" +
+    "In Railway: open this service > Variables > add DATABASE_URL = ${{Postgres.DATABASE_URL}}\n"
+  );
+  process.exit(1);
+}
+
 if (process.env.DATABASE_URL) {
   const { default: pg } = await import("pg");
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });

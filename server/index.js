@@ -302,7 +302,7 @@ app.post("/api/unfurl", async (req, res) => {
 
 app.get("/healthz", async (req, res) => {
   await query("select 1");
-  res.json({ ok: true });
+  res.json({ ok: true, database: kind.startsWith("postgres") ? "postgres (saved permanently)" : "embedded (local only)" });
 });
 
 /* ---------------- web app ---------------- */
