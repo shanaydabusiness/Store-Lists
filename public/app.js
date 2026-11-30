@@ -264,7 +264,9 @@ function renderStores() {
   $("#storeCount").textContent = `${total} stores. ${CATEGORIES.length} categories.`;
   // only explain the gold ring when some store is actually showing it
   $("#legendNew").hidden = !CATEGORIES.some(([, st]) => st.some(s => isNew(s) && !hot.has(s.toLowerCase())));
-  $("#cats").innerHTML = CATEGORIES.map(([c]) =>
+  const newCount = CATEGORIES.reduce((t, [, st]) => t + st.filter(isNew).length, 0);
+  $("#cats").innerHTML = (newCount ? `<button type="button" class="new-chip" id="newChip">New <span class="n">· ${newCount}</span></button>` : "") +
+    CATEGORIES.map(([c]) =>
     `<a href="#cat-${hue(c)}" data-cat="${esc(c)}"${c === state.activeCat ? ' class="active" aria-current="true"' : ""}>${esc(c)}</a>`).join("");
 
   const html = CATEGORIES.map(([c, stores], i) => {
@@ -391,6 +393,30 @@ function deleteStore(name) {
     }).catch(() => {}),
   });
 }
+
+/* ---------------- New stores pop-up ---------------- */
+function openNewStores() {
+  const cutoff = new Date(today); cutoff.setDate(cutoff.getDate() - 30);
+  const fresh = CATEGORIES.flatMap(([c, st]) => st.map(n => ({ n, c, added: STORE_ADDED[n.toLowerCase()] })))
+    .filter(x => x.added && new Date(x.added) >= cutoff)
+    .sort((a, b) => new Date(b.added) - new Date(a.added));
+  const ago = iso => {
+    const d = Math.floor((today - new Date(new Date(iso).setHours(0, 0, 0, 0))) / 864e5);
+    return d <= 0 ? "Added today" : d === 1 ? "Added yesterday" : `Added ${d} days ago`;
+  };
+  $("#newList").innerHTML = fresh.length ? fresh.map(x => `
+    <div class="srow">
+      <button type="button" class="srow-main" data-store="${esc(x.n)}" aria-label="Open ${esc(x.n)}">
+        ${tile(x.n)}
+        <span class="sinfo"><span class="sname">${esc(x.n)}</span><span class="scat-line">${esc(x.c)}</span></span>
+        <span class="when">${ago(x.added)}</span>
+        <svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+    </div>`).join("") : `<div class="s-empty">No stores added in the last 30 days.</div>`;
+  $("#newBackdrop").classList.add("open");
+  setTimeout(() => $("#newClose").focus(), 50);
+}
+function closeNewStores() { $("#newBackdrop").classList.remove("open"); }
 
 function chipLogo(s) {
   return logoState[s.toLowerCase()] === "none" ? "" : `<span class="cl${logoClass(s)}">${logoTag(s)}</span>`;
@@ -673,7 +699,15 @@ $("#cards").addEventListener("click", e => {
   const c = e.target.closest(".chip"); if (c) openStore(c.dataset.store);
 });
 $("#storesBtn").addEventListener("click", openStores);
+$("#legendNew").addEventListener("click", openNewStores);
+$("#newClose").addEventListener("click", closeNewStores);
+$("#newBackdrop").addEventListener("mousedown", e => { if (e.target.id === "newBackdrop") closeNewStores(); });
+$("#newList").addEventListener("click", e => {
+  const b = e.target.closest("[data-store]"); if (!b) return;
+  closeNewStores(); openStore(b.dataset.store);
+});
 $("#cats").addEventListener("click", e => {
+  if (e.target.closest("#newChip")) { openNewStores(); return; }
   const a = e.target.closest("a[data-cat]"); if (!a) return;
   e.preventDefault();
   state.activeCat = a.dataset.cat;
@@ -794,6 +828,7 @@ $("#cDelete").addEventListener("click", () => { const fn = pendingConfirm; confi
 document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if (e.key === "Escape" && $("#confirmBg").classList.contains("open")) closeConfirm();
+  else if (e.key === "Escape" && $("#newBackdrop").classList.contains("open")) closeNewStores();
   else if (e.key === "Escape" && $("#itemBackdrop").classList.contains("open")) closeItem();
   else if (e.key === "Escape" && $("#planBackdrop").classList.contains("open")) closePlan();
   else if (e.key === "Escape" && editingStore && $("#storeBackdrop").classList.contains("open")) { editingStore = null; renderStoreManager(); }
