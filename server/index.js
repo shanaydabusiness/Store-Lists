@@ -59,14 +59,9 @@ function orderFields(b) {
   const orderedOn = date(b.date, "Order date");
   const resolvedOn = RESOLVED.includes(status) ? date(b.resolved, "Resolved date", { optional: true }) : null;
   if (resolvedOn && resolvedOn < orderedOn) bad("The resolved date is before the order date.");
-  // An exchange keeps its start date once the new items arrive (or it ends up credited or failed).
-  const exchangedOn = status === "exchange" || RESOLVED.includes(status) ? date(b.exchanged, "Exchange date", { optional: true }) : null;
-  if (status === "exchange" && !exchangedOn) bad("Pick when the exchange started.");
-  if (exchangedOn && exchangedOn < orderedOn) bad("The exchange date is before the order date.");
-  if (exchangedOn && resolvedOn && resolvedOn < exchangedOn) bad("The resolved date is before the exchange started.");
   const rating = RATED.includes(status) && b.rating ? Number(b.rating) : null;
   if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) bad("Rating must be 1 to 5 stars.");
-  return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, resolvedOn, exchangedOn, rating };
+  return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, resolvedOn, rating };
 }
 
 async function savePhoto(q, dataUrl) {
@@ -84,7 +79,7 @@ app.get("/api/state", async (req, res) => {
     query("select name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
-    query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, exchanged_on, rating
+    query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating
            from orders order by ordered_on desc, id desc`),
     query("select id, store from plans order by created_at desc, id desc"),
     query(`select id, plan_id, name, details, price_cents, link, person, photo_id
@@ -101,7 +96,7 @@ app.get("/api/state", async (req, res) => {
     })),
     orders: orders.rows.map((o) => ({
       id: o.id, store: o.store, amount: o.amount_cents / 100, date: o.ordered_on, status: o.status,
-      by: o.person, resolved: o.resolved_on || undefined, exchanged: o.exchanged_on || undefined, rating: o.rating || undefined,
+      by: o.person, resolved: o.resolved_on || undefined, rating: o.rating || undefined,
     })),
     plans: plans.rows.map((p) => ({
       id: p.id, store: p.store,
@@ -119,9 +114,9 @@ app.post("/api/orders", async (req, res) => {
   const f = orderFields(req.body);
   const by = await person(req.body.by);
   const { rows } = await query(
-    `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, exchanged_on, rating)
-     values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
-    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.exchangedOn, f.rating]
+    `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating)
+     values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating]
   );
   res.status(201).json({ id: rows[0].id });
 });
@@ -130,9 +125,9 @@ app.patch("/api/orders/:id", async (req, res) => {
   const f = orderFields(req.body);
   const by = await person(req.body.by);
   const { rowCount } = await query(
-    `update orders set store = $1, amount_cents = $2, ordered_on = $3, status = $4, person = $5, resolved_on = $6, exchanged_on = $7, rating = $8
-     where id = $9`,
-    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.exchangedOn, f.rating, id(req.params.id)]
+    `update orders set store = $1, amount_cents = $2, ordered_on = $3, status = $4, person = $5, resolved_on = $6, rating = $7
+     where id = $8`,
+    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, id(req.params.id)]
   );
   if (!rowCount) throw new HttpError(404, "That order no longer exists.");
   res.json({ ok: true });
@@ -232,9 +227,9 @@ app.post("/api/plans/:id/complete", async (req, res) => {
   const planId = id(req.params.id);
   const orderId = await tx(async (q) => {
     const { rows: [order] } = await q(
-      `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, exchanged_on, rating)
-       values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
-      [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.exchangedOn, f.rating]
+      `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating)
+       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+      [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating]
     );
     const { rows } = await q("delete from plan_items where plan_id = $1 returning photo_id", [planId]);
     for (const r of rows) if (r.photo_id) await q("delete from photos where id = $1", [r.photo_id]);

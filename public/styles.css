@@ -152,7 +152,6 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 /* Day-count bubble: status text on a faint wash of the status gradient */
 .dur { color: var(--t); position: relative; isolation: isolate; }
 .dur::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--g); opacity: .2; z-index: -1; }
-.ex-mark { display: inline-grid; place-items: center; color: var(--t-exchange); margin-left: 2px; }
 .who-inline { display: none; }
 .row .rcol { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; pointer-events: none; }
 .rate-inline { display: none; }
@@ -162,6 +161,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .av {
   width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center;
   font-size: 8px; font-weight: 700; color: #fff; background: hsl(var(--h) 55% 52%); flex: none;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .25);
 }
 .amount { font-weight: 600; font-size: 16px; text-align: right; letter-spacing: -.01em; }
 

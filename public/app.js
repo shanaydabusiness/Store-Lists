@@ -169,15 +169,10 @@ function renderList() {
   }).join("");
 }
 
-const SWAP = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>`;
-// "11/24 → 11/29 5d". An open exchange runs to the day it started; a finished order that was exchanged gets a small swap mark.
-function dateLine(o) {
-  const end = o.resolved || (o.status === "exchange" ? o.exchanged : null);
-  if (!end) return md(o.date);
-  const ex = o.exchanged && o.status !== "exchange"
-    ? `<span class="ex-mark" title="Exchanged ${md(o.exchanged)}" aria-label="exchanged ${md(o.exchanged)}">${SWAP}</span>` : "";
-  return `${md(o.date)}<span class="arrow" aria-label="to">→</span>${md(end)}<span class="dur" data-s="${o.status}">${days(o.date, end)}d</span>${ex}`;
-}
+// "11/24 → 11/29 5d" once an order is finished; just the order date while it's open.
+const dateLine = o => o.resolved
+  ? `${md(o.date)}<span class="arrow" aria-label="to">→</span>${md(o.resolved)}<span class="dur" data-s="${o.status}">${days(o.date, o.resolved)}d</span>`
+  : md(o.date);
 
 function row(o) {
   const dates = dateLine(o);
@@ -653,7 +648,6 @@ function allStores() {
 }
 
 let fRating = 0;
-let fHadExchange = false; // show the exchange date for this order (it was, or is being, exchanged)
 let fromPlan = null;
 function openSheet(id, presetStore, preset = {}) {
   fromPlan = preset.planId || null;
@@ -666,8 +660,6 @@ function openSheet(id, presetStore, preset = {}) {
   $("#fStore").value = o ? o.store : (presetStore || "");
   $("#fDate").value = o ? o.date : TODAY;
   $("#fResolved").value = o?.resolved || TODAY;
-  $("#fExchanged").value = o?.exchanged || "";
-  fHadExchange = !!o?.exchanged;
   fStatus = o ? o.status : "ordered";
   fBy = o ? o.by : defaultPerson();
   fRating = o?.rating || 0;
@@ -698,29 +690,22 @@ function renderRating() {
   ).join("");
 }
 
+// Finished statuses (Delivered, Credited, Failed) ask for the date it happened; Delivered and Credited also take a rating.
 function renderResolve() {
-  const isEx = fStatus === "exchange", done = RESOLVED.includes(fStatus);
-  const showEx = isEx || (done && fHadExchange);
-  const open = isEx || done;
-  $("#resolveRow").hidden = !done;
+  const open = RESOLVED.includes(fStatus);
   $("#rateRow").hidden = !RATED.includes(fStatus);
-  $("#exRow").hidden = !showEx;
   renderRating();
   $("#resolveWrap").classList.toggle("open", open);
-  $("#fResolved").tabIndex = done ? 0 : -1;
-  $("#fExchanged").tabIndex = showEx ? 0 : -1;
+  $("#fResolved").tabIndex = open ? 0 : -1;
   if (!open) return;
   $("#resolveLabel").textContent = `${LABEL[fStatus]} on`;
-  $("#exLabel").textContent = isEx ? "Exchange started" : "Exchanged on";
-  const from = $("#fDate").value || TODAY, ex = showEx ? $("#fExchanged").value : "", to = isEx ? ex : $("#fResolved").value;
+  const from = $("#fDate").value || TODAY, to = $("#fResolved").value;
   const hint = $("#resolveHint");
-  hint.className = "resolve-hint";
-  if (!to) { hint.textContent = isEx ? "Pick the day the exchange started" : "Pick the date it happened"; return; }
+  if (!to) { hint.className = "resolve-hint"; hint.textContent = "Pick the date it happened"; return; }
   const d = days(from, to);
   if (d < 0) { hint.className = "resolve-hint bad"; hint.textContent = "This date is before the order date"; return; }
-  if (ex && !isEx && to < ex) { hint.className = "resolve-hint bad"; hint.textContent = "This date is before the exchange started"; return; }
-  const when = d === 0 ? "Same day as the order" : `${d} day${d === 1 ? "" : "s"} after ordering`;
-  hint.innerHTML = `<b class="dur" data-s="${fStatus}">${d}d</b>${isEx ? `${when} · on the way until the new items arrive` : when}`;
+  hint.className = "resolve-hint";
+  hint.innerHTML = `<b class="dur" data-s="${fStatus}">${d}d</b>${d === 0 ? "Same day as the order" : `${d} day${d === 1 ? "" : "s"} after ordering`}`;
 }
 
 function sizeAmount() { const v = $("#fAmount").value; $("#fAmount").style.width = Math.max(4, v.length) + 0.3 + "ch"; }
@@ -738,17 +723,13 @@ async function save(e) {
     return;
   }
   const resolved = RESOLVED.includes(fStatus) ? ($("#fResolved").value || TODAY) : undefined;
-  const showEx = fStatus === "exchange" || (RESOLVED.includes(fStatus) && fHadExchange);
-  const exchanged = showEx ? ($("#fExchanged").value || (fStatus === "exchange" ? TODAY : undefined)) : undefined;
-  const badDate = (resolved && resolved < date) ? "#fResolved" : (exchanged && exchanged < date) ? "#fExchanged"
-    : (resolved && exchanged && resolved < exchanged) ? "#fResolved" : null;
-  if (badDate) {
+  if (resolved && resolved < date) {
     const s = $("#sheet"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
-    $(badDate).focus();
+    $("#fResolved").focus();
     return;
   }
   const rating = RATED.includes(fStatus) && fRating ? fRating : undefined;
-  const body = { store, amount, date, status: fStatus, by: fBy, resolved, exchanged, rating };
+  const body = { store, amount, date, status: fStatus, by: fBy, resolved, rating };
   const btn = $("#saveBtn"); btn.disabled = true;
   try {
     let msg;
@@ -896,11 +877,9 @@ $("#people").addEventListener("click", e => { const b = e.target.closest("button
 $("#fStatus").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   fStatus = b.dataset.st;
-  if (fStatus === "exchange") { fHadExchange = true; if (!$("#fExchanged").value) $("#fExchanged").value = TODAY; }
   renderSheetControls();
 });
 $("#fResolved").addEventListener("input", renderResolve);
-$("#fExchanged").addEventListener("input", renderResolve);
 $("#fDate").addEventListener("input", renderResolve);
 let pendingConfirm = null, confirmReturn = null;
 function askConfirm({ store, title, html, ok, onOk }) {

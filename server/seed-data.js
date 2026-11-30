@@ -4,28 +4,28 @@
 export const PEOPLE = [
   {
     "name": "Abram",
-    "bg": "#E8D5F7",
-    "fg": "#7338A8"
+    "bg": "linear-gradient(135deg, #7d5cff, #bf5af2)",
+    "fg": "#ffffff"
   },
   {
     "name": "Alex",
-    "bg": "#CFE6F8",
-    "fg": "#1B6A99"
+    "bg": "linear-gradient(135deg, #0a84ff, #40c8e0)",
+    "fg": "#ffffff"
   },
   {
     "name": "Jaxon",
-    "bg": "#F9D3DD",
-    "fg": "#A3304F"
+    "bg": "linear-gradient(135deg, #e6335a, #ff6b8b)",
+    "fg": "#ffffff"
   },
   {
     "name": "Preston",
-    "bg": "#D9DDFF",
-    "fg": "#3F45B5"
+    "bg": "linear-gradient(135deg, #12a150, #2fc79a)",
+    "fg": "#ffffff"
   },
   {
     "name": "Isaac",
-    "bg": "#FCDCC6",
-    "fg": "#9E4A1C"
+    "bg": "linear-gradient(135deg, #e8740c, #ffad33)",
+    "fg": "#ffffff"
   }
 ];
 
