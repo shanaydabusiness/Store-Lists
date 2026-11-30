@@ -1,28 +1,29 @@
+/* Dark only. */
 :root {
-  --bg: #ebebee;
-  --surface: #ffffff;
-  --surface-hover: #f7f7f9;
-  --text: #1d1d1f;
-  --text-2: #6e6e73;
-  --text-3: #86868b;
-  --line: rgba(0, 0, 0, .08);
-  --fill: rgba(118, 118, 128, .12);
-  --fill-2: rgba(118, 118, 128, .08);
-  --accent: #0071e3;
-  --danger: #e0352b;
+  --bg: #161618;
+  --surface: #222225;
+  --surface-hover: #2a2a2e;
+  --text: #f5f5f7;
+  --text-2: #a1a1a6;
+  --text-3: #8e8e93;
+  --line: rgba(255, 255, 255, .09);
+  --fill: rgba(118, 118, 128, .24);
+  --fill-2: rgba(118, 118, 128, .16);
+  --accent: #0a84ff;
+  --danger: #ff453a;
   --heart: #ff2d55;
-  --star: #f5a000; --star-off: rgba(118, 118, 128, .28);
-  --accent-hover: #0077ed;
-  --bar: rgba(235, 235, 238, .72);
-  --select-ring: rgba(60, 60, 67, .30); /* subtle silver: the category you jumped to */
+  --star: #ffb340; --star-off: rgba(160, 160, 170, .3);
+  --accent-hover: #409cff;
+  --bar: rgba(22, 22, 24, .72);
+  --select-ring: rgba(235, 235, 245, .38); /* subtle silver: the category you jumped to */
   --grad: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%);
   --grad-new: linear-gradient(90deg, #ffd60a 0%, #ff9f0a 50%, #ff375f 100%); /* sunset: stores added recently */
-  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .04);
-  --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .18);
+  --shadow: none;
+  --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .6);
 
-  --s-ordered: #0071e3;   --s-ordered-bg: rgba(0, 113, 227, .10);
-  --s-delivered: #248a3d; --s-delivered-bg: rgba(52, 199, 89, .14);
-  --s-failed: #d70015;    --s-failed-bg: rgba(255, 59, 48, .10);
+  --s-ordered: #409cff;   --s-ordered-bg: rgba(10, 132, 255, .18);
+  --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
+  --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
 
   /* Order statuses. Finished ones (Delivered, Credited, Failed) get a full gradient ring like the store rings;
      ones still in progress (Ordered, Shipped, Exchange) get a quiet grey ring with only a coloured dot. */
@@ -32,40 +33,13 @@
   --g-exchange:  linear-gradient(90deg, #ff9f0a, #ffd60a);
   --g-credited:  var(--grad);
   --g-failed:    linear-gradient(90deg, #ff2d55, #ff6b3d);
-  --ring-quiet: linear-gradient(rgba(0, 0, 0, .16), rgba(0, 0, 0, .16));
+  --ring-quiet: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, .2));
   /* Text colour for the day-count bubbles */
-  --t-ordered: #6e6e73; --t-shipped: #0066cc; --t-delivered: #1a8f3c; --t-exchange: #b35c00; --t-credited: #7a3cf0; --t-failed: #d70015;
+  --t-ordered: #a1a1a6; --t-shipped: #409cff; --t-delivered: #30d158; --t-exchange: #ffb340; --t-credited: #b48cff; --t-failed: #ff6961;
 
-  --mono-l: 95%; --mono-tl: 42%; --mono-s: 70%;
+  --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #161618; --surface: #222225; --surface-hover: #2a2a2e;
-    --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93;
-    --line: rgba(255, 255, 255, .09); --fill: rgba(118, 118, 128, .24); --fill-2: rgba(118, 118, 128, .16);
-    --accent: #0a84ff; --accent-hover: #409cff; --danger: #ff453a; --star: #ffb340; --star-off: rgba(160, 160, 170, .3); --bar: rgba(22, 22, 24, .72); --select-ring: rgba(235, 235, 245, .38);
-    --shadow: none; --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .6);
-    --s-ordered: #409cff;   --s-ordered-bg: rgba(10, 132, 255, .18);
-    --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
-    --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
-    --ring-quiet: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, .2)); --t-ordered: #a1a1a6; --t-shipped: #409cff; --t-delivered: #30d158; --t-exchange: #ffb340; --t-credited: #b48cff; --t-failed: #ff6961;
-    --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #161618; --surface: #222225; --surface-hover: #2a2a2e;
-  --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93;
-  --line: rgba(255, 255, 255, .09); --fill: rgba(118, 118, 128, .24); --fill-2: rgba(118, 118, 128, .16);
-  --accent: #0a84ff; --accent-hover: #409cff; --danger: #ff453a; --star: #ffb340; --star-off: rgba(160, 160, 170, .3); --bar: rgba(22, 22, 24, .72); --select-ring: rgba(235, 235, 245, .38);
-  --shadow: none; --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .6);
-  --s-ordered: #409cff;   --s-ordered-bg: rgba(10, 132, 255, .18);
-  --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
-  --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
-  --ring-quiet: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, .2)); --t-ordered: #a1a1a6; --t-shipped: #409cff; --t-delivered: #30d158; --t-exchange: #ffb340; --t-credited: #b48cff; --t-failed: #ff6961;
-  --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
   color-scheme: dark;
 }
 
@@ -95,12 +69,6 @@ button { cursor: pointer; }
   display: grid; place-items: center; color: #fff;
 }
 .bar-end { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
-.theme-btn { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--fill); color: var(--text); display: grid; place-items: center; transition: background .2s; }
-.theme-btn:hover { background: var(--fill-2); }
-.theme-btn .moon { display: none; }
-:root[data-theme="dark"] .theme-btn .sun { display: none; }
-:root[data-theme="dark"] .theme-btn .moon { display: block; }
-
 .seg { display: inline-flex; padding: 2px; border-radius: 10px; background: var(--fill); gap: 2px; }
 .seg button {
   border: 0; background: none; padding: 6px 16px; border-radius: 8px;

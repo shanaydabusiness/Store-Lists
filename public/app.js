@@ -779,19 +779,6 @@ function setView(v) {
   window.scrollTo({ top: 0 });
 }
 
-function applyTheme(t) {
-  document.documentElement.dataset.theme = t;
-  $("#themeBtn").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
-}
-let savedTheme = "dark";
-try { savedTheme = localStorage.getItem("theme-v2") || "dark"; } catch (e) {}
-applyTheme(savedTheme);
-$("#themeBtn").addEventListener("click", () => {
-  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  applyTheme(t);
-  try { localStorage.setItem("theme-v2", t); } catch (e) {}
-});
-
 function renderAll() { renderStats(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPlans(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
