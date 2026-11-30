@@ -485,7 +485,11 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .drow .meta { margin-top: 2px; }
 .drow .end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .d-empty { text-align: center; color: var(--text-2); padding: 28px 16px; }
-.d-new { justify-content: center; padding: 12px 20px; font-size: 15px; margin-top: 4px; }
+.d-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.d-actions.solo { grid-template-columns: minmax(0, calc(50% - 5px)); justify-content: center; }
+.d-actions .btn { justify-content: center; padding: 12px 16px; font-size: 15px; min-width: 0; }
+.d-actions .btn-ghost { color: var(--text); text-decoration: none; }
+.d-actions #dSite span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .stars { display: inline-flex; gap: 2px; color: var(--star); }
 .stars svg { width: var(--sz, 14px); height: var(--sz, 14px); }

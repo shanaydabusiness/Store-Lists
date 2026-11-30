@@ -217,7 +217,16 @@ function renderDrawer() {
   $("#dTile").innerHTML = tile(name);
   $("#dTitle").textContent = name;
   $("#dSub").textContent = `${cat} · ${list.length} order${list.length === 1 ? "" : "s"}`;
-  $("#dNew").textContent = `New order from ${name}`;
+  $("#dNew").setAttribute("aria-label", `New order from ${name}`);
+  // Store website (the same one used for the logo); offer to add one when it's missing
+  const domain = STORE_DOMAINS[name.toLowerCase()] || "";
+  $("#dSite").hidden = !domain;
+  $("#dAddSite").hidden = !!domain || !STORE_IDS[name.toLowerCase()];
+  $(".d-actions").classList.toggle("solo", $("#dSite").hidden && $("#dAddSite").hidden); // store isn't on the list
+  if (domain) {
+    $("#dSite").href = "https://" + domain; $("#dSite").innerHTML = `<span>${esc(domain)}</span>${EXT}`;
+    $("#dSite").setAttribute("aria-label", `Go to ${domain}`); $("#dSite").title = `Go to ${domain}`;
+  }
 
   $("#dStats").innerHTML = `
     <div class="stat"><div class="stat-label">Total value</div><div class="stat-value num">${money.format(total)}</div>
@@ -844,7 +853,7 @@ $("#storeList2").addEventListener("click", e => {
   else if (b.dataset.act === "save") saveStore();
   else if (b.dataset.act === "delete") deleteStore(name);
 });
-$("#storeList2").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "eName") { e.preventDefault(); saveStore(); } });
+$("#storeList2").addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "eName" || e.target.id === "eDomain")) { e.preventDefault(); saveStore(); } });
 $("#list").addEventListener("click", e => {
   const t = e.target.closest(".mono"); if (!t) return;
   e.stopPropagation(); openStore(orders.find(o => o.id === +t.closest(".row").dataset.id).store);
@@ -853,6 +862,11 @@ $("#dClose").addEventListener("click", closeStore);
 $("#drawerBg").addEventListener("click", closeStore);
 $("#dList").addEventListener("click", e => { const r = e.target.closest(".drow"); if (r) openSheet(+r.dataset.id); });
 $("#dNew").addEventListener("click", () => openSheet(null, drawerStore));
+$("#dAddSite").addEventListener("click", () => {
+  const name = drawerStore; closeStore(); openStores();
+  storeFind = name; $("#sFind").value = name; editingStore = name; renderStoreManager();
+  setTimeout(() => $("#eDomain")?.focus(), 80);
+});
 $("#fRate").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const r = +b.dataset.r; fRating = fRating === r ? 0 : r; renderRating();
