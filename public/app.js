@@ -557,8 +557,10 @@ async function savePlan(e) {
 /* ---------------- Sheet ---------------- */
 let editing = null, fStatus = "ordered", fBy = null;
 
+// Store suggestions: only stores on the store list. Any other name can still be typed in;
+// it just doesn't get added to the suggestions.
 function allStores() {
-  return [...new Set([...orders.map(o => o.store), ...CATEGORIES.flatMap(([, s]) => s)])].sort();
+  return CATEGORIES.flatMap(([, s]) => s).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 }
 
 let fRating = 0;
