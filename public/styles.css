@@ -378,15 +378,35 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
   background: hsl(var(--h) var(--mono-s) var(--mono-l)); color: hsl(var(--h) 60% var(--mono-tl)); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .item-info { min-width: 0; }
-.item-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-info { display: block; }
+.item-name { display: block; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item-meta { font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 6px; margin-top: 3px; min-width: 0; }
 .item-meta .d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.item-meta .lnk { color: var(--accent); }
 .item-price { font-weight: 600; font-size: 15px; }
-.like { border: 0; background: none; padding: 8px 14px 8px 8px; display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--text-3); font-size: 11px; font-weight: 600; min-width: 40px; }
-.like svg { width: 19px; height: 19px; transition: transform .15s; }
-.like:hover svg { transform: scale(1.12); }
-.like[aria-pressed="true"] { color: var(--heart); }
+/* Link button on the right of an item (empty spacer when there's no link, so prices line up) */
+.go, .go-sp { width: 32px; height: 32px; flex: none; margin: 0 12px 0 6px; }
+.go { border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: var(--fill); text-decoration: none; transition: background .15s, transform .15s; }
+.go:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); transform: scale(1.06); }
+.go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.open-link { color: var(--accent); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.open-link:hover { text-decoration: underline; }
+
+/* Budgets */
+.budget { display: grid; gap: 8px; margin-top: -2px; }
+.budget-track { height: 6px; border-radius: 980px; background: var(--fill); overflow: hidden; }
+.budget-fill { height: 100%; border-radius: inherit; background: var(--accent); transition: width .45s cubic-bezier(.2,.9,.3,1); }
+.budget[data-s="near"] .budget-fill { background: var(--star); }
+.budget[data-s="over"] .budget-fill { background: var(--danger); }
+.budget-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--text-2); }
+.budget-row b { color: var(--text); font-weight: 600; }
+.budget[data-s="over"] .budget-row b { color: var(--danger); }
+.budget-edit { border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 500; padding: 2px 0; flex: none; }
+.budget-edit:hover { text-decoration: underline; }
+.budget-hint { font-size: 13px; color: var(--text-2); margin: 8px 4px 0; }
+.budget-hint:empty { display: none; }
+.budget-hint.over { color: var(--danger); }
+.budget-hint.center { text-align: center; margin-top: -6px; }
+@media (prefers-reduced-motion: reduce) { .budget-fill { transition: none; } }
 .plan-empty { padding: 22px; text-align: center; color: var(--text-2); font-size: 14px; }
 .plan-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .plan-foot .btn { padding: 8px 14px; }

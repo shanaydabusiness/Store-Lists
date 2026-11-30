@@ -34,6 +34,17 @@ const date = (v, field, { optional = false } = {}) => {
   return v;
 };
 const id = (v) => { const n = Number(v); if (!Number.isInteger(n) || n <= 0) throw new HttpError(404, "Not found."); return n; };
+// Links: accept "gap.com/..." as well as full addresses; store them with https:// in front.
+function normalizeLink(v) {
+  let s = typeof v === "string" ? v.trim() : "";
+  if (!s) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s.replace(/^\/+/, "");
+  let url;
+  try { url = new URL(s); } catch { bad("That link doesn't look right."); }
+  if (!/^https?:$/.test(url.protocol) || !url.hostname.includes(".")) bad("That link doesn't look right.");
+  return url.toString();
+}
+
 async function person(v) {
   const name = text(v, "Person", 40);
   const { rows } = await query("select 1 from people where name = $1", [name]);
@@ -62,15 +73,16 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, orders, plans, items] = await Promise.all([
+  const [people, categories, stores, orders, plans, items, budgets] = await Promise.all([
     query("select name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
     query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating
            from orders order by ordered_on desc, id desc`),
     query("select id, store from plans order by created_at desc, id desc"),
-    query(`select id, plan_id, name, details, price_cents, link, person, photo_id, liked_by
+    query(`select id, plan_id, name, details, price_cents, link, person, photo_id
            from plan_items order by created_at, id`),
+    query("select store_key, cents from budgets"),
   ]);
   res.set("cache-control", "no-store").json({
     people: people.rows,
@@ -88,9 +100,10 @@ app.get("/api/state", async (req, res) => {
       id: p.id, store: p.store,
       items: items.rows.filter((i) => i.plan_id === p.id).map((i) => ({
         id: i.id, name: i.name, details: i.details, price: i.price_cents / 100, link: i.link, by: i.person,
-        photo: i.photo_id ? `/api/photos/${i.photo_id}` : null, photoId: i.photo_id, likedBy: i.liked_by || [],
+        photo: i.photo_id ? `/api/photos/${i.photo_id}` : null, photoId: i.photo_id,
       })),
     })),
+    budgets: Object.fromEntries(budgets.rows.map((b) => [b.store_key, b.cents / 100])),
   });
 });
 
@@ -156,6 +169,11 @@ app.patch("/api/stores/:id", async (req, res) => {
       // keep existing orders and lists linked to the renamed store
       await q("update orders set store = $1 where lower(store) = lower($2)", [name, old.name]);
       await q("update plans set store = $1 where lower(store) = lower($2)", [name, old.name]);
+      if (name.toLowerCase() !== old.name.toLowerCase()) {
+        // the budget follows the store, unless the new name already has one
+        await q(`update budgets set store_key = $1 where store_key = $2
+                 and not exists (select 1 from budgets where store_key = $1)`, [name.toLowerCase(), old.name.toLowerCase()]);
+      }
     }
   });
   res.json({ ok: true });
@@ -167,6 +185,20 @@ app.delete("/api/stores/:id", async (req, res) => {
 });
 
 /* ---------------- Up Next: lists and items ---------------- */
+// Set a store's budget (an empty or zero amount removes it)
+app.put("/api/budgets", async (req, res) => {
+  const store = text(req.body.store, "Store", 60);
+  const amount = req.body.amount === "" || req.body.amount == null || Number(req.body.amount) === 0
+    ? 0 : cents(req.body.amount, "Budget");
+  if (amount) {
+    await query(`insert into budgets (store_key, cents) values ($1, $2)
+                 on conflict (store_key) do update set cents = excluded.cents`, [store.toLowerCase(), amount]);
+  } else {
+    await query("delete from budgets where store_key = $1", [store.toLowerCase()]);
+  }
+  res.json({ ok: true, budget: amount / 100 });
+});
+
 app.post("/api/plans", async (req, res) => {
   let store = text(req.body.store, "Store", 60);
   const { rows: known } = await query("select name from stores where lower(name) = lower($1)", [store]);
@@ -211,8 +243,8 @@ async function itemFields(b) {
     details: text(b.details, "Details", 120, { optional: true }),
     price: b.price === "" || b.price == null ? 0 : cents(b.price, "Price", { allowZero: true }),
     link: (() => {
-      const l = text(b.link, "Link", 2000, { optional: true });
-      if (l && !/^https?:\/\//i.test(l)) bad("Links need to start with http:// or https://");
+      const l = normalizeLink(b.link);
+      if (l.length > 2000) bad("Link is too long.");
       return l;
     })(),
     by: await person(b.by),
@@ -260,18 +292,6 @@ app.delete("/api/items/:id", async (req, res) => {
   res.json({ ok: true });
 });
 
-// Hearts: no sign-in, so each device (a random id the browser keeps) counts once.
-app.post("/api/items/:id/like", async (req, res) => {
-  const who = typeof req.body.device === "string" && /^[a-z0-9-]{8,64}$/.test(req.body.device) ? req.body.device : bad("Missing device id.");
-  const { rows } = await query(
-    `update plan_items set liked_by = case when $1 = any(liked_by) then array_remove(liked_by, $1) else array_append(liked_by, $1) end
-     where id = $2 returning liked_by`,
-    [who, id(req.params.id)]
-  );
-  if (!rows.length) throw new HttpError(404, "That item no longer exists.");
-  res.json({ likedBy: rows[0].liked_by });
-});
-
 /* ---------------- photos, logos, link autofill ---------------- */
 app.get("/api/photos/:id", async (req, res) => {
   const { rows } = await query("select mime, data from photos where id = $1", [id(req.params.id)]);
@@ -287,7 +307,7 @@ app.get("/api/logo", async (req, res) => {
 });
 
 app.post("/api/unfurl", async (req, res) => {
-  const url = text(req.body.url, "Link", 2000);
+  const url = normalizeLink(text(req.body.url, "Link", 2000));
   let info;
   try { info = await unfurl(url); } catch (err) { throw new HttpError(422, err.message || "Couldn't read that link."); }
   let photoId = null;

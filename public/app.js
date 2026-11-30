@@ -8,11 +8,10 @@ let STORE_IDS = {};       // lower-case store name -> id
 let STORE_DOMAINS = {};   // lower-case store name -> website
 let STORE_ADDED = {};     // lower-case store name -> when it was added (ISO), if known
 let plans = [];
+let budgets = {};         // lower-case store name -> budget in dollars
 
-// No sign-in: this device gets a random id (for hearts) and remembers the last person picked.
+// No sign-in: this device remembers the last person picked.
 const remember = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k)) : localStorage.setItem(k, v); } catch (e) {} return v; };
-let DEVICE = remember("device");
-if (!DEVICE) { DEVICE = (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).toLowerCase(); remember("device", DEVICE); }
 let LAST_BY = remember("lastBy");
 
 async function api(method, url, body) {
@@ -34,7 +33,8 @@ async function load() {
   STORE_IDS = {}; STORE_DOMAINS = {}; STORE_ADDED = {};
   st.categories.forEach(c => c.stores.forEach(x => { STORE_IDS[x.name.toLowerCase()] = x.id; STORE_DOMAINS[x.name.toLowerCase()] = x.domain || ""; STORE_ADDED[x.name.toLowerCase()] = x.added; }));
   orders = st.orders;
-  plans = st.plans.map(p => ({ ...p, items: p.items.map(i => ({ ...i, likes: i.likedBy.length, liked: i.likedBy.includes(DEVICE) })) }));
+  plans = st.plans;
+  budgets = st.budgets || {};
 }
 async function refresh() { await load(); renderAll(); }
 const defaultPerson = () => LAST_BY || Object.keys(PEOPLE)[0];
@@ -424,12 +424,35 @@ function chipLogo(s) {
 
 /* ---------------- Up Next ---------------- */
 const SHIRT = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5 4 6l1.8 4 2.2-1v11.5h8V9l2.2 1L20 6l-4.5-2.5c-.6 1.4-1.9 2.2-3.5 2.2s-2.9-.8-3.5-2.2Z"/></svg>`;
-const HEART = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8.1 3.6 4.5 7.1 4.5c2 0 3.3 1.1 4.9 3 1.6-1.9 2.9-3 4.9-3 3.5 0 5.6 3.6 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg>`;
+const EXT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>`;
 const planTotal = p => p.items.reduce((t, i) => t + (i.price || 0), 0);
+const parseMoney = v => parseFloat(String(v ?? "").replace(/[^0-9.]/g, "")) || 0;
+const moneyB = n => Number.isInteger(n) ? "$" + n.toLocaleString("en-US") : money.format(n);
+// Links: add https:// when it's missing; only ever link out to web pages
+function safeUrl(v) {
+  let s = String(v || "").trim(); if (!s) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s.replace(/^\/+/, "");
+  try {
+    const u = new URL(s);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.href : "";
+  } catch { return ""; }
+}
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+const budgetFor = s => budgets[String(s).toLowerCase()] || 0;
+function budgetBlock(p) {
+  const b = budgetFor(p.store), t = planTotal(p);
+  if (!b) return `<div class="budget"><div class="budget-row"><span>No budget set</span><button type="button" class="budget-edit" data-act="budget">Set budget</button></div></div>`;
+  const left = b - t, s = left < 0 ? "over" : t >= b * .9 ? "near" : "ok";
+  return `<div class="budget" data-s="${s}">
+        <div class="budget-track" role="progressbar" aria-label="${esc(p.store)} budget used" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${t.toFixed(2)}"><div class="budget-fill" style="width:${Math.min(100, t / b * 100)}%"></div></div>
+        <div class="budget-row"><span>${left < 0 ? `<b>${money.format(-left)}</b> over the ${moneyB(b)} budget` : `<b>${money.format(left)}</b> left of ${moneyB(b)}`}</span><button type="button" class="budget-edit" data-act="budget">Edit</button></div>
+      </div>`;
+}
 
 function renderPlans() {
   const total = plans.reduce((t, p) => t + planTotal(p), 0);
-  $("#nextSummary").textContent = plans.length ? `${plans.length} list${plans.length === 1 ? "" : "s"} · ${money.format(total)} planned` : "Nothing planned yet";
+  const budgeted = plans.reduce((t, p) => t + budgetFor(p.store), 0);
+  $("#nextSummary").textContent = plans.length ? `${plans.length} list${plans.length === 1 ? "" : "s"} · ${money.format(total)} planned${budgeted ? ` · ${moneyB(budgeted)} budget` : ""}` : "Nothing planned yet";
   if (!plans.length) {
     $("#plans").innerHTML = `<div class="empty-plans"><strong>No lists yet</strong>Start one when someone's about to order, so everyone can add what they want.</div>`;
     return;
@@ -441,17 +464,18 @@ function renderPlans() {
         <div><h2>${esc(p.store)}</h2><p>${p.items.length} item${p.items.length === 1 ? "" : "s"}</p></div>
         <div class="plan-total num">${money.format(planTotal(p))}</div>
       </header>
+      ${budgetBlock(p)}
       ${p.items.length ? `<div class="plan-items">${p.items.map(i => `
         <div class="item" data-item="${i.id}">
           <button type="button" class="item-main" data-act="edit-item" aria-label="Edit ${esc(i.name)}">
             <span class="thumb" style="--h:${hue(i.name)}">${i.photo ? `<img src="${i.photo}" alt="">` : SHIRT}</span>
             <span class="item-info">
               <span class="item-name">${esc(i.name)}</span>
-              <span class="item-meta">${avatar(i.by)}${i.details ? `<span class="d">${esc(i.details)}</span>` : ""}${i.link ? `<span class="lnk">· Link</span>` : ""}</span>
+              <span class="item-meta">${avatar(i.by)}${i.details ? `<span class="d">${esc(i.details)}</span>` : ""}</span>
             </span>
             <span class="item-price num">${i.price ? money.format(i.price) : "—"}</span>
           </button>
-          <button type="button" class="like" data-act="like" aria-pressed="${i.liked}" aria-label="${i.liked ? "Unlike" : "Like"} ${esc(i.name)}">${HEART}<span>${i.likes || ""}</span></button>
+          ${safeUrl(i.link) ? `<a class="go" href="${esc(safeUrl(i.link))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(i.name)} on ${esc(hostOf(safeUrl(i.link)))}" title="Open on ${esc(hostOf(safeUrl(i.link)))}">${EXT}</a>` : `<span class="go-sp" aria-hidden="true"></span>`}
         </div>`).join("")}</div>`
       : `<div class="plan-items"><div class="plan-empty">Nothing added yet.</div></div>`}
       <footer class="plan-foot">
@@ -491,19 +515,33 @@ function openItem(planIdArg, itemIdArg) {
   $("#iName").value = item?.name || ""; $("#iDetails").value = item?.details || "";
   $("#iPrice").value = item?.price ? item.price.toFixed(2) : ""; $("#iLink").value = item?.link || "";
   $("#iPhoto").value = ""; iPhotoData = item?.photo || null; iBy = item?.by || defaultPerson();
-  $("#iError").textContent = ""; $("#iHint").textContent = ""; unfurlFor = item?.link || "";
-  renderPhoto(); renderItemPeople();
+  $("#iError").textContent = ""; $("#iHint").textContent = ""; unfurlFor = safeUrl(item?.link); clearTimeout(unfurlTimer);
+  renderPhoto(); renderItemPeople(); renderOpenLink(); renderItemBudget();
   $("#itemBackdrop").classList.add("open");
-  setTimeout(() => $("#iName").focus(), 60);
+  setTimeout(() => (item ? $("#iName") : $("#iLink")).focus(), 60);
 }
-function closeItem() { $("#itemBackdrop").classList.remove("open"); itemCtx = null; }
+function closeItem() { $("#itemBackdrop").classList.remove("open"); itemCtx = null; clearTimeout(unfurlTimer); }
+function renderOpenLink() {
+  const u = safeUrl($("#iLink").value), a = $("#iOpen");
+  a.hidden = !u; if (u) { a.href = u; a.title = "Open on " + hostOf(u); } else a.removeAttribute("href");
+}
+function renderItemBudget() {
+  const el = $("#iBudgetHint"); el.className = "budget-hint"; el.textContent = "";
+  if (!itemCtx) return;
+  const { plan, item } = itemCtx, b = budgetFor(plan.store);
+  if (!b) return;
+  const t = planTotal(plan) - (item?.price || 0) + parseMoney($("#iPrice").value);
+  if (t > b) { el.classList.add("over"); el.textContent = `This puts ${plan.store} ${money.format(t - b)} over its ${moneyB(b)} budget.`; }
+  else el.textContent = `${plan.store}: ${money.format(t)} of ${moneyB(b)} budget · ${money.format(b - t)} left`;
+}
 async function saveItem(e) {
   e.preventDefault();
   const name = $("#iName").value.trim();
-  const price = parseFloat($("#iPrice").value.replace(/[^0-9.]/g, "")) || 0;
+  const price = parseMoney($("#iPrice").value);
   if (!name) { $("#iError").textContent = "Give the item a name."; $("#iName").focus(); return; }
   const { plan, item } = itemCtx;
-  const body = { name, details: $("#iDetails").value.trim(), price, link: $("#iLink").value.trim(), by: iBy };
+  const rawLink = $("#iLink").value.trim();
+  const body = { name, details: $("#iDetails").value.trim(), price, link: safeUrl(rawLink) || rawLink, by: iBy };
   const existing = /^\/api\/photos\/(\d+)$/.exec(iPhotoData || "");
   if (iPhotoData && iPhotoData.startsWith("data:")) body.photoData = iPhotoData;
   else body.photoId = existing ? Number(existing[1]) : null;
@@ -535,9 +573,38 @@ function shrinkImage(file) {
   });
 }
 
+// ---- budget sheet
+let budgetStore = null;
+function sizeBudget() { $("#bAmount").style.width = Math.max(3, $("#bAmount").value.length) + 0.3 + "ch"; }
+function renderBudgetHint() {
+  const plan = plans.find(p => sameStore(p.store, budgetStore)), v = parseMoney($("#bAmount").value);
+  const t = plan ? planTotal(plan) : 0, el = $("#bHint");
+  el.classList.toggle("over", v > 0 && t > v);
+  el.textContent = !plan ? "" : v > 0 ? (t > v ? `${money.format(t)} planned · ${money.format(t - v)} over` : `${money.format(t)} planned · ${money.format(v - t)} left`) : `${money.format(t)} planned so far`;
+}
+function openBudget(store) {
+  budgetStore = store; const b = budgetFor(store);
+  $("#budgetTitle").textContent = `${store} budget`;
+  $("#bAmount").value = b ? String(b) : ""; $("#bClear").hidden = !b; $("#bError").textContent = "";
+  sizeBudget(); renderBudgetHint();
+  $("#budgetBackdrop").classList.add("open");
+  setTimeout(() => { $("#bAmount").focus(); $("#bAmount").select(); }, 60);
+}
+function closeBudget() { $("#budgetBackdrop").classList.remove("open"); budgetStore = null; }
+async function saveBudget(e) {
+  e?.preventDefault();
+  const store = budgetStore, v = parseMoney($("#bAmount").value);
+  const btn = $("#bSave"); btn.disabled = true;
+  try { await api("PUT", "/api/budgets", { store, amount: v }); }
+  catch (err) { $("#bError").textContent = err.message; return; }
+  finally { btn.disabled = false; }
+  closeBudget(); await refresh();
+  toast(v > 0 ? `${store} budget set to ${moneyB(v)}` : `${store} budget removed`);
+}
+
 // ---- new list
 function openPlan() {
-  $("#pStore").value = ""; $("#pError").textContent = "";
+  $("#pStore").value = ""; $("#pBudget").value = ""; $("#pError").textContent = "";
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
   $("#planBackdrop").classList.add("open");
   setTimeout(() => $("#pStore").focus(), 60);
@@ -550,6 +617,8 @@ async function savePlan(e) {
   let created;
   try { created = await api("POST", "/api/plans", { store }); }
   catch (err) { $("#pError").textContent = err.message; return; }
+  const pb = parseMoney($("#pBudget").value);
+  if (pb > 0) await api("PUT", "/api/budgets", { store: created.store, amount: pb }).catch(err => toast(err.message, "error"));
   closePlan(); await refresh();
   openItem(created.id);
 }
@@ -753,12 +822,7 @@ $("#plans").addEventListener("click", e => {
   switch (b.dataset.act) {
     case "add-item": openItem(plan.id); break;
     case "edit-item": openItem(plan.id, item.id); break;
-    case "like":
-      item.liked = !item.liked; item.likes += item.liked ? 1 : -1; renderPlans(); // feels instant; server confirms
-      run(() => api("POST", `/api/items/${item.id}/like`, { device: DEVICE })).then(r => {
-        item.likedBy = r.likedBy; item.likes = r.likedBy.length; item.liked = r.likedBy.includes(DEVICE); renderPlans();
-      }).catch(() => refresh());
-      break;
+    case "budget": openBudget(plan.store); break;
     case "ordered": openSheet(null, plan.store, { amount: planTotal(plan), planId: plan.id }); break;
     case "remove-plan":
       askConfirm({ store: plan.store, title: `Remove the ${plan.store} list?`,
@@ -831,6 +895,7 @@ document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if (e.key === "Escape" && $("#confirmBg").classList.contains("open")) closeConfirm();
   else if (e.key === "Escape" && $("#newBackdrop").classList.contains("open")) closeNewStores();
+  else if (e.key === "Escape" && $("#budgetBackdrop").classList.contains("open")) closeBudget();
   else if (e.key === "Escape" && $("#itemBackdrop").classList.contains("open")) closeItem();
   else if (e.key === "Escape" && $("#planBackdrop").classList.contains("open")) closePlan();
   else if (e.key === "Escape" && editingStore && $("#storeBackdrop").classList.contains("open")) { editingStore = null; renderStoreManager(); }
@@ -842,32 +907,44 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------------- Link autofill (Up Next items) ---------------- */
-let unfurlFor = "";
+let unfurlFor = "", unfurlTimer = 0;
 async function autofillFromLink() {
-  const url = $("#iLink").value.trim();
-  if (!/^https?:\/\/\S+\.\S+/i.test(url) || url === unfurlFor) return;
+  clearTimeout(unfurlTimer);
+  const url = safeUrl($("#iLink").value);
+  if (!url || url === unfurlFor || !itemCtx) return;
   unfurlFor = url;
   const hint = $("#iHint");
   hint.className = "item-hint"; hint.textContent = "Reading the link…";
   try {
     const info = await api("POST", "/api/unfurl", { url });
-    if (url !== $("#iLink").value.trim()) return; // link changed while we were reading
+    if (url !== safeUrl($("#iLink").value)) return; // link changed while we were reading
     const filled = [];
     if (info.name && !$("#iName").value.trim()) { $("#iName").value = info.name; filled.push("name"); }
     if (info.price && !$("#iPrice").value.trim()) { $("#iPrice").value = info.price.toFixed(2); filled.push("price"); }
     if (info.photo && !iPhotoData) { iPhotoData = info.photo; renderPhoto(); filled.push("photo"); }
+    renderItemBudget();
     const other = info.store && itemCtx && !sameStore(info.store, itemCtx.plan.store) ? ` This link is from ${info.store}, not ${itemCtx.plan.store}.` : "";
     hint.className = "item-hint" + (filled.length ? " ok" : "");
     hint.textContent = (filled.length ? `Filled in the ${filled.join(", ").replace(/, ([^,]*)$/, " and $1")} from the link.` : "Couldn't find product details on that page. Add them yourself or paste a screenshot.") + other;
   } catch (err) {
-    if (url !== $("#iLink").value.trim()) return;
+    if (url !== safeUrl($("#iLink").value)) return;
     hint.className = "item-hint warn";
     hint.textContent = `${err.message} You can still fill it in yourself or paste a screenshot.`;
   }
 }
 $("#iLink").addEventListener("change", autofillFromLink);
 $("#iLink").addEventListener("paste", () => setTimeout(autofillFromLink, 0));
-$("#iLink").addEventListener("input", () => { if (!$("#iLink").value.trim()) { $("#iHint").textContent = ""; unfurlFor = ""; } });
+$("#iLink").addEventListener("input", () => {
+  renderOpenLink(); clearTimeout(unfurlTimer);
+  if (!$("#iLink").value.trim()) { $("#iHint").textContent = ""; unfurlFor = ""; return; }
+  unfurlTimer = setTimeout(autofillFromLink, 800); // typed links too, once you stop typing
+});
+$("#iPrice").addEventListener("input", renderItemBudget);
+$("#budgetClose").addEventListener("click", closeBudget);
+$("#budgetBackdrop").addEventListener("mousedown", e => { if (e.target.id === "budgetBackdrop") closeBudget(); });
+$("#budgetSheet").addEventListener("submit", saveBudget);
+$("#bAmount").addEventListener("input", () => { sizeBudget(); renderBudgetHint(); $("#bError").textContent = ""; });
+$("#bClear").addEventListener("click", () => { $("#bAmount").value = ""; saveBudget(); });
 
 /* ---------------- Start-up and live updates ---------------- */
 const busy = () => document.querySelector(".backdrop.open, .confirm-bg.open");

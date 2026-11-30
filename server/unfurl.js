@@ -64,10 +64,58 @@ export function parseProductPage(html, pageUrl) {
   return { name: name || null, price: price && price < 100000 ? Math.round(price * 100) / 100 : null, image };
 }
 
+// Backup reader for stores that block plain requests or build the page with JavaScript.
+// Only used when FIRECRAWL_API_KEY is set (Railway > service > Variables). Each read costs Firecrawl credits.
+const FIRECRAWL_PROMPT =
+  "This is a product page. Return the product name, the current price as a number (null if not shown) " +
+  "and the absolute https URL of the main product image (null if none).";
+async function readWithFirecrawl(url) {
+  const key = process.env.FIRECRAWL_API_KEY;
+  if (!key) return null;
+  const res = await fetch("https://api.firecrawl.dev/v2/scrape", {
+    method: "POST",
+    signal: AbortSignal.timeout(45_000),
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      url,
+      onlyMainContent: true,
+      formats: [{
+        type: "json",
+        prompt: FIRECRAWL_PROMPT,
+        schema: {
+          type: "object",
+          properties: { name: { type: "string" }, price: { type: ["number", "null"] }, image: { type: ["string", "null"] } },
+          required: ["name"],
+        },
+      }],
+    }),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const { data } = await res.json().catch(() => ({}));
+  if (!data) return null;
+  const j = data.json || {}, m = data.metadata || {};
+  if (Number(m.statusCode) >= 400) return null;
+  const first = (v) => (Array.isArray(v) ? v[0] : v);
+  const name = String(j.name || first(m.ogTitle) || first(m.title) || "").replace(/\s+[|–—-]\s+[^|–—-]{2,40}$/, "").trim().slice(0, 120);
+  const price = parseFloat(String(j.price ?? "").replace(/[^0-9.]/g, ""));
+  const image = [j.image, first(m.ogImage)].find((u) => typeof u === "string" && /^https:\/\//.test(u)) || null;
+  return { name: name || null, price: price > 0 && price < 100000 ? Math.round(price * 100) / 100 : null, image, url: first(m.url) || url };
+}
+
 export async function unfurl(url) {
-  const page = await safeFetch(url, { accept: "text/html,application/xhtml+xml" });
-  if (!/html/i.test(page.type)) throw new Error("That link isn't a web page.");
-  const info = parseProductPage(page.body.toString("utf8"), page.url);
+  let info = null, finalUrl = url, directError = null;
+  try {
+    const page = await safeFetch(url, { accept: "text/html,application/xhtml+xml" });
+    if (!/html/i.test(page.type)) throw new Error("That link isn't a web page.");
+    info = parseProductPage(page.body.toString("utf8"), page.url);
+    finalUrl = page.url;
+  } catch (err) { directError = err; }
+  // Fill in what the page itself didn't give us
+  if (!info?.name || !info?.price || !info?.image) {
+    const fc = await readWithFirecrawl(finalUrl);
+    if (fc) info = { name: info?.name || fc.name, price: info?.price || fc.price, image: info?.image || fc.image };
+  }
+  if (!info) throw directError || new Error("Couldn't read that link.");
   let image = null;
   if (info.image) {
     try {
@@ -76,5 +124,5 @@ export async function unfurl(url) {
       if (/^image\/(jpeg|png|webp|gif|avif)$/.test(mime)) image = { mime, data: img.body };
     } catch { /* the page worked, the image didn't: return what we have */ }
   }
-  return { finalUrl: page.url, name: info.name, price: info.price, image };
+  return { finalUrl, name: info.name, price: info.price, image };
 }

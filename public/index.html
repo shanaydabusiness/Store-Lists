@@ -204,12 +204,13 @@
       <span id="photoPreview"></span>
     </label>
     <div class="fgroup" style="margin-top:14px">
+      <label class="frow"><span>Link</span><input id="iLink" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Paste a product link to fill this in"><a class="open-link" id="iOpen" target="_blank" rel="noopener noreferrer" hidden>Open<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a></label>
       <label class="frow"><span>Item</span><input id="iName" placeholder="What is it?"></label>
       <label class="frow"><span>Details</span><input id="iDetails" placeholder="Size, color"></label>
       <label class="frow"><span>Price</span><input id="iPrice" inputmode="decimal" placeholder="$0.00"></label>
-      <label class="frow"><span>Link</span><input id="iLink" type="url" placeholder="Paste a product link to fill this in"></label>
     </div>
     <p class="item-hint" id="iHint" role="status"></p>
+    <p class="budget-hint" id="iBudgetHint"></p>
     <div class="flabel">For<span class="by-name" id="iByName"></span></div>
     <div class="people" id="iPeople"></div>
     <p class="add-error" id="iError" role="alert"></p>
@@ -232,6 +233,26 @@
   </div>
 </div>
 
+<div class="backdrop" id="budgetBackdrop">
+  <form class="sheet" id="budgetSheet" role="dialog" aria-modal="true" aria-labelledby="budgetTitle" autocomplete="off">
+    <div class="sheet-head">
+      <h3 id="budgetTitle">Budget</h3>
+      <button type="button" class="icon-btn" id="budgetClose" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="amount-input">
+      <span>$</span><input id="bAmount" inputmode="decimal" placeholder="0" aria-label="Budget amount">
+    </label>
+    <p class="budget-hint center" id="bHint"></p>
+    <p class="add-error" id="bError" role="alert"></p>
+    <div class="sheet-foot">
+      <button type="button" class="btn btn-danger" id="bClear" hidden>Remove budget</button>
+      <button type="submit" class="btn btn-primary" id="bSave">Save</button>
+    </div>
+  </form>
+</div>
+
 <div class="backdrop" id="planBackdrop">
   <form class="sheet stores-sheet" id="planSheet" role="dialog" aria-modal="true" aria-labelledby="planTitle" autocomplete="off">
     <div class="sheet-head">
@@ -242,6 +263,7 @@
     </div>
     <div class="fgroup" style="margin-top:20px">
       <label class="frow"><span>Store</span><input id="pStore" placeholder="Which store?" list="storeList"></label>
+      <label class="frow"><span>Budget</span><input id="pBudget" inputmode="decimal" placeholder="Optional"></label>
     </div>
     <p class="add-error" id="pError" role="alert"></p>
     <div class="sheet-foot" style="margin-top:8px">

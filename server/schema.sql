@@ -72,6 +72,12 @@ create table if not exists logos (
   fetched_at timestamptz not null default now()
 );
 
+-- Spending budget per store, keyed by lower-case store name so it carries over to every list for that store.
+create table if not exists budgets (
+  store_key text primary key,
+  cents     int  not null check (cents > 0)
+);
+
 create table if not exists meta (
   key   text primary key,
   value text
