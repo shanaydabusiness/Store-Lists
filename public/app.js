@@ -688,7 +688,7 @@ function renderSheetControls() {
   const btn = (s, cls) => `<button type="button" class="${cls}" data-st="${s}" aria-pressed="${fStatus === s}">${LABEL[s]}</button>`;
   $("#fStatus").innerHTML =
     `<div class="track">${TRACK.map((s, i) => btn(s, "step" + (step >= 0 && i <= step ? " done" : ""))).join("")}</div>
-     <div class="issues"><span>Problem?</span>${ISSUES.map(s => btn(s, "issue")).join("")}</div>`;
+     <div class="issues">${ISSUES.map(s => btn(s, "issue")).join("")}</div>`;
   renderResolve();
 }
 

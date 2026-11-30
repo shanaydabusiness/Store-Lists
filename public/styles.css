@@ -204,7 +204,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 }
 .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g); flex: none; }
 .pill[data-s="ordered"], .pill[data-s="shipped"], .pill[data-s="exchange"] { color: var(--text-2); }
-.pill::after, .status-pick .issue[aria-pressed="true"]::after {
+.pill::after, .status-pick .issue::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: var(--ring, var(--g)); pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -331,11 +331,17 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .status-pick .step.done { color: var(--text); }
 .status-pick .step.done::after { background: var(--g); }
 .status-pick .step[aria-pressed="true"] { background: var(--fill); }
-.status-pick .issues { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--text-3); }
-.status-pick .issues > span { margin-right: 4px; }
-.status-pick .issue { border: 0; background: none; border-radius: 980px; padding: 4px 11px; font-size: 13px; color: var(--text-2); position: relative; }
+.status-pick .issues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.status-pick .issue {
+  border: 0; background: none; border-radius: 980px; padding: 7px 10px; font-size: 13px; font-weight: 500; color: var(--text-2);
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; transition: color .15s;
+}
+.status-pick .issue::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g); opacity: .55; flex: none; }
+.status-pick .issue::after { background: var(--ring-quiet); }
 .status-pick .issue:hover { color: var(--text); }
-.status-pick .issue[aria-pressed="true"] { color: var(--text); font-weight: 500; }
+.status-pick .issue[aria-pressed="true"] { color: var(--text); }
+.status-pick .issue[aria-pressed="true"]::before { opacity: 1; }
+.status-pick .issue[aria-pressed="true"]::after { background: var(--g); }
 .status-pick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .seg.full button { flex: 1; padding: 7px 8px; }
 .sheet-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; gap: 12px; }
