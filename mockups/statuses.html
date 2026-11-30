@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Status Rings</title>
+<style>
+  :root {
+    --bg: #ebebee; --surface: #ffffff; --surface-hover: #f7f7f9;
+    --text: #1d1d1f; --text-2: #6e6e73; --text-3: #86868b;
+    --line: rgba(0, 0, 0, .08); --fill: rgba(118, 118, 128, .12); --fill-2: rgba(118, 118, 128, .08);
+    --accent: #0071e3; --star: #f5a000;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 20px rgba(0, 0, 0, .04);
+    --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .18);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+
+    /* The brand gradient (logo, Total value). Credited uses this one. */
+    --grad: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%);
+
+    /* One gradient per status. Ordered → Shipped → Delivered walk blue → aqua → green. */
+    --g-ordered:   linear-gradient(90deg, #0a84ff, #5ac8fa);
+    --g-shipped:   linear-gradient(90deg, #40c8e0, #30d5a0);
+    --g-delivered: linear-gradient(90deg, #30d158, #a8e635);
+    --g-reorder:   linear-gradient(90deg, #ff9f0a, #ffd60a);
+    --g-credited:  var(--grad);
+    --g-failed:    linear-gradient(90deg, #ff2d55, #ff6b3d);
+  }
+  :root[data-theme="dark"] {
+    --bg: #161618; --surface: #222225; --surface-hover: #2a2a2e;
+    --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93;
+    --line: rgba(255, 255, 255, .09); --fill: rgba(118, 118, 128, .24); --fill-2: rgba(118, 118, 128, .16);
+    --accent: #0a84ff; --star: #ffb340;
+    --shadow: none; --sheet-shadow: 0 24px 80px rgba(0, 0, 0, .6);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px 80px; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 40px 0 8px; gap: 16px; }
+  h1 { margin: 0; font-family: var(--font-display); font-size: 40px; font-weight: 700; letter-spacing: -.035em; }
+  h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { color: var(--text-2); margin: 6px 0 0; font-size: 17px; max-width: 680px; }
+  .theme { border: 0; background: var(--fill); border-radius: 980px; padding: 8px 16px; font-size: 14px; font-weight: 500; }
+  h2 { font-family: var(--font-display); font-size: 22px; letter-spacing: -.02em; margin: 48px 0 4px; }
+  .h2-sub { color: var(--text-2); margin: 0 0 16px; font-size: 14px; }
+  .card { background: var(--surface); border-radius: 22px; padding: 24px; box-shadow: var(--shadow); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); margin-bottom: 10px; }
+  .tag.rec { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* ---------- The status ring ---------- */
+  .st {
+    --g: var(--g-ordered);
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    border: 1.5px solid transparent; border-radius: 980px; padding: 4px 12px 4px 10px;
+    font-size: 12.5px; font-weight: 500; letter-spacing: -.005em;
+    background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--g) border-box;
+  }
+  .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g); flex: none; }
+  .st[data-s="ordered"]   { --g: var(--g-ordered); }
+  .st[data-s="shipped"]   { --g: var(--g-shipped); }
+  .st[data-s="delivered"] { --g: var(--g-delivered); }
+  .st[data-s="reorder"]   { --g: var(--g-reorder); }
+  .st[data-s="credited"]  { --g: var(--g-credited); }
+  .st[data-s="failed"]    { --g: var(--g-failed); }
+  /* Style B: gradient label */
+  .st.txt span { background: var(--g); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 600; }
+  /* Style C: no container, a short gradient bar + label */
+  .st.bare { border: 0; background: none; padding: 4px 0; gap: 8px; }
+  .st.bare::before { width: 14px; height: 3px; border-radius: 3px; }
+
+  .styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .styles .card { display: flex; flex-direction: column; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px 8px; }
+  .styles p { color: var(--text-2); font-size: 13px; margin: 14px 0 0; }
+
+  /* ---------- Order rows ---------- */
+  .group { background: var(--surface); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+  .row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 120px 104px 116px; gap: 16px; align-items: center; padding: 14px 20px; position: relative; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 78px; right: 0; height: 1px; background: var(--line); }
+  .mono { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 600; font-size: 17px; background: hsl(var(--h) 45% 20%); color: hsl(var(--h) 65% 78%); }
+  :root:not([data-theme="dark"]) .mono { background: hsl(var(--h) 70% 95%); color: hsl(var(--h) 65% 42%); }
+  .name { font-weight: 600; font-size: 16px; letter-spacing: -.01em; }
+  .meta { color: var(--text-2); font-size: 13px; margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+  .dur { font-size: 12px; font-weight: 600; background: var(--g); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .who { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 14px; }
+  .av { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; background: hsl(var(--h) 55% 52%); }
+  .amount { font-weight: 600; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+  .row .st { justify-self: start; }
+
+  /* ---------- Sheet mockups ---------- */
+  .sheets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
+  .sheet { background: var(--surface); border-radius: 24px; padding: 20px 22px 22px; box-shadow: var(--sheet-shadow); }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; }
+  .sheet-head h3 { margin: 0; font-size: 17px; }
+  .x { width: 28px; height: 28px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; color: var(--text-2); font-size: 13px; }
+  .amt { text-align: center; font-size: 40px; font-weight: 700; letter-spacing: -.03em; padding: 18px 0 16px; font-variant-numeric: tabular-nums; }
+  .amt span { color: var(--text-3); font-size: 30px; }
+  .fgroup { background: var(--fill-2); border-radius: 14px; }
+  .frow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; min-height: 46px; position: relative; }
+  .frow + .frow::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--line); }
+  .frow > span:first-child { font-weight: 500; }
+  .frow .v { color: var(--text-2); }
+  .flabel { font-size: 13px; color: var(--text-2); margin: 16px 4px 8px; font-weight: 500; display: flex; justify-content: space-between; }
+  .flabel b { color: var(--text); font-weight: 500; }
+  .people { display: flex; gap: 10px; }
+  .people .av { width: 34px; height: 34px; font-size: 13px; }
+  .people .av.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+  .foot { display: flex; justify-content: flex-end; margin-top: 20px; }
+  .btn { border: 0; border-radius: 980px; padding: 8px 16px; font-size: 14px; font-weight: 500; background: var(--accent); color: #fff; }
+  .note { color: var(--text-2); font-size: 13px; margin: 12px 2px 0; }
+  .note b { color: var(--text); font-weight: 600; }
+
+  /* A: progress track + outcome links */
+  .track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .step { border: 0; background: var(--fill-2); border-radius: 12px; padding: 10px 6px 9px; font-size: 13px; font-weight: 500; color: var(--text-2); position: relative; text-align: center; transition: color .15s; }
+  .step::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 3px; background: var(--fill); }
+  .step.done { color: var(--text); }
+  .step.done::after { background: var(--g); }
+  .step[data-s="ordered"] { --g: var(--g-ordered); } .step[data-s="shipped"] { --g: var(--g-shipped); } .step[data-s="delivered"] { --g: var(--g-delivered); }
+  .issues { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--text-3); }
+  .issues button { border: 1.5px solid transparent; background: none; border-radius: 980px; padding: 3px 10px; font-size: 12.5px; color: var(--text-2); }
+  .issues button:hover { color: var(--text); }
+  .issues button.on { color: var(--text); background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--g) border-box; }
+  .issues button[data-s="reorder"] { --g: var(--g-reorder); } .issues button[data-s="credited"] { --g: var(--g-credited); } .issues button[data-s="failed"] { --g: var(--g-failed); }
+
+  /* B: 3x2 ring grid */
+  .grid6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .grid6 button { border: 1.5px solid transparent; background: var(--fill-2); border-radius: 12px; padding: 9px 4px; font-size: 13px; font-weight: 500; color: var(--text-2); display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .grid6 button::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g); opacity: .55; }
+  .grid6 button.on { color: var(--text); background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--g) border-box; }
+  .grid6 button.on::before { opacity: 1; }
+  .grid6 button[data-s="ordered"] { --g: var(--g-ordered); } .grid6 button[data-s="shipped"] { --g: var(--g-shipped); } .grid6 button[data-s="delivered"] { --g: var(--g-delivered); }
+  .grid6 button[data-s="reorder"] { --g: var(--g-reorder); } .grid6 button[data-s="credited"] { --g: var(--g-credited); } .grid6 button[data-s="failed"] { --g: var(--g-failed); }
+
+  /* C: one row + menu */
+  .frow.pick { cursor: pointer; }
+  .frow.pick .chev { color: var(--text-3); margin-left: 6px; font-size: 12px; }
+  .menu { margin-top: 6px; background: var(--surface); border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0,0,0,.25); padding: 6px; display: none; }
+  .menu.open { display: block; }
+  .menu button { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; text-align: left; }
+  .menu button:hover { background: var(--fill-2); }
+  .menu .bar { width: 4px; height: 26px; border-radius: 4px; background: var(--g); flex: none; }
+  .menu .t { font-size: 14px; font-weight: 500; }
+  .menu .d { font-size: 12px; color: var(--text-3); }
+  .menu .ck { margin-left: auto; color: var(--accent); font-size: 14px; visibility: hidden; }
+  .menu button.on .ck { visibility: visible; }
+  .menu hr { border: 0; height: 1px; background: var(--line); margin: 4px 8px; }
+  .menu button[data-s="ordered"] { --g: var(--g-ordered); } .menu button[data-s="shipped"] { --g: var(--g-shipped); } .menu button[data-s="delivered"] { --g: var(--g-delivered); }
+  .menu button[data-s="reorder"] { --g: var(--g-reorder); } .menu button[data-s="credited"] { --g: var(--g-credited); } .menu button[data-s="failed"] { --g: var(--g-failed); }
+
+  .reveal { margin-top: 10px; }
+  .reveal[hidden] { display: none; }
+  .stars { color: var(--star); letter-spacing: 2px; font-size: 14px; }
+
+  @media (max-width: 900px) {
+    .styles, .sheets { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 40px minmax(0, 1fr) auto; }
+    .row .who { display: none; }
+    .row .st { grid-column: 2 / 4; justify-self: start; }
+  }
+  @media (max-width: 480px) { .wrap { padding: 0 16px 60px; } h1 { font-size: 32px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Status <span>rings</span></h1>
+      <p class="lede">Order statuses drawn like the store rings: a thin gradient outline, no tinted bubble. Returned becomes Credited and takes the brand gradient; Shipped and Exchange are new.</p>
+    </div>
+    <button class="theme" id="theme">Light mode</button>
+  </div>
+
+  <h2>1 · Chip style</h2>
+  <p class="h2-sub">Same six gradients, three treatments.</p>
+  <div class="styles">
+    <div class="card">
+      <span class="tag rec">A · Ring, recommended</span>
+      <div class="chips" data-chips=""></div>
+      <p>Matches the store chips exactly: gradient outline, plain label, gradient dot.</p>
+    </div>
+    <div class="card">
+      <span class="tag">B · Ring + gradient label</span>
+      <div class="chips" data-chips="txt"></div>
+      <p>Louder. The label picks up the gradient too, like the Total value number.</p>
+    </div>
+    <div class="card">
+      <span class="tag">C · Bare</span>
+      <div class="chips" data-chips="bare"></div>
+      <p>Quietest. No outline, just a short gradient stroke. Most minimal in a busy list.</p>
+    </div>
+  </div>
+
+  <h2>2 · In the order list</h2>
+  <p class="h2-sub">Style A in context. The day count picks up the status gradient instead of a bubble.</p>
+  <div class="group" id="rows"></div>
+
+  <h2>3 · Order modal: picking a status</h2>
+  <p class="h2-sub">Six options in one segmented bar is too tight. Three ways to keep the sheet calm. Click around, they all work.</p>
+  <div class="sheets">
+    <!-- A -->
+    <div>
+      <span class="tag rec">A · Track + issues, recommended</span>
+      <div class="sheet" data-sheet="a">
+        <div class="sheet-head"><h3>Edit Order</h3><span class="x">✕</span></div>
+        <div class="amt"><span>$</span>224.17</div>
+        <div class="fgroup"><div class="frow"><span>Store</span><span class="v">Uniqlo</span></div><div class="frow"><span>Date</span><span class="v">Nov 21, 2026</span></div></div>
+        <div class="flabel">Ordered by <b>Jaxon</b></div>
+        <div class="people" data-people></div>
+        <div class="flabel">Status <b data-cur></b></div>
+        <div class="track">
+          <button class="step" data-s="ordered">Ordered</button>
+          <button class="step" data-s="shipped">Shipped</button>
+          <button class="step" data-s="delivered">Delivered</button>
+        </div>
+        <div class="issues">Problem?
+          <button data-s="reorder">Exchange</button>
+          <button data-s="credited">Credited</button>
+          <button data-s="failed">Failed</button>
+        </div>
+        <div class="reveal" data-reveal></div>
+        <div class="foot"><button class="btn">Save</button></div>
+      </div>
+      <p class="note">The happy path is a progress bar that fills as it moves. The three outcomes sit underneath as small text links that only grow a ring when picked. <b>Same height as today's sheet.</b></p>
+    </div>
+
+    <!-- B -->
+    <div>
+      <span class="tag">B · Ring grid</span>
+      <div class="sheet" data-sheet="b">
+        <div class="sheet-head"><h3>Edit Order</h3><span class="x">✕</span></div>
+        <div class="amt"><span>$</span>224.17</div>
+        <div class="fgroup"><div class="frow"><span>Store</span><span class="v">Uniqlo</span></div><div class="frow"><span>Date</span><span class="v">Nov 21, 2026</span></div></div>
+        <div class="flabel">Ordered by <b>Jaxon</b></div>
+        <div class="people" data-people></div>
+        <div class="flabel">Status</div>
+        <div class="grid6">
+          <button data-s="ordered">Ordered</button><button data-s="shipped">Shipped</button><button data-s="delivered">Delivered</button>
+          <button data-s="reorder">Exchange</button><button data-s="credited">Credited</button><button data-s="failed">Failed</button>
+        </div>
+        <div class="reveal" data-reveal></div>
+        <div class="foot"><button class="btn">Save</button></div>
+      </div>
+      <p class="note">Everything visible at once, two rows of three. Top row is the journey, bottom row is outcomes. <b>Adds one row of height.</b></p>
+    </div>
+
+    <!-- C -->
+    <div>
+      <span class="tag">C · One row + menu</span>
+      <div class="sheet" data-sheet="c">
+        <div class="sheet-head"><h3>Edit Order</h3><span class="x">✕</span></div>
+        <div class="amt"><span>$</span>224.17</div>
+        <div class="fgroup">
+          <div class="frow"><span>Store</span><span class="v">Uniqlo</span></div>
+          <div class="frow"><span>Date</span><span class="v">Nov 21, 2026</span></div>
+          <div class="frow pick" data-pick><span>Status</span><span><span class="st" data-cur-chip></span><span class="chev">▾</span></span></div>
+        </div>
+        <div class="menu open" data-menu>
+          <button data-s="ordered"><i class="bar"></i><span><div class="t">Ordered</div><div class="d">Placed, not shipped yet</div></span><span class="ck">✓</span></button>
+          <button data-s="shipped"><i class="bar"></i><span><div class="t">Shipped</div><div class="d">On its way</div></span><span class="ck">✓</span></button>
+          <button data-s="delivered"><i class="bar"></i><span><div class="t">Delivered</div><div class="d">Arrived</div></span><span class="ck">✓</span></button>
+          <hr>
+          <button data-s="reorder"><i class="bar"></i><span><div class="t">Exchange</div><div class="d">Sent back for different items</div></span><span class="ck">✓</span></button>
+          <button data-s="credited"><i class="bar"></i><span><div class="t">Credited</div><div class="d">Money came back</div></span><span class="ck">✓</span></button>
+          <button data-s="failed"><i class="bar"></i><span><div class="t">Failed</div><div class="d">Cancelled or never came</div></span><span class="ck">✓</span></button>
+        </div>
+        <div class="flabel">Ordered by <b>Jaxon</b></div>
+        <div class="people" data-people></div>
+        <div class="reveal" data-reveal></div>
+        <div class="foot"><button class="btn">Save</button></div>
+      </div>
+      <p class="note">Status becomes one line in the Store / Date group; the list only opens on tap (shown open here). <b>Smallest sheet</b>, but one extra tap.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const S = ["ordered", "shipped", "delivered", "reorder", "credited", "failed"];
+  const L = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", reorder: "Exchange", credited: "Credited", failed: "Failed" };
+  const chip = (s, cls = "") => `<span class="st ${cls}" data-s="${s}"><span>${L[s]}</span></span>`;
+  document.querySelectorAll("[data-chips]").forEach(el => el.innerHTML = S.map(s => chip(s, el.dataset.chips)).join(""));
+
+  const rows = [
+    ["Uniqlo", 214, "Jaxon", 340, 224.17, "credited", "Nov 21 → Nov 26", 5],
+    ["Arc'teryx", 20, "Alex", 200, 856.00, "shipped", "Nov 20", null],
+    ["Ralph Lauren", 220, "Preston", 30, 714.75, "delivered", "Nov 18 → Nov 22", 4],
+    ["Skims", 0, "Abram", 120, 265.36, "ordered", "Nov 27", null],
+    ["Bombas", 260, "Alex", 200, 403.01, "reorder", "Nov 16 → Nov 23", 7],
+    ["Gap", 210, "Preston", 30, 184.75, "failed", "Nov 15 → Nov 20", 5],
+  ];
+  const g = s => `var(--g-${s})`;
+  document.getElementById("rows").innerHTML = rows.map(([n, h, who, wh, amt, s, d, dd]) => `
+    <div class="row">
+      <div class="mono" style="--h:${h}">${n[0]}</div>
+      <div><div class="name">${n}</div><div class="meta">${d}${dd != null ? ` <span class="dur" style="--g:${g(s)}">${dd}d</span>` : ""}</div></div>
+      <div class="who"><span class="av" style="--h:${wh}">${who[0]}</span>${who}</div>
+      <div class="amount">$${amt.toFixed(2)}</div>
+      ${chip(s)}
+    </div>`).join("");
+
+  // Sheets
+  const ppl = [["J", 340], ["P", 30], ["A", 200], ["Ab", 120], ["I", 90]];
+  document.querySelectorAll("[data-people]").forEach(el =>
+    el.innerHTML = ppl.map(([i, h], k) => `<span class="av${k === 0 ? " on" : ""}" style="--h:${h}">${i}</span>`).join(""));
+
+  const RESOLVE = { delivered: true, credited: true, failed: true, reorder: true };
+  const RATE = { delivered: true, credited: true };
+  function revealHTML(s) {
+    if (!RESOLVE[s]) return "";
+    return `<div class="fgroup"><div class="frow"><span>${L[s]} on</span><span class="v">Nov 26, 2026</span></div>${RATE[s] ? `<div class="frow"><span>Rating</span><span class="stars">★★★★☆</span></div>` : ""}</div>
+      <div class="note" style="margin-top:8px"><span class="dur" style="--g:${g(s)}">5d</span> 5 days after ordering</div>`;
+  }
+  function setSheet(sheet, s) {
+    sheet.dataset.s = s;
+    const idx = ["ordered", "shipped", "delivered"].indexOf(s);
+    sheet.querySelectorAll(".step").forEach((b, i) => b.classList.toggle("done", idx >= 0 && i <= idx));
+    sheet.querySelectorAll(".issues button, .grid6 button, .menu button").forEach(b => b.classList.toggle("on", b.dataset.s === s));
+    const cur = sheet.querySelector("[data-cur]"); if (cur) cur.textContent = L[s];
+    const cc = sheet.querySelector("[data-cur-chip]"); if (cc) { cc.dataset.s = s; cc.innerHTML = `<span>${L[s]}</span>`; }
+    const r = sheet.querySelector("[data-reveal]"); r.innerHTML = revealHTML(s); r.hidden = !RESOLVE[s];
+  }
+  const start = { a: "credited", b: "credited", c: "credited" };
+  document.querySelectorAll("[data-sheet]").forEach(sheet => {
+    setSheet(sheet, start[sheet.dataset.sheet]);
+    sheet.addEventListener("click", e => {
+      const b = e.target.closest("button[data-s]");
+      if (b) { setSheet(sheet, b.dataset.s); return; }
+      if (e.target.closest("[data-pick]")) sheet.querySelector("[data-menu]").classList.toggle("open");
+    });
+  });
+
+  const tb = document.getElementById("theme");
+  tb.onclick = () => {
+    const dark = document.documentElement.dataset.theme === "dark";
+    document.documentElement.dataset.theme = dark ? "light" : "dark";
+    tb.textContent = dark ? "Dark mode" : "Light mode";
+  };
+</script>
+</body>
+</html>

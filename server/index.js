@@ -14,7 +14,9 @@ app.use(express.json({ limit: "6mb" }));
 /* ---------------- validation helpers ---------------- */
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const bad = (msg) => { throw new HttpError(400, msg); };
-const STATUSES = ["ordered", "delivered", "failed", "returned"];
+const STATUSES = ["ordered", "shipped", "delivered", "exchange", "credited", "failed"];
+const RESOLVED = ["delivered", "credited", "failed"]; // finished: these get a "… on" date
+const RATED = ["delivered", "credited"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const text = (v, field, max = 120, { optional = false } = {}) => {
@@ -55,9 +57,9 @@ async function person(v) {
 function orderFields(b) {
   const status = STATUSES.includes(b.status) ? b.status : bad("Pick a status.");
   const orderedOn = date(b.date, "Order date");
-  const resolvedOn = status === "ordered" ? null : date(b.resolved, "Resolved date", { optional: true });
+  const resolvedOn = RESOLVED.includes(status) ? date(b.resolved, "Resolved date", { optional: true }) : null;
   if (resolvedOn && resolvedOn < orderedOn) bad("The resolved date is before the order date.");
-  const rating = (status === "delivered" || status === "returned") && b.rating ? Number(b.rating) : null;
+  const rating = RATED.includes(status) && b.rating ? Number(b.rating) : null;
   if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) bad("Rating must be 1 to 5 stars.");
   return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, resolvedOn, rating };
 }

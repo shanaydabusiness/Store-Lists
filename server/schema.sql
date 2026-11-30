@@ -8,6 +8,13 @@ create table if not exists people (
   position int  not null default 0
 );
 
+-- Profile colours: gradients for the dark theme, replacing the original pastels (only where they're unchanged).
+update people set bg = 'linear-gradient(135deg, #7d5cff, #bf5af2)', fg = '#ffffff' where name = 'Abram' and bg = '#E8D5F7';
+update people set bg = 'linear-gradient(135deg, #12a150, #2fc79a)', fg = '#ffffff' where name = 'Alex' and bg = '#CFE6F8';
+update people set bg = 'linear-gradient(135deg, #e6335a, #ff6b8b)', fg = '#ffffff' where name = 'Jaxon' and bg = '#F9D3DD';
+update people set bg = 'linear-gradient(135deg, #0a84ff, #40c8e0)', fg = '#ffffff' where name = 'Preston' and bg = '#D9DDFF';
+update people set bg = 'linear-gradient(135deg, #e8740c, #ffad33)', fg = '#ffffff' where name = 'Isaac' and bg = '#FCDCC6';
+
 create table if not exists categories (
   id       serial primary key,
   name     text not null unique,
@@ -37,12 +44,19 @@ create table if not exists orders (
   store        text not null,
   amount_cents int  not null check (amount_cents > 0),
   ordered_on   text not null check (ordered_on ~ '^\d{4}-\d{2}-\d{2}$'),
-  status       text not null check (status in ('ordered', 'delivered', 'failed', 'returned')),
+  status       text not null,
   person       text not null,
   resolved_on  text check (resolved_on is null or resolved_on ~ '^\d{4}-\d{2}-\d{2}$'),
   rating       int  check (rating between 1 and 5),
   created_at   timestamptz not null default now()
 );
+
+-- Statuses: ordered -> shipped -> delivered, or exchange / credited / failed.
+-- "returned" was renamed to "credited"; the check is re-made on every start so old databases pick up the new list.
+alter table orders drop constraint if exists orders_status_check;
+update orders set status = 'credited' where status = 'returned';
+alter table orders add constraint orders_status_check
+  check (status in ('ordered', 'shipped', 'delivered', 'exchange', 'credited', 'failed'));
 
 create table if not exists plans (
   id         serial primary key,
