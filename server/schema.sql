@@ -10,9 +10,9 @@ create table if not exists people (
 
 -- Profile colours: gradients for the dark theme, replacing the original pastels (only where they're unchanged).
 update people set bg = 'linear-gradient(135deg, #7d5cff, #bf5af2)', fg = '#ffffff' where name = 'Abram' and bg = '#E8D5F7';
-update people set bg = 'linear-gradient(135deg, #0a84ff, #40c8e0)', fg = '#ffffff' where name = 'Alex' and bg = '#CFE6F8';
+update people set bg = 'linear-gradient(135deg, #12a150, #2fc79a)', fg = '#ffffff' where name = 'Alex' and bg = '#CFE6F8';
 update people set bg = 'linear-gradient(135deg, #e6335a, #ff6b8b)', fg = '#ffffff' where name = 'Jaxon' and bg = '#F9D3DD';
-update people set bg = 'linear-gradient(135deg, #12a150, #2fc79a)', fg = '#ffffff' where name = 'Preston' and bg = '#D9DDFF';
+update people set bg = 'linear-gradient(135deg, #0a84ff, #40c8e0)', fg = '#ffffff' where name = 'Preston' and bg = '#D9DDFF';
 update people set bg = 'linear-gradient(135deg, #e8740c, #ffad33)', fg = '#ffffff' where name = 'Isaac' and bg = '#FCDCC6';
 
 create table if not exists categories (

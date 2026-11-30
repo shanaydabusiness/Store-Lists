@@ -9,7 +9,7 @@ export const PEOPLE = [
   },
   {
     "name": "Alex",
-    "bg": "linear-gradient(135deg, #0a84ff, #40c8e0)",
+    "bg": "linear-gradient(135deg, #12a150, #2fc79a)",
     "fg": "#ffffff"
   },
   {
@@ -19,7 +19,7 @@ export const PEOPLE = [
   },
   {
     "name": "Preston",
-    "bg": "linear-gradient(135deg, #12a150, #2fc79a)",
+    "bg": "linear-gradient(135deg, #0a84ff, #40c8e0)",
     "fg": "#ffffff"
   },
   {
