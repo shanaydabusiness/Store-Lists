@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { query, tx, migrate, kind, toBuffer } from "./db.js";
 import { logoForName, cleanDomain } from "./logos.js";
 import { unfurl } from "./unfurl.js";
+import * as push from "./push.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -64,6 +65,10 @@ function orderFields(b) {
   return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, resolvedOn, rating };
 }
 
+// Who's using this device (set in the app's Notifications sheet), so their own changes don't notify them.
+const actor = (req) => (req.get("x-person") || "").trim().slice(0, 40) || null;
+const orderInfo = (id, f, by) => ({ id, store: f.store, amount: f.amount / 100, status: f.status, person: by, rating: f.rating });
+
 async function savePhoto(q, dataUrl) {
   const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl || "");
   if (!m) bad("That photo couldn't be read.");
@@ -118,23 +123,29 @@ app.post("/api/orders", async (req, res) => {
      values ($1, $2, $3, $4, $5, $6, $7) returning id`,
     [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating]
   );
+  push.orderCreated(orderInfo(rows[0].id, f, by), actor(req));
   res.status(201).json({ id: rows[0].id });
 });
 
 app.patch("/api/orders/:id", async (req, res) => {
   const f = orderFields(req.body);
   const by = await person(req.body.by);
-  const { rowCount } = await query(
-    `update orders set store = $1, amount_cents = $2, ordered_on = $3, status = $4, person = $5, resolved_on = $6, rating = $7
-     where id = $8`,
-    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, id(req.params.id)]
+  const orderId = id(req.params.id);
+  const { rows: [before] } = await query(
+    `update orders o set store = $1, amount_cents = $2, ordered_on = $3, status = $4, person = $5, resolved_on = $6, rating = $7
+     from (select id, status from orders where id = $8 for update) old
+     where o.id = old.id returning old.status`,
+    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, orderId]
   );
-  if (!rowCount) throw new HttpError(404, "That order no longer exists.");
+  if (!before) throw new HttpError(404, "That order no longer exists.");
+  push.orderChanged(before, orderInfo(orderId, f, by), actor(req));
   res.json({ ok: true });
 });
 
 app.delete("/api/orders/:id", async (req, res) => {
-  await query("delete from orders where id = $1", [id(req.params.id)]);
+  const orderId = id(req.params.id);
+  await query("delete from orders where id = $1", [orderId]);
+  push.orderDeleted(orderId);
   res.json({ ok: true });
 });
 
@@ -153,6 +164,7 @@ app.post("/api/stores", async (req, res) => {
   if (dup.length) bad(`${dup[0].name} is already on the list, under ${dup[0].category}.`);
   const { rows } = await query("insert into stores (name, category_id, domain) values ($1, $2, $3) returning id",
     [name, cat, cleanDomain(req.body.domain)]);
+  push.storeAdded({ id: rows[0].id, name, category: text(req.body.category, "Category") }, actor(req));
   res.status(201).json({ id: rows[0].id });
 });
 
@@ -178,11 +190,14 @@ app.patch("/api/stores/:id", async (req, res) => {
       }
     }
   });
+  push.storeChanged({ id: storeId, name, category: text(req.body.category, "Category") });
   res.json({ ok: true });
 });
 
 app.delete("/api/stores/:id", async (req, res) => {
-  await query("delete from stores where id = $1", [id(req.params.id)]); // past orders keep the store name
+  const storeId = id(req.params.id);
+  await query("delete from stores where id = $1", [storeId]); // past orders keep the store name
+  push.storeDeleted(storeId);
   res.json({ ok: true });
 });
 
@@ -236,6 +251,7 @@ app.post("/api/plans/:id/complete", async (req, res) => {
     await q("delete from plans where id = $1", [planId]);
     return order.id;
   });
+  push.orderCreated(orderInfo(orderId, f, by), actor(req));
   res.status(201).json({ id: orderId });
 });
 
@@ -324,6 +340,57 @@ app.post("/api/unfurl", async (req, res) => {
   res.json({ name: info.name, price: info.price, photoId, photo: photoId ? `/api/photos/${photoId}` : null, store });
 });
 
+/* ---------------- push notifications ---------------- */
+function subscription(b) {
+  const s = b?.subscription || {};
+  if (!push.validEndpoint(s.endpoint)) bad("This browser's notification address isn't supported.");
+  const key = (v, max) => (typeof v === "string" && /^[A-Za-z0-9_=-]{8,}$/.test(v) && v.length <= max ? v : bad("Notification keys are missing."));
+  return { endpoint: s.endpoint, p256dh: key(s.keys?.p256dh, 200), auth: key(s.keys?.auth, 60) };
+}
+async function pushPrefs(b) {
+  const events = Array.isArray(b.events) ? [...new Set(b.events.filter((e) => e in push.EVENTS))] : push.DEFAULT_EVENTS;
+  const who = b.person ? await person(b.person) : null;
+  return { events, person: who };
+}
+const endpointOf = (b) => (push.validEndpoint(b?.endpoint) ? b.endpoint : bad("Unknown device."));
+
+app.get("/api/push/key", async (req, res) => {
+  res.json({ key: (await push.vapidKeys()).publicKey, events: push.EVENTS, defaults: push.DEFAULT_EVENTS });
+});
+
+// Turn on, or save changed choices. oldEndpoint: the browser replaced this device's subscription; keep its choices.
+app.put("/api/push/subscription", async (req, res) => {
+  const s = subscription(req.body);
+  const p = await pushPrefs(req.body);
+  const origin = `${req.protocol}://${req.get("host")}`;
+  await tx(async (q) => {
+    if (req.body.oldEndpoint && req.body.oldEndpoint !== s.endpoint) await q("delete from push_subs where endpoint = $1", [req.body.oldEndpoint]);
+    await q(`insert into push_subs (endpoint, p256dh, auth, person, events, origin) values ($1, $2, $3, $4, $5, $6)
+             on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth,
+               person = excluded.person, events = excluded.events, origin = excluded.origin`,
+      [s.endpoint, s.p256dh, s.auth, p.person, p.events, origin]);
+  });
+  res.json({ ok: true, person: p.person, events: p.events });
+});
+
+app.post("/api/push/subscription/find", async (req, res) => {
+  const { rows } = await query("select person, events from push_subs where endpoint = $1", [endpointOf(req.body)]);
+  res.json(rows[0] ? { on: true, person: rows[0].person, events: rows[0].events } : { on: false });
+});
+
+app.delete("/api/push/subscription", async (req, res) => {
+  await query("delete from push_subs where endpoint = $1", [endpointOf(req.body)]);
+  res.json({ ok: true });
+});
+
+app.post("/api/push/test", async (req, res) => {
+  const { rows } = await query("select id, endpoint, p256dh, auth, origin from push_subs where endpoint = $1", [endpointOf(req.body)]);
+  if (!rows.length) throw new HttpError(404, "Notifications aren't on for this device. Turn them on again.");
+  const ok = await push.sendTo(rows[0], { event: "test", title: "🔔 Notifications are on", body: "You'll get updates from Store Lists here.", tag: "test", url: "/" });
+  if (!ok) throw new HttpError(502, "The notification couldn't be sent. Turn notifications off and on again.");
+  res.json({ ok: true });
+});
+
 app.get("/healthz", async (req, res) => {
   await query("select 1");
   res.json({ ok: true, database: kind.startsWith("postgres") ? "postgres (saved permanently)" : "embedded (local only)" });
@@ -337,6 +404,8 @@ app.get(["/", "/index.html"], (req, res) => {
   const origin = `${req.protocol}://${req.get("host")}`.replace(/[<>"']/g, "");
   res.set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).send(indexHtml.replaceAll("__ORIGIN__", origin));
 });
+// The service worker must always be checked for updates, or phones keep running an old copy.
+app.get("/sw.js", (req, res) => res.set("cache-control", "no-cache").sendFile(path.join(here, "..", "public", "sw.js")));
 app.use(express.static(path.join(here, "..", "public"), { maxAge: "5m" }));
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
 
@@ -350,6 +419,14 @@ const seeded = await migrate();
 // Photos read from links but never saved to an item are removed after a day.
 await query(`delete from photos where created_at < now() - interval '1 day'
              and id not in (select photo_id from plan_items where photo_id is not null)`);
+await push.vapidKeys();
+// A redeploy stops this server: send any notifications still in their one-minute hold first.
+for (const sig of ["SIGTERM", "SIGINT"]) {
+  process.once(sig, async () => {
+    await Promise.race([push.flush(), new Promise((r) => setTimeout(r, 5000))]).catch(() => {});
+    process.exit(0);
+  });
+}
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => {
   console.log(`Store Lists running on http://localhost:${port}  (database: ${kind}${seeded ? ", loaded starting data" : ""})`);
