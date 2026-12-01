@@ -1,5 +1,6 @@
 import express from "express";
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { query, tx, migrate, kind, toBuffer } from "./db.js";
@@ -399,7 +400,12 @@ app.get("/healthz", async (req, res) => {
 /* ---------------- web app ---------------- */
 // The page is served with the site's own address filled in, because link previews need full image URLs.
 app.set("trust proxy", true);
-const indexHtml = fs.readFileSync(path.join(here, "..", "public", "index.html"), "utf8");
+// The script and styles are linked with a version tag (?v=…) that changes whenever they do, so phones
+// never pair a new page with an old cached script after a deploy.
+const version = (f) => crypto.createHash("sha1").update(fs.readFileSync(path.join(here, "..", "public", f))).digest("hex").slice(0, 10);
+const indexHtml = fs.readFileSync(path.join(here, "..", "public", "index.html"), "utf8")
+  .replace('src="/app.js"', `src="/app.js?v=${version("app.js")}"`)
+  .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`);
 app.get(["/", "/index.html"], (req, res) => {
   const origin = `${req.protocol}://${req.get("host")}`.replace(/[<>"']/g, "");
   res.set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).send(indexHtml.replaceAll("__ORIGIN__", origin));
