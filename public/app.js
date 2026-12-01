@@ -965,6 +965,7 @@ $("#bClear").addEventListener("click", () => { $("#bAmount").value = ""; saveBud
 /* ---------------- Push notifications ---------------- */
 // Each device chooses for itself. The server keeps the choices with the device's subscription.
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const IS_PHONE = IS_IOS || /Android|Mobi/i.test(navigator.userAgent) || matchMedia("(hover: none) and (pointer: coarse)").matches;
 const IS_STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
 const PUSH_ORDER = ["new", "shipped", "delivered", "exchange", "credited", "failed", "store"];
@@ -992,7 +993,21 @@ async function pushRefresh() {
   if (!push.events) push.events = [...cat.defaults];
   renderBell();
 }
-function renderBell() { $("#bellBtn").classList.toggle("on", push.on); $("#bellBtn").setAttribute("aria-label", push.on ? "Notifications (on)" : "Notifications"); }
+// One-time card on Orders inviting this device to turn notifications on. Gone for good once either button is
+// tapped or notifications are on. (An iPhone Home Screen app keeps its own storage, so it gets asked once more there.)
+const cardAnswered = () => remember("pushCard") === "done" || /(^|;\s*)push_card=done/.test(document.cookie);
+function answerPushCard() {
+  remember("pushCard", "done");
+  api("POST", "/api/push/card").catch(() => {});
+  renderPushCard();
+}
+function renderPushCard() {
+  if (push.on && !cardAnswered()) answerPushCard();
+  // Phones and tablets only (computers can still turn them on from the logo), and only where notifications can work.
+  const canAsk = IS_PHONE && (PUSH_OK || IS_IOS);
+  $("#pushCard").hidden = !canAsk || cardAnswered() || push.on;
+}
+function renderBell() { renderPushCard(); }
 
 function renderPush() {
   const body = $("#pushBody");
@@ -1003,7 +1018,7 @@ function renderPush() {
            <ol class="push-steps">
              <li>In Safari, tap the <b>Share</b> button <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg></li>
              <li>Tap <b>Add to Home Screen</b></li>
-             <li>Open Store Lists from the new icon and tap the bell again</li>
+             <li>Open Store Lists from the new icon and tap the logo in the top-left</li>
            </ol></div>`
       : `<div class="push-note"><strong>This browser can't show notifications</strong>
            <p>Try opening Store Lists in Chrome, Safari or Edge${IS_IOS ? ", or update your iPhone to the latest iOS" : ""}.</p></div>`;
@@ -1085,7 +1100,9 @@ async function pushTest() {
   finally { b.disabled = false; }
 }
 
-$("#bellBtn").addEventListener("click", openPush);
+$("#brandBtn").addEventListener("click", openPush);
+$("#pushCardOn").addEventListener("click", () => { answerPushCard(); openPush(); });
+$("#pushCardLater").addEventListener("click", () => { answerPushCard(); toast("You can turn notifications on any time by tapping the logo"); });
 $("#pushClose").addEventListener("click", closePush);
 $("#pushBackdrop").addEventListener("mousedown", e => { if (e.target.id === "pushBackdrop") closePush(); });
 $("#pushBody").addEventListener("click", e => {
@@ -1127,5 +1144,6 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
   }
   renderAll();
   if (location.search) openFromLink(location.href);
+  renderPushCard();
   if (PUSH_OK && Notification.permission === "granted") pushRefresh().catch(() => {});
 })();
