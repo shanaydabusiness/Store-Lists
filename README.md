@@ -5,7 +5,7 @@ Track orders, browse your favorite stores, and plan shared orders with friends.
 - **Orders**: every order with status, dates, who ordered it, and a 1–5 star rating.
 - **Stores**: the store list by category, with logos; tap a store for its totals and history.
 - **Up Next**: shared lists for upcoming orders: add items with a photo (paste a screenshot) or a product link that fills itself in, open the product from the list, and set a spending budget per store.
-- **Notifications**: tap the bell to get a phone notification for new orders, status changes (Exchange, Credited, Failed, and optionally Shipped and Delivered) and new stores. Each person picks what they want on their own device.
+- **Notifications**: get a phone notification for new orders, status changes (Exchange, Credited, Failed, and optionally Shipped and Delivered) and new stores. Each person picks what they want on their own device.
 
 There's no sign-in: people pick their initials when they add something.
 
@@ -35,7 +35,7 @@ On first start the app creates its tables and loads the starting data. Each push
 Each person turns them on once, on their own phone:
 
 1. **iPhone:** open the site in Safari, tap **Share** → **Add to Home Screen**, then open Store Lists from the new icon. (iPhones only allow notifications from Home Screen apps, on iOS 16.4 or newer.) **Android / computer:** just open the site.
-2. Tap the **bell** at the top, pick who you are, choose what you want to hear about, and tap **Turn on notifications**.
+2. Tap **Turn on** on the card at the top of Orders (or tap the **logo** in the top-left any time), pick who you are, choose what you want to hear about, and tap **Turn on notifications**.
 3. Tap **Send a test** to check it works.
 
 On by default: new orders, Exchange, Credited, Failed and new stores. Shipped and Delivered can be switched on. Your own changes never notify you. A change waits about a minute before it's sent, so fixing a mistake straight away (or deleting an order you just added) sends nothing.

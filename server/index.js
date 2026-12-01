@@ -384,6 +384,13 @@ app.delete("/api/push/subscription", async (req, res) => {
   res.json({ ok: true });
 });
 
+// The "turn on notifications?" card was answered on this device. Kept in a cookie the server sets, because
+// Safari wipes storage the page writes itself after 7 days without a visit, which would bring the card back.
+app.post("/api/push/card", (req, res) => {
+  res.cookie("push_card", "done", { maxAge: 365 * 864e5, path: "/", sameSite: "lax", secure: req.secure });
+  res.json({ ok: true });
+});
+
 app.post("/api/push/test", async (req, res) => {
   const { rows } = await query("select id, endpoint, p256dh, auth, origin from push_subs where endpoint = $1", [endpointOf(req.body)]);
   if (!rows.length) throw new HttpError(404, "Notifications aren't on for this device. Turn them on again.");

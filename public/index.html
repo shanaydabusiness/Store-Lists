@@ -34,21 +34,18 @@
 
 <header class="bar">
   <div class="wrap">
-    <div class="brand">
+    <button type="button" class="brand" id="brandBtn" title="Notifications" aria-label="Store Lists: notification settings">
       <div class="brand-mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
       </div>
       <span>Store Lists</span>
-    </div>
+    </button>
     <nav class="seg" aria-label="Sections">
       <button data-view="orders" aria-pressed="true">Orders</button>
       <button data-view="stores" aria-pressed="false">Stores</button>
       <button data-view="next" aria-pressed="false">Up Next</button>
     </nav>
     <div class="bar-end">
-      <button class="icon-btn bell" id="bellBtn" aria-label="Notifications" title="Notifications">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-      </button>
       <button class="btn btn-primary new" id="newBtn" title="New order (N)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         <span class="lbl">New Order</span><kbd>N</kbd>
@@ -63,6 +60,20 @@
     <div class="hero">
       <p class="eyebrow" id="today"></p>
       <h1>Orders</h1>
+    </div>
+
+    <div class="push-card" id="pushCard" hidden>
+      <div class="push-card-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+      </div>
+      <div class="push-card-text">
+        <strong>Get notified about new orders</strong>
+        <span>Credited, failed and exchanged orders and new stores too. Change it any time by tapping the logo.</span>
+      </div>
+      <div class="push-card-actions">
+        <button type="button" class="btn btn-ghost" id="pushCardLater">Not now</button>
+        <button type="button" class="btn btn-primary" id="pushCardOn">Turn on</button>
+      </div>
     </div>
 
     <div class="stats" id="stats"></div>
@@ -280,7 +291,7 @@
 <div class="backdrop" id="pushBackdrop">
   <div class="sheet" id="pushSheet" role="dialog" aria-modal="true" aria-labelledby="pushTitle">
     <div class="sheet-head">
-      <div><h3 id="pushTitle">Notifications</h3><p class="sheet-sub" id="pushSub">Just for this device</p></div>
+      <div><h3 id="pushTitle">Notifications</h3><p class="sheet-sub" id="pushSub">Just for this device. Find this again by tapping the logo.</p></div>
       <button type="button" class="icon-btn" id="pushClose" aria-label="Close">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
