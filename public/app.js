@@ -20,9 +20,11 @@ const remember = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k
 let LAST_BY = remember("lastBy");
 
 async function api(method, url, body) {
+  const headers = body ? { "content-type": "application/json" } : {};
+  const me = remember("me"); if (me) headers["x-person"] = me; // so your own changes don't notify your other devices
   const res = await fetch(url, {
     method,
-    headers: body ? { "content-type": "application/json" } : {},
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
@@ -960,6 +962,158 @@ $("#budgetSheet").addEventListener("submit", saveBudget);
 $("#bAmount").addEventListener("input", () => { sizeBudget(); renderBudgetHint(); $("#bError").textContent = ""; });
 $("#bClear").addEventListener("click", () => { $("#bAmount").value = ""; saveBudget(); });
 
+/* ---------------- Push notifications ---------------- */
+// Each device chooses for itself. The server keeps the choices with the device's subscription.
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const IS_STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
+const PUSH_ORDER = ["new", "shipped", "delivered", "exchange", "credited", "failed", "store"];
+const push = { on: false, sub: null, events: null, catalog: null, me: null, busy: false };
+
+const swReady = PUSH_OK ? navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready) : null;
+const b64bytes = k => { const r = atob(k.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - k.length % 4) % 4)); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+
+async function pushCatalog() {
+  if (!push.catalog) push.catalog = await api("GET", "/api/push/key");
+  return push.catalog;
+}
+// Find out whether this device is already subscribed, and with which choices.
+async function pushRefresh() {
+  const cat = await pushCatalog();
+  push.me = remember("me") || defaultPerson();
+  push.on = false; push.sub = null;
+  if (PUSH_OK && Notification.permission === "granted") {
+    push.sub = await (await swReady).pushManager.getSubscription();
+    if (push.sub) {
+      const found = await api("POST", "/api/push/subscription/find", { endpoint: push.sub.endpoint });
+      if (found.on) { push.on = true; push.events = found.events; if (found.person) push.me = found.person; }
+    }
+  }
+  if (!push.events) push.events = [...cat.defaults];
+  renderBell();
+}
+function renderBell() { $("#bellBtn").classList.toggle("on", push.on); $("#bellBtn").setAttribute("aria-label", push.on ? "Notifications (on)" : "Notifications"); }
+
+function renderPush() {
+  const body = $("#pushBody");
+  if (!PUSH_OK) {
+    body.innerHTML = IS_IOS && !IS_STANDALONE
+      ? `<div class="push-note"><strong>First, add Store Lists to your Home Screen</strong>
+           <p>iPhones only allow notifications from apps on the Home Screen.</p>
+           <ol class="push-steps">
+             <li>In Safari, tap the <b>Share</b> button <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg></li>
+             <li>Tap <b>Add to Home Screen</b></li>
+             <li>Open Store Lists from the new icon and tap the bell again</li>
+           </ol></div>`
+      : `<div class="push-note"><strong>This browser can't show notifications</strong>
+           <p>Try opening Store Lists in Chrome, Safari or Edge${IS_IOS ? ", or update your iPhone to the latest iOS" : ""}.</p></div>`;
+    return;
+  }
+  if (Notification.permission === "denied") {
+    body.innerHTML = `<div class="push-note"><strong>Notifications are blocked</strong>
+      <p>${IS_IOS ? "Open your iPhone's <b>Settings → Notifications → Store Lists</b> and turn on Allow Notifications."
+        : "Allow notifications for this site in your browser's site settings, then come back here."}</p></div>`;
+    return;
+  }
+  const cat = push.catalog;
+  body.innerHTML = `
+    <div class="flabel">This device belongs to<span class="by-name">· ${esc(push.me || "")}</span></div>
+    <div class="people" id="pushPeople">${Object.keys(PEOPLE).map(p =>
+      `<button type="button" class="person" data-p="${esc(p)}" aria-pressed="${push.me === p}" aria-label="${esc(p)}" title="${esc(p)}">${avatar(p)}</button>`).join("")}</div>
+    <p class="push-hint">Your own changes won't notify you.</p>
+    <div class="flabel">Notify me about</div>
+    <div class="fgroup" id="pushEvents">${PUSH_ORDER.filter(k => cat.events[k]).map(k => `
+      <label class="frow push-row"><span><i class="push-dot" data-k="${k}"${STATUSES.includes(k) ? ` data-s="${k}"` : ""}></i>${esc(cat.events[k].label)}</span>
+        <input type="checkbox" class="switch" role="switch" data-k="${k}" ${push.events.includes(k) ? "checked" : ""}></label>`).join("")}
+    </div>
+    <p class="add-error" id="pushError" role="alert"></p>
+    <div class="sheet-foot">
+      ${push.on
+        ? `<button type="button" class="btn btn-danger" id="pushOff">Turn off</button>
+           <button type="button" class="btn btn-ghost push-test" id="pushTest">Send a test</button>`
+        : `<button type="button" class="btn btn-primary" id="pushOn">Turn on notifications</button>`}
+    </div>`;
+}
+
+async function openPush() {
+  $("#pushBody").innerHTML = `<p class="push-hint">Loading…</p>`;
+  $("#pushBackdrop").classList.add("open");
+  try { await pushRefresh(); } catch (err) { $("#pushBody").innerHTML = `<p class="add-error">${esc(err.message)}</p>`; return; }
+  renderPush();
+}
+function closePush() { $("#pushBackdrop").classList.remove("open"); }
+const pushError = msg => { const el = $("#pushError"); if (el) el.textContent = msg || ""; };
+
+async function savePushPrefs() {
+  if (!push.on || !push.sub) return;
+  try { await api("PUT", "/api/push/subscription", { subscription: push.sub.toJSON(), person: push.me, events: push.events }); pushError(""); }
+  catch (err) { pushError(err.message); }
+}
+
+async function pushTurnOn() {
+  if (push.busy) return;
+  push.busy = true; $("#pushOn").disabled = true; pushError("");
+  try {
+    // Must be the first thing after the tap, or iPhones won't show the permission prompt.
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { renderPush(); if (perm === "default") pushError("Notifications weren't allowed. Tap the button to try again."); return; }
+    const reg = await swReady;
+    const { key } = await pushCatalog();
+    push.sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64bytes(key) });
+    remember("me", push.me);
+    await api("PUT", "/api/push/subscription", { subscription: push.sub.toJSON(), person: push.me, events: push.events });
+    push.on = true; renderBell(); renderPush();
+    toast("Notifications are on");
+  } catch (err) {
+    renderPush();
+    pushError(err.message && !/push service/i.test(err.message) ? err.message : "Couldn't turn on notifications on this device. Try again in a moment.");
+  } finally { push.busy = false; const b = $("#pushOn"); if (b) b.disabled = false; }
+}
+
+async function pushTurnOff() {
+  const sub = push.sub;
+  try {
+    if (sub) { await api("DELETE", "/api/push/subscription", { endpoint: sub.endpoint }); await sub.unsubscribe().catch(() => {}); }
+    push.on = false; push.sub = null; renderBell(); renderPush(); toast("Notifications are off");
+  } catch (err) { pushError(err.message); }
+}
+
+async function pushTest() {
+  const b = $("#pushTest"); b.disabled = true;
+  try { await api("POST", "/api/push/test", { endpoint: push.sub.endpoint }); toast("Test sent. It should arrive in a few seconds"); }
+  catch (err) { pushError(err.message); }
+  finally { b.disabled = false; }
+}
+
+$("#bellBtn").addEventListener("click", openPush);
+$("#pushClose").addEventListener("click", closePush);
+$("#pushBackdrop").addEventListener("mousedown", e => { if (e.target.id === "pushBackdrop") closePush(); });
+$("#pushBody").addEventListener("click", e => {
+  const person = e.target.closest("#pushPeople button");
+  if (person) { push.me = person.dataset.p; remember("me", push.me); renderPush(); savePushPrefs(); return; }
+  if (e.target.closest("#pushOn")) pushTurnOn();
+  else if (e.target.closest("#pushOff")) pushTurnOff();
+  else if (e.target.closest("#pushTest")) pushTest();
+});
+$("#pushBody").addEventListener("change", e => {
+  const sw = e.target.closest(".switch"); if (!sw) return;
+  push.events = PUSH_ORDER.filter(k => k === sw.dataset.k ? sw.checked : push.events.includes(k));
+  savePushPrefs();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#pushBackdrop").classList.contains("open") && !$("#confirmBg").classList.contains("open")) closePush(); });
+
+// Tapping a notification opens the order or store it's about (?order=12 or ?store=Nike).
+function openFromLink(href) {
+  const u = new URL(href, location.href);
+  const orderId = Number(u.searchParams.get("order")), store = u.searchParams.get("store");
+  if (orderId && orders.some(o => o.id === orderId)) { setView("orders"); openSheet(orderId); }
+  else if (store) { setView("stores"); openStore(store); }
+  if (u.search && location.search) history.replaceState(null, "", location.pathname);
+}
+if (PUSH_OK) navigator.serviceWorker.addEventListener("message", e => {
+  if (e.data?.type === "open") refresh().catch(() => {}).then(() => openFromLink(e.data.url));
+});
+
 /* ---------------- Start-up and live updates ---------------- */
 const busy = () => document.querySelector(".backdrop.open, .confirm-bg.open");
 setInterval(() => { if (document.visibilityState === "visible" && !busy()) refresh().catch(() => {}); }, 20000);
@@ -972,4 +1126,6 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
     return;
   }
   renderAll();
+  if (location.search) openFromLink(location.href);
+  if (PUSH_OK && Notification.permission === "granted") pushRefresh().catch(() => {});
 })();

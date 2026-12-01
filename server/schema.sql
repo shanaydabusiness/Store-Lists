@@ -96,3 +96,16 @@ create table if not exists meta (
   key   text primary key,
   value text
 );
+
+-- Push notifications: one row per phone / browser that turned them on.
+-- person = whose device this is (their own changes don't notify it); events = what it wants to hear about.
+create table if not exists push_subs (
+  id         serial primary key,
+  endpoint   text not null unique,
+  p256dh     text not null,
+  auth       text not null,
+  person     text,
+  events     text[] not null default '{}',
+  origin     text,
+  created_at timestamptz not null default now()
+);

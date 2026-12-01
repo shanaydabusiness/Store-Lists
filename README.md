@@ -5,6 +5,7 @@ Track orders, browse your favorite stores, and plan shared orders with friends.
 - **Orders**: every order with status, dates, who ordered it, and a 1–5 star rating.
 - **Stores**: the store list by category, with logos; tap a store for its totals and history.
 - **Up Next**: shared lists for upcoming orders: add items with a photo (paste a screenshot) or a product link that fills itself in, open the product from the list, and set a spending budget per store.
+- **Notifications**: tap the bell to get a phone notification for new orders, status changes (Exchange, Credited, Failed, and optionally Shipped and Delivered) and new stores. Each person picks what they want on their own device.
 
 There's no sign-in: people pick their initials when they add something.
 
@@ -29,8 +30,20 @@ Open http://localhost:3000. The first run creates a local database in `.data/` w
 
 On first start the app creates its tables and loads the starting data. Each push to the deployed branch redeploys.
 
+## Notifications
+
+Each person turns them on once, on their own phone:
+
+1. **iPhone:** open the site in Safari, tap **Share** → **Add to Home Screen**, then open Store Lists from the new icon. (iPhones only allow notifications from Home Screen apps, on iOS 16.4 or newer.) **Android / computer:** just open the site.
+2. Tap the **bell** at the top, pick who you are, choose what you want to hear about, and tap **Turn on notifications**.
+3. Tap **Send a test** to check it works.
+
+On by default: new orders, Exchange, Credited, Failed and new stores. Shipped and Delivered can be switched on. Your own changes never notify you. A change waits about a minute before it's sent, so fixing a mistake straight away (or deleting an order you just added) sends nothing.
+
+Nothing to set up on Railway: the app makes its notification keys on first start and saves them in the database. To use your own instead, set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Changing the keys means everyone has to turn notifications on again.
+
 ## How it's built
 
-- `server/`: Node + Express API, Postgres (`pg` on Railway, embedded PGlite locally)
+- `server/`: Node + Express API, Postgres (`pg` on Railway, embedded PGlite locally); `push.js` sends the notifications (Web Push)
 - `public/`: the web app (plain HTML, CSS, JavaScript)
 - `mockups/`: the original design mockup
