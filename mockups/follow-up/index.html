@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Follow Up mockup</title>
+<meta name="claude:search" content="A design mockup of a Follow Up feature for a shared order-tracking web app: iPhone screens showing how to set a reminder on an order, a follow-up list at the top of the Orders screen, the lock-screen notification, and an alternative separate tab. Dark phone frames with captions, followed by the rules and open questions.">
+<style>
+  :root { --bg: #161618; --surface: #222225; --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93; --line: rgba(255,255,255,.09); --fill: rgba(118,118,128,.24);
+    --grad: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%); --g-follow: linear-gradient(135deg, #bf5af2, #ff375f);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1340px; margin: 0 auto; padding: 48px 28px 96px; }
+  .eyebrow { color: var(--text-2); font-weight: 500; margin: 0 0 6px; }
+  h1 { margin: 0; font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; }
+  h1 span, .grad { background: var(--g-follow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { color: var(--text-2); font-size: 18px; max-width: 760px; margin: 12px 0 0; }
+  h2 { font-family: var(--font-display); font-size: 26px; letter-spacing: -.025em; margin: 64px 0 6px; }
+  .h2-sub { color: var(--text-2); margin: 0 0 24px; max-width: 760px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 40px 32px; }
+  .shot { margin: 0; width: 390px; }
+  .phone { width: 390px; height: 844px; border-radius: 52px; overflow: hidden; background: #000; box-shadow: 0 0 0 10px #2c2c30, 0 0 0 11px #3a3a3f, 0 30px 80px rgba(0,0,0,.5); position: relative; }
+  .phone::after { content: ""; position: absolute; top: 11px; left: 50%; width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; background: #000; z-index: 2; }
+  .phone iframe { border: 0; display: block; width: 390px; height: 844px; }
+  figcaption { display: flex; gap: 12px; margin-top: 26px; }
+  figcaption strong { font-size: 16px; }
+  figcaption p { margin: 4px 0 0; color: var(--text-2); font-size: 14px; }
+  .step-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--g-follow); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; margin-top: 1px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 980px; background: rgba(48,209,88,.18); color: #30d158; vertical-align: 1px; }
+  .tag.alt { background: var(--fill); color: var(--text-2); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border-radius: 20px; padding: 20px 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p, .card li { color: var(--text-2); font-size: 14px; margin: 0; }
+  .card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  .card b { color: var(--text); font-weight: 600; }
+  .q { counter-reset: q; display: grid; gap: 10px; max-width: 860px; }
+  .q div { background: var(--surface); border-radius: 16px; padding: 14px 18px 14px 52px; position: relative; color: var(--text-2); }
+  .q div::before { counter-increment: q; content: counter(q); position: absolute; left: 16px; top: 13px; width: 24px; height: 24px; border-radius: 50%; background: var(--fill); color: var(--text); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  .q b { color: var(--text); }
+  @media (max-width: 860px) { .shots { justify-content: center; } h1 { font-size: 34px; } }
+  @media (max-width: 460px) { .wrap { padding: 32px 16px 72px; } .shot { width: auto; } .phone { zoom: .8; } figcaption { margin-top: 20px; } }
+  @media (max-width: 370px) { .phone { zoom: .72; } }
+</style>
+</head>
+<body><div class="wrap">
+  <p class="eyebrow">Store Lists · mockup · not live</p>
+  <h1><span>Follow Up</span>: reminders to chase an order</h1>
+  <p class="lede">Mark an order as needing a follow-up, choose how many business days to wait, and on that day only the person who set it gets a notification on their phone to reach out to the store.</p>
+
+  <h2>How it works</h2>
+  <p class="h2-sub">Example: the Hedley &amp; Bennett order was delivered today (Wed, Dec 9) and something's wrong with it. Preston wants a nudge in 3 business days.</p>
+  <div class="shots">
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="Order sheet: new Follow up button" src="screen-1.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">1</span><div><strong>Order sheet: new Follow up button</strong><p>Below the status, on every order (delays matter as much as problems after delivery). Tapping it saves any changes to the order, then opens the follow-up sheet. Highlighted in pink here only to show what's new.</p></div></figcaption>
+  </figure>
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="Set the reminder" src="screen-2.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">2</span><div><strong>Set the reminder</strong><p>Pick 1, 2, 3, 5 or 10 business days, counted from the delivery date (or from today if it hasn't arrived). Weekends are skipped, so 3 days from Wed lands on Mon, Dec 14. The date and time can also be set directly. Add a note about the issue, and choose who gets reminded (defaults to whoever this phone belongs to).</p></div></figcaption>
+  </figure>
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="Orders: a Follow up section on top" src="screen-3.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">3</span><div><strong>Orders: a Follow up section on top</strong> <span class="tag">Recommended</span><p>Only appears when there's at least one open follow-up. Sorted by date, with overdue ones in red first. Tap ✓ to mark one done; tap the row to change or remove it. Orders with a follow-up get a small clock next to their dates.</p></div></figcaption>
+  </figure>
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="The reminder on the day" src="screen-4.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">4</span><div><strong>The reminder on the day</strong><p>At 9:00 AM on Mon, Dec 14 (your phone's time zone), only Preston's devices get it, whatever their other notification settings are, since he asked for it. Tapping it opens the order.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>Its own tab or on Orders?</h2>
+  <p class="h2-sub">You suggested a separate tab. Here's that version for comparison. I'd put it on Orders (screen 3) instead, for three reasons:</p>
+  <div class="cards" style="margin-bottom:28px">
+    <div class="card"><h3>You'll actually see it</h3><p>Orders is the screen everyone opens. A follow-up that's due sits right at the top there; a separate tab is easy to forget about.</p></div>
+    <div class="card"><h3>The top bar is already full on a phone</h3><p>A fourth tab squeezes Orders, Stores and Up Next (see screen 5) and would sit empty most of the time.</p></div>
+    <div class="card"><h3>It belongs to an order</h3><p>You set it from the order and it opens the order. When there are no follow-ups, the section simply isn't there.</p></div>
+  </div>
+  <div class="shots">
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="Option B: a Follow Up tab" src="screen-5.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">5</span><div><strong>Option B: a Follow Up tab</strong> <span class="tag">Alternative</span><p>Due, coming up, and recently done. Works, but costs a tab on every screen for a list that's usually empty or short.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>The rules</h2>
+  <div class="cards">
+    <div class="card"><h3>Who gets notified</h3><ul><li><b>Only the person picked</b> under "Remind": every phone where they turned notifications on.</li><li>Everyone else can <b>see</b> the follow-up on Orders but never gets a notification for it.</li><li>If that person hasn't turned notifications on yet, the sheet says so and links to the setup.</li></ul></div>
+    <div class="card"><h3>When</h3><ul><li><b>Business days</b> skip Saturday and Sunday. Holidays are not skipped (yet).</li><li>Sent at <b>9:00 AM</b> by default in the time zone of the phone that set it, or at the time you choose.</li><li>If the date is already past when you save, it's sent within a minute.</li></ul></div>
+    <div class="card"><h3>After it's sent</h3><ul><li><b>One notification</b>. If it isn't marked done, it stays at the top of Orders as overdue (red) until someone taps ✓.</li><li>Changing the date re-arms the reminder.</li><li>Deleting the order removes its follow-up.</li></ul></div>
+    <div class="card"><h3>What gets saved</h3><ul><li>One follow-up per order: date and time, note, who to remind, and when it was sent.</li><li>Kept on the server, so a reminder still goes out after a redeploy or if the app is closed.</li></ul></div>
+  </div>
+
+  <h2>Things to decide</h2>
+  <div class="q">
+    <div><b>Name:</b> "Follow Up" is good: it's what you'd say out loud and it fits as a section heading. I'd keep it.</div>
+    <div><b>Should a missed follow-up remind again?</b> As drawn, there's one notification and then it stays red on Orders. Alternative: one more nudge the next business day if it's still not done.</div>
+    <div><b>Should done follow-ups be kept?</b> As drawn on Orders, ✓ just clears it. Option B shows a "Done" history; that can be kept either way, e.g. in the store drawer.</div>
+    <div><b>Choose the time, or always 9:00 AM?</b> The sheet has a Time row. It could be dropped to keep the sheet shorter.</div>
+  </div>
+</div></body>
+</html>
