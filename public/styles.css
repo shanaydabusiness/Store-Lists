@@ -739,6 +739,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .fu-done:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fu-empty { padding: 22px; text-align: center; color: var(--text-2); font-size: 14px; }
 /* button in the order sheet */
+.fu-add[hidden] { display: none; }
 .fu-add { margin-top: 14px; width: 100%; border: 0; background: var(--fill-2); border-radius: 14px; padding: 11px 16px 11px 12px; color: var(--text);
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; text-align: left; }
 .fu-add:hover { background: var(--fill); }

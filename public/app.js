@@ -976,7 +976,7 @@ $("#people").addEventListener("click", e => { const b = e.target.closest("button
 $("#fStatus").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   fStatus = b.dataset.st;
-  renderSheetControls();
+  renderSheetControls(); renderFuAdd();
 });
 $("#fResolved").addEventListener("input", renderResolve);
 $("#fDate").addEventListener("input", renderResolve);
@@ -1123,7 +1123,10 @@ function openFuList() { renderFuList(); $("#fuListBackdrop").classList.add("open
 function closeFuList() { $("#fuListBackdrop").classList.remove("open"); }
 
 // The order sheet's Follow up button: shows the reminder when there is one
+// Follow-ups are only for orders already logged and still on the normal journey (Ordered, Shipped, Delivered):
+// not while adding a new order, and not for Exchange, Fulfilled or Failed (saving an order as one of those clears its follow-up).
 function renderFuAdd() {
+  $("#fuAddBtn").hidden = !editing || !TRACK.includes(fStatus);
   const f = editing && fuFor(editing.id);
   $("#fuAddTitle").textContent = f ? `Follow up · ${longDate(f.due)}` : "Follow up";
   $("#fuAddSub").textContent = f ? (f.note || `Reminds ${f.by}`) : "Get a reminder to reach out about an issue or delay";

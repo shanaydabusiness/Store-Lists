@@ -144,6 +144,8 @@ app.patch("/api/orders/:id", async (req, res) => {
     [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, orderId]
   );
   if (!before) throw new HttpError(404, "That order no longer exists.");
+  // Follow-ups are only for Ordered, Shipped and Delivered orders: moving to Exchange, Fulfilled or Failed clears it
+  if (!FOLLOW_UP_STATUSES.includes(f.status)) await query("delete from follow_ups where order_id = $1", [orderId]);
   push.orderChanged(before, orderInfo(orderId, f, by), actor(req));
   res.json({ ok: true });
 });
@@ -156,6 +158,7 @@ app.delete("/api/orders/:id", async (req, res) => {
 });
 
 /* ---------------- follow-ups ---------------- */
+const FOLLOW_UP_STATUSES = ["ordered", "shipped", "delivered"];
 // Set or change an order's follow-up. A new date starts the reminders over.
 app.put("/api/orders/:id/follow-up", async (req, res) => {
   const orderId = id(req.params.id);
@@ -163,8 +166,9 @@ app.put("/api/orders/:id/follow-up", async (req, res) => {
   const note = text(req.body.note, "Note", 200, { optional: true });
   const by = await person(req.body.by);
   const tz = followups.validTimeZone(req.body.tz);
-  const { rows: order } = await query("select 1 from orders where id = $1", [orderId]);
-  if (!order.length) throw new HttpError(404, "That order no longer exists.");
+  const { rows: [order] } = await query("select status from orders where id = $1", [orderId]);
+  if (!order) throw new HttpError(404, "That order no longer exists.");
+  if (!FOLLOW_UP_STATUSES.includes(order.status)) bad("Follow-ups are only for ordered, shipped and delivered orders.");
   await query(`insert into follow_ups (order_id, person, note, due_on, tz) values ($1, $2, $3, $4, $5)
                on conflict (order_id) do update set person = excluded.person, note = excluded.note, tz = excluded.tz,
                  due_on = excluded.due_on,
