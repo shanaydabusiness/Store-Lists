@@ -3,7 +3,7 @@
 Track orders, browse your favorite stores, and plan shared orders with friends.
 
 - **Orders**: every order with status, dates, who ordered it, and a 1–5 star rating.
-  Filter by status, person, store category, date, rating and follow-up, and sort by date or amount. Leaving Orders resets them.
+  Filter by status, person, store category and date, and sort by date or amount. Leaving Orders resets them.
 - **Stores**: the store list by category, with logos; tap a store for its totals and history.
 - **Up Next**: everyone's card, with the stores they plan to order from. Type store names and press return (commas add several); items are optional: tap a store to add some with a photo (paste a screenshot) or a product link that fills itself in, set a budget for the store, or mark it as ordered.
 - **Follow Up**: on any order, set a reminder to reach out to the store about an issue or a delay, a number of business days after it was delivered. On the day, only the person picked gets a notification (and one more the next business day if it isn't marked done).
