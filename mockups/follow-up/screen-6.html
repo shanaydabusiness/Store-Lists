@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390, initial-scale=1"><title>Order sheet: new Follow up button</title><link rel="stylesheet" href="screens.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390, initial-scale=1"><title>Set the reminder</title><link rel="stylesheet" href="screens.css"></head><body>
 
 <div class="sb"><span>9:41</span><span class="sb-r"><i></i><i></i><i></i><b></b></span></div>
 <header class="bar"><div class="wrap">
@@ -8,6 +8,7 @@
 </div></header>
 <main><section class="wrap">
   <div class="hero"><p class="eyebrow">Wednesday, December 9</p><h1>Orders</h1></div>
+  
   
   <div class="stats">
     <div class="stat"><div class="stat-label">Total value</div><div class="stat-value num grad">$13.42k</div><div class="stat-sub">$148.00 this month</div></div>
@@ -51,24 +52,17 @@
   </div>
 </section></main>
 <div class="backdrop open"><form class="sheet">
-  <div class="sheet-head"><h3>Edit Order</h3><button type="button" class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <label class="amount-input"><span>$</span><input value="148.00" style="width:6.3ch"></label>
-  <div class="fgroup">
-    <label class="frow"><span>Store</span><input value="Hedley &amp; Bennett"></label>
-    <label class="frow"><span>Date</span><input value="Dec 1, 2026"></label>
+  <div class="sheet-head"><div><h3>Follow up with Hedley &amp; Bennett</h3><p class="sheet-sub">$148.00 · delivered Wed, Dec 9</p></div><button type="button" class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="flabel">Remind me after</div>
+  <div class="fu-days"><button type="button" aria-pressed="false"><b>1</b><small>business day</small></button><button type="button" aria-pressed="false"><b>2</b><small>business days</small></button><button type="button" aria-pressed="true"><b>3</b><small>business days</small></button><button type="button" aria-pressed="false"><b>5</b><small>business days</small></button><button type="button" aria-pressed="false"><b>10</b><small>business days</small></button></div>
+  <div class="fgroup" style="margin-top:10px">
+    <label class="frow"><span>Remind on</span><input value="Mon, Dec 14"></label>
   </div>
-  <div class="flabel">Ordered by<span class="by-name">· Preston</span></div>
+  <p class="resolve-hint">Counted from the delivery date, skipping weekends and holidays. It goes out at 9:00 AM.</p>
+  <div class="flabel">What's it about?</div>
+  <div class="fgroup"><textarea class="fu-text" rows="2">Apron strap came frayed, ask for a replacement</textarea></div>
+  <div class="flabel">Remind<span class="by-name">· Preston</span></div>
   <div class="people"><button type="button" class="person" aria-pressed="false"><span class="av" style="background:linear-gradient(135deg, #7d5cff, #bf5af2);color:#fff">Ab</span></button><button type="button" class="person" aria-pressed="false"><span class="av" style="background:linear-gradient(135deg, #12a150, #2fc79a);color:#fff">Al</span></button><button type="button" class="person" aria-pressed="false"><span class="av" style="background:linear-gradient(135deg, #e6335a, #ff6b8b);color:#fff">J</span></button><button type="button" class="person" aria-pressed="true"><span class="av" style="background:linear-gradient(135deg, #0a84ff, #40c8e0);color:#fff">P</span></button><button type="button" class="person" aria-pressed="false"><span class="av" style="background:linear-gradient(135deg, #e8740c, #ffad33);color:#fff">I</span></button></div>
-  <div class="flabel">Status</div>
-  <div class="status-pick">
-    <div class="track"><button type="button" class="step done" data-st="delivered">Ordered</button><button type="button" class="step done" data-st="delivered">Shipped</button><button type="button" class="step done" data-st="delivered" aria-pressed="true">Delivered</button></div>
-    <div class="issues"><button type="button" class="issue" data-st="exchange">Exchange</button><button type="button" class="issue" data-st="credited">Credited</button><button type="button" class="issue" data-st="failed">Failed</button></div>
-  </div>
-  <div class="reveal open"><div><div class="fgroup">
-    <label class="resolve-row"><span>Delivered on</span><input value="Dec 9, 2026"></label>
-    <div class="resolve-row"><span>Rating</span><div class="rate"><button type="button" class="on"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button><button type="button" class="on"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button><button type="button" class="on"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button><button type="button" class="on"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button><button type="button" class=""><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button></div></div>
-  </div></div></div>
-  <button type="button" class="fu-add new-callout"><span class="fu-ic big"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg></span>
-    <span class="fu-add-t"><b>Follow up</b><small>Get a reminder to reach out about an issue or delay</small></span><svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
-  <div class="sheet-foot"><button type="button" class="btn btn-danger">Delete</button><button type="submit" class="btn btn-primary">Save</button></div>
+  <p class="push-hint">Only Preston's phone gets the reminder. Everyone can see it on Orders.</p>
+  <div class="sheet-foot"><button type="submit" class="btn btn-primary">Set reminder</button></div>
 </form></div></body></html>

@@ -1,47 +1,75 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390, initial-scale=1"><title>Option B: a Follow Up tab</title><link rel="stylesheet" href="screens.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390, initial-scale=1"><title>Order sheet: new Follow up button</title><link rel="stylesheet" href="screens.css"></head><body>
+
 <div class="sb"><span>9:41</span><span class="sb-r"><i></i><i></i><i></i><b></b></span></div>
 <header class="bar"><div class="wrap">
   <button type="button" class="brand"><div class="brand-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></div><span>Store Lists</span></button>
-  <nav class="seg"><button aria-pressed="false">Orders</button><button aria-pressed="false">Stores</button><button aria-pressed="false">Up Next</button><button aria-pressed="true">Follow Up<span class="tab-n">2</span></button></nav>
+  <nav class="seg"><button aria-pressed="true">Orders</button><button aria-pressed="false">Stores</button><button aria-pressed="false">Up Next</button></nav>
   <div class="bar-end"><button class="btn btn-primary new"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">New Order</span></button></div>
 </div></header>
 <main><section class="wrap">
-  <div class="hero"><p class="eyebrow">2 open · 1 due</p><h1>Follow Up</h1></div>
-  <div class="fu-head"><h2>Due</h2></div>
-  <div class="fu-list">
-  <div class="fu" data-state="late">
-    <button class="fu-main"><div class="mono" style="--h:213">N</div>
-      <span class="fu-info"><span class="fu-name">Nike</span><span class="fu-note">Still says Ordered after 2 weeks, ask where it is</span>
-        <span class="fu-meta"><span class="fu-when"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>2 days overdue</span><span class="av" style="background:linear-gradient(135deg, #e6335a, #ff6b8b);color:#fff">J</span></span></span>
-    </button>
-    <button class="fu-done" aria-label="Done"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
-  </div></div>
-  <div class="fu-head"><h2>Coming up</h2></div>
-  <div class="fu-list">
-  <div class="fu" data-state="soon">
-    <button class="fu-main"><div class="mono" style="--h:169">H</div>
-      <span class="fu-info"><span class="fu-name">Hedley & Bennett</span><span class="fu-note">Apron strap came frayed, ask for a replacement</span>
-        <span class="fu-meta"><span class="fu-when"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>Mon, Dec 14</span><span class="fu-sub">9:00 AM</span><span class="av" style="background:linear-gradient(135deg, #0a84ff, #40c8e0);color:#fff">P</span></span></span>
-    </button>
-    <button class="fu-done" aria-label="Done"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
-  </div></div>
-  <div class="fu-head"><h2>Done</h2></div>
-  <div class="fu-list fu-past">
+  <div class="hero"><p class="eyebrow">Wednesday, December 9</p><h1>Orders</h1></div>
+  
+  
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Total value</div><div class="stat-value num grad">$13.42k</div><div class="stat-sub">$148.00 this month</div></div>
+    <div class="stat"><div class="stat-label">Orders</div><div class="stat-value num">49</div><div class="stat-sub">1 this month</div></div>
+  </div>
+  <div class="group-head"><h2>December 2026</h2><span class="num">$148.00</span></div>
+  <div class="group">
+  <button class="row"><div class="mono" style="--h:169">H</div>
+    <div class="info"><div class="name">Hedley & Bennett</div>
+      <div class="meta num">12/1<span class="arrow">→</span>12/9<span class="dur" data-s="delivered">8d</span><span class="who-inline"><span class="av" style="background:linear-gradient(135deg, #0a84ff, #40c8e0);color:#fff">P</span></span><span class="rate-inline"><span class="stars" style="--sz:11px"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></span></span></div></div>
+    <div class="rcol"></div><div class="who"><span class="av" style="background:linear-gradient(135deg, #0a84ff, #40c8e0);color:#fff">P</span></div>
+    <span class="pill" data-s="delivered">Delivered</span>
+    <div class="amount num">$148.00</div>
+  </button></div>
+  <div class="group-head"><h2>November 2026</h2><span class="num">$5,384.21</span></div>
+  <div class="group">
     
-  <div class="fu" data-state="done">
-    <button class="fu-main"><div class="mono" style="--h:171">A</div>
-      <span class="fu-info"><span class="fu-name">Arc'teryx</span><span class="fu-note">Refund for the returned shell</span>
-        <span class="fu-meta"><span class="fu-when"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>Done Nov 30</span><span class="av" style="background:linear-gradient(135deg, #12a150, #2fc79a);color:#fff">Al</span></span></span>
-    </button>
-    <button class="fu-done" aria-label="Done"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
-  </div>
+  <button class="row"><div class="mono" style="--h:213">N</div>
+    <div class="info"><div class="name">Nike</div>
+      <div class="meta num">11/24<span class="who-inline"><span class="av" style="background:linear-gradient(135deg, #e6335a, #ff6b8b);color:#fff">J</span></span></div></div>
+    <div class="rcol"></div><div class="who"><span class="av" style="background:linear-gradient(135deg, #e6335a, #ff6b8b);color:#fff">J</span></div>
+    <span class="pill" data-s="ordered">Ordered</span>
+    <div class="amount num">$156.57</div>
+  </button>
     
-  <div class="fu" data-state="done">
-    <button class="fu-main"><div class="mono" style="--h:268">B</div>
-      <span class="fu-info"><span class="fu-name">Bombas</span><span class="fu-note">Missing 2 pairs from the pack</span>
-        <span class="fu-meta"><span class="fu-when"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>Done Nov 25</span><span class="av" style="background:linear-gradient(135deg, #12a150, #2fc79a);color:#fff">Al</span></span></span>
-    </button>
-    <button class="fu-done" aria-label="Done"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
+  <button class="row"><div class="mono" style="--h:285">J</div>
+    <div class="info"><div class="name">J.Crew</div>
+      <div class="meta num">11/24<span class="who-inline"><span class="av" style="background:linear-gradient(135deg, #e6335a, #ff6b8b);color:#fff">J</span></span></div></div>
+    <div class="rcol"></div><div class="who"><span class="av" style="background:linear-gradient(135deg, #e6335a, #ff6b8b);color:#fff">J</span></div>
+    <span class="pill" data-s="ordered">Ordered</span>
+    <div class="amount num">$308.93</div>
+  </button>
+    
+  <button class="row"><div class="mono" style="--h:329">L</div>
+    <div class="info"><div class="name">Lululemon</div>
+      <div class="meta num">11/24<span class="who-inline"><span class="av" style="background:linear-gradient(135deg, #e6335a, #ff6b8b);color:#fff">J</span></span></div></div>
+    <div class="rcol"></div><div class="who"><span class="av" style="background:linear-gradient(135deg, #e6335a, #ff6b8b);color:#fff">J</span></div>
+    <span class="pill" data-s="ordered">Ordered</span>
+    <div class="amount num">$258.18</div>
+  </button>
   </div>
+</section></main>
+<div class="backdrop open"><form class="sheet">
+  <div class="sheet-head"><h3>Edit Order</h3><button type="button" class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <label class="amount-input"><span>$</span><input value="148.00" style="width:6.3ch"></label>
+  <div class="fgroup">
+    <label class="frow"><span>Store</span><input value="Hedley &amp; Bennett"></label>
+    <label class="frow"><span>Date</span><input value="Dec 1, 2026"></label>
   </div>
-</section></main></body></html>
+  <div class="flabel">Ordered by<span class="by-name">· Preston</span></div>
+  <div class="people"><button type="button" class="person" aria-pressed="false"><span class="av" style="background:linear-gradient(135deg, #7d5cff, #bf5af2);color:#fff">Ab</span></button><button type="button" class="person" aria-pressed="false"><span class="av" style="background:linear-gradient(135deg, #12a150, #2fc79a);color:#fff">Al</span></button><button type="button" class="person" aria-pressed="false"><span class="av" style="background:linear-gradient(135deg, #e6335a, #ff6b8b);color:#fff">J</span></button><button type="button" class="person" aria-pressed="true"><span class="av" style="background:linear-gradient(135deg, #0a84ff, #40c8e0);color:#fff">P</span></button><button type="button" class="person" aria-pressed="false"><span class="av" style="background:linear-gradient(135deg, #e8740c, #ffad33);color:#fff">I</span></button></div>
+  <div class="flabel">Status</div>
+  <div class="status-pick">
+    <div class="track"><button type="button" class="step done" data-st="delivered">Ordered</button><button type="button" class="step done" data-st="delivered">Shipped</button><button type="button" class="step done" data-st="delivered" aria-pressed="true">Delivered</button></div>
+    <div class="issues"><button type="button" class="issue" data-st="exchange">Exchange</button><button type="button" class="issue" data-st="credited">Credited</button><button type="button" class="issue" data-st="failed">Failed</button></div>
+  </div>
+  <div class="reveal open"><div><div class="fgroup">
+    <label class="resolve-row"><span>Delivered on</span><input value="Dec 9, 2026"></label>
+    <div class="resolve-row"><span>Rating</span><div class="rate"><button type="button" class="on"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button><button type="button" class="on"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button><button type="button" class="on"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button><button type="button" class="on"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button><button type="button" class=""><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.15 6.38 20.1l1.07-6.27L2.9 9.4l6.3-.9L12 2.8Z"/></svg></button></div></div>
+  </div></div></div>
+  <button type="button" class="fu-add new-callout"><span class="fu-ic big"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg></span>
+    <span class="fu-add-t"><b>Follow up</b><small>Get a reminder to reach out about an issue or delay</small></span><svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+  <div class="sheet-foot"><button type="button" class="btn btn-danger">Delete</button><button type="submit" class="btn btn-primary">Save</button></div>
+</form></div></body></html>
