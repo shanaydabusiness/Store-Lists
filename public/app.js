@@ -120,16 +120,23 @@ function renderStats() {
   const monthKey = TODAY.slice(0, 7);
   const thisMonth = orders.filter(o => o.date.startsWith(monthKey));
   const open = orders.filter(o => OPEN.includes(o.status));
-  // Different stores ordered from, and the one ordered from most
+  // Average days from ordered to delivered (delivered orders with a delivered date), and the fastest store:
+  // the best average among stores with 2+ deliveries, or the quickest single delivery until there are any.
+  const delivered = orders.filter(o => o.status === "delivered" && o.resolved);
+  const avgDelivery = delivered.length ? delivered.reduce((t, o) => t + days(o.date, o.resolved), 0) / delivered.length : null;
   const perStore = {};
-  orders.forEach(o => { const k = o.store.toLowerCase(); (perStore[k] ||= { name: o.store, n: 0 }).n++; });
-  const top = Object.values(perStore).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))[0];
+  delivered.forEach(o => { const k = o.store.toLowerCase(); (perStore[k] ||= { name: o.store, d: [] }).d.push(days(o.date, o.resolved)); });
+  const ranked = Object.values(perStore).map(x => ({ name: x.name, n: x.d.length, avg: x.d.reduce((a, b) => a + b, 0) / x.d.length }));
+  const fastest = (ranked.some(x => x.n >= 2) ? ranked.filter(x => x.n >= 2) : ranked)
+    .sort((a, b) => a.avg - b.avg || a.name.localeCompare(b.name))[0];
+  const dayCount = n => { const r = Math.round(n * 10) / 10; return `${r} day${r === 1 ? "" : "s"}`; };
 
   $("#stats").innerHTML = [
     ["Total value", moneyShort(sum(orders)), `${money.format(sum(thisMonth))} this month`, true],
     ["Orders", orders.length, `${thisMonth.length} this month`],
     ["On the way", open.length, `${money.format(sum(open))} pending`],
-    ["Stores", Object.keys(perStore).length, top ? `Most from ${esc(top.name)} · ${top.n} order${top.n === 1 ? "" : "s"}` : "No orders yet"],
+    ["Avg delivery", avgDelivery === null ? "—" : dayCount(avgDelivery),
+      fastest ? `Fastest: ${esc(fastest.name)} · ${dayCount(fastest.avg)}` : "No deliveries logged yet"],
   ].map(([l, v, s, g]) => `
     <div class="stat">
       <div class="stat-label">${l}</div>
