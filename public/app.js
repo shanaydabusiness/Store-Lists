@@ -133,18 +133,18 @@ function renderStats() {
   const fulfilled = orders.filter(o => o.status === "credited" && o.resolved);
   const avgFulfill = fulfilled.length ? Math.round(fulfilled.reduce((t, o) => t + days(o.date, o.resolved), 0) / fulfilled.length) : null;
 
-  // Top shopper: who spent the most this month (all time until someone orders this month)
+  // Top shopper: who spent the most this month (all time until someone orders this month); the tag by the label says which
   const pool = thisMonth.length ? thisMonth : orders;
   const spent = new Map();
   pool.forEach(o => { const t = spent.get(o.by) || { amount: 0, n: 0 }; t.amount += o.amount; t.n++; spent.set(o.by, t); });
   const [topName, top] = [...spent].sort((a, b) => b[1].amount - a[1].amount)[0] || [];
   const topValue = topName ? `<span class="top-shopper">${avatar(topName)}<span class="top-name">${esc(topName)}</span></span>` : "—";
-  const topSub = topName ? `${money.format(top.amount)} · ${top.n} order${top.n === 1 ? "" : "s"}${thisMonth.length ? " this month" : ""}` : "No orders yet";
+  const topSub = topName ? `${money.format(top.amount)} · ${top.n} order${top.n === 1 ? "" : "s"}` : "No orders yet";
 
   $("#stats").innerHTML = [
     ["Total value", moneyShort(sum(orders)), `${money.format(sum(thisMonth))} this month`, true],
     ["On the way", open.length, `${money.format(sum(open))} pending`],
-    ["Top shopper", topValue, topSub],
+    [`Top shopper<span class="stat-tag">${thisMonth.length ? today.toLocaleDateString("en-US", { month: "short" }) : "All time"}</span>`, topValue, topSub],
     ["Avg time to fulfill", avgFulfill === null ? "—" : `${avgFulfill} day${avgFulfill === 1 ? "" : "s"}`,
       fulfilled.length ? `${fulfilled.length} fulfilled order${fulfilled.length === 1 ? "" : "s"}` : "No fulfilled orders yet"],
   ].map(([l, v, s, g]) => `
