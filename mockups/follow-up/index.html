@@ -62,63 +62,70 @@
 </style>
 </head>
 <body><div class="wrap">
-  <p class="eyebrow">Store Lists · mockup v2 · not live</p>
+  <p class="eyebrow">Store Lists · mockup v3 · not live</p>
   <h1><span>Follow Up</span>: reminders to chase an order</h1>
   <p class="lede">Mark an order as needing a follow-up, choose how many business days to wait, and on that day only the person picked gets a notification on their phone to reach out to the store.</p>
 
   <h2>Where it shows on Orders</h2>
-  <p class="h2-sub">On a computer it's a panel beside the orders, so the top of the page stays as it is. A phone has no room beside the list, so there it needs a compact spot instead. Two phone options below: pick one.</p>
+  <p class="h2-sub">The same on phone and computer. Normally it's a small <b>Follow up</b> button beside the Orders title. When a follow-up becomes overdue, the button turns into a strip you can't miss. Once it's marked done, it goes back to the button.</p>
   <div class="shots">
     
-  <figure class="shot wide-shot">
-    <div class="browser"><div class="browser-top"><i></i><i></i><i></i><span>store-lists · Orders</span></div>
-      <div class="desk-box"><iframe title="Computer: a Follow up panel on the right" src="desktop.html" width="1280" height="800"></iframe></div></div>
-    <figcaption><span class="step-n">1</span><div><strong>Computer: a Follow up panel on the right</strong><p>Sits beside the orders and stays in view as you scroll. Overdue ones first, in red. Tap ✓ once you've reached out; tap a row to change or remove it. When there are no follow-ups the panel goes away and the orders use the full width. Orders with a follow-up get a small clock by their dates.</p></div></figcaption>
+  <figure class="shot">
+    <div class="phone"><iframe title="Nothing overdue: the button" src="screen-1.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">1</span><div><strong>Nothing overdue: the button</strong><p>Shows how many follow-ups are open. Only there when at least one exists. On the day one's due the count turns red (and the notification goes out).</p></div></figcaption>
+  </figure>
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="Overdue: it becomes a strip" src="screen-2.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">2</span><div><strong>Overdue: it becomes a strip</strong><p>If it's still not done the next business day, the button turns into this strip and the second nudge goes out. It names the overdue one and how many others there are.</p></div></figcaption>
+  </figure>
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="Tap either one: the list" src="screen-3.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">3</span><div><strong>Tap either one: the list</strong><p>Every open follow-up, overdue first. Tap ✓ once you've reached out; tap a row to change or remove it.</p></div></figcaption>
   </figure>
   </div>
   <div class="shots" style="margin-top:44px">
     
-  <figure class="shot">
-    <div class="phone"><iframe title="Phone A: a button beside the title" src="screen-2.html" width="390" height="844"></iframe></div>
-    <figcaption><span class="step-n">2</span><div><strong>Phone A: a button beside the title</strong> <span class="tag">My pick for phones</span><p>A small Follow up button next to the Orders heading, with a count (red when one's due). Nothing is added above the orders; it's only there when a follow-up exists.</p></div></figcaption>
-  </figure>
-    
-  <figure class="shot">
-    <div class="phone"><iframe title="Phone A: tapping it opens the list" src="screen-3.html" width="390" height="844"></iframe></div>
-    <figcaption><span class="step-n">3</span><div><strong>Phone A: tapping it opens the list</strong><p>The same list as the computer panel, in a sheet.</p></div></figcaption>
-  </figure>
-    
-  <figure class="shot">
-    <div class="phone"><iframe title="Phone B: a slim strip under the title" src="screen-4.html" width="390" height="844"></iframe></div>
-    <figcaption><span class="step-n">4</span><div><strong>Phone B: a slim strip under the title</strong> <span class="tag">Alternative</span><p>One line naming the most urgent follow-up, with how many more there are; tap it for the full list. More noticeable, but it does sit at the top.</p></div></figcaption>
+  <figure class="shot wide-shot">
+    <div class="browser"><div class="browser-top"><i></i><i></i><i></i><span>store-lists · Orders</span></div>
+      <div class="desk-box"><iframe title="Computer, nothing overdue" src="desktop-4.html" width="1280" height="800"></iframe></div></div>
+    <figcaption><span class="step-n">4</span><div><strong>Computer, nothing overdue</strong><p>The same button, at the right of the Orders title. The rest of the page is unchanged.</p></div></figcaption>
   </figure>
   </div>
-  <p class="h2-sub" style="margin-top:28px">Why A for phones: the notification on the day is what actually reminds you, so the in-app list only needs to be easy to find, not front and center.</p>
+  <div class="shots" style="margin-top:44px">
+    
+  <figure class="shot wide-shot">
+    <div class="browser"><div class="browser-top"><i></i><i></i><i></i><span>store-lists · Orders</span></div>
+      <div class="desk-box"><iframe title="Computer, something overdue" src="desktop-5.html" width="1280" height="800"></iframe></div></div>
+    <figcaption><span class="step-n">5</span><div><strong>Computer, something overdue</strong><p>The same strip, across the top of the orders.</p></div></figcaption>
+  </figure>
+  </div>
 
   <h2>Setting one, and the reminder</h2>
   <p class="h2-sub">Example: the Hedley &amp; Bennett order was delivered today (Wed, Dec 9) and something's wrong with it. Preston wants a nudge in 3 business days.</p>
   <div class="shots">
     
   <figure class="shot">
-    <div class="phone"><iframe title="Order sheet: new Follow up button" src="screen-5.html" width="390" height="844"></iframe></div>
-    <figcaption><span class="step-n">5</span><div><strong>Order sheet: new Follow up button</strong><p>Below the status, on every order (delays count too). Tapping it saves any changes to the order, then opens the follow-up sheet. Highlighted in pink here only to show what's new.</p></div></figcaption>
+    <div class="phone"><iframe title="Order sheet: new Follow up button" src="screen-6.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">6</span><div><strong>Order sheet: new Follow up button</strong><p>Below the status, on every order (delays count too). Tapping it saves any changes to the order, then opens the follow-up sheet. Highlighted in pink here only to show what's new.</p></div></figcaption>
   </figure>
     
   <figure class="shot">
-    <div class="phone"><iframe title="Set the reminder" src="screen-6.html" width="390" height="844"></iframe></div>
-    <figcaption><span class="step-n">6</span><div><strong>Set the reminder</strong><p>Pick 1, 2, 3, 5 or 10 business days, counted from the delivery date (or from today if it hasn't arrived). Weekends and holidays are skipped, so 3 days from Wed lands on Mon, Dec 14. No time to pick: it goes out at 9:00 AM. Add a note and choose who gets reminded.</p></div></figcaption>
+    <div class="phone"><iframe title="Set the reminder" src="screen-7.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">7</span><div><strong>Set the reminder</strong><p>Pick 1, 2, 3, 5 or 10 business days, counted from the delivery date (or from today if it hasn't arrived). Weekends and holidays are skipped, so 3 days from Wed lands on Mon, Dec 14. No time to pick: it goes out at 9:00 AM. Add a note and choose who gets reminded.</p></div></figcaption>
   </figure>
     
   <figure class="shot">
-    <div class="phone"><iframe title="The reminder on the day" src="screen-7.html" width="390" height="844"></iframe></div>
-    <figcaption><span class="step-n">7</span><div><strong>The reminder on the day</strong><p>At 9:00 AM on Mon, Dec 14, only Preston's phones get it. If it still isn't marked done, he gets one more nudge the next business day. Tapping it opens the order.</p></div></figcaption>
+    <div class="phone"><iframe title="The reminder on the day" src="screen-8.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">8</span><div><strong>The reminder on the day</strong><p>At 9:00 AM on Mon, Dec 14, only Preston's phones get it. If it still isn't marked done, he gets one more nudge the next business day. Tapping it opens the order.</p></div></figcaption>
   </figure>
   </div>
 
   <h2>What you decided</h2>
   <div class="decided">
-    <div><b>On the Orders tab</b>A panel beside the orders on computers; a compact spot on phones (A or B above).</div>
-    <div><b>One more nudge</b>If it's not marked done, a second notification the next business day, then it just stays red in the list.</div>
+    <div><b>On the Orders tab</b>A small button beside the title on phone and computer; it turns into a strip when something's overdue.</div>
+    <div><b>One more nudge</b>If it's not marked done, a second notification the next business day, the same day the strip appears.</div>
     <div><b>Done clears it</b>Marking it done removes it; no history kept.</div>
     <div><b>9:00 AM, no time picker</b>The reminder goes out at 9:00 AM in the phone's time zone; nothing to choose.</div>
     <div><b>Holidays skipped</b>Business days skip weekends and US holidays (Thanksgiving, Christmas, etc.).</div>
@@ -126,9 +133,5 @@
     <div><b>Called "Follow Up"</b></div>
   </div>
 
-  <h2>Last thing to pick</h2>
-  <div class="q">
-    <div><b>On phones: A (a button beside the title) or B (a slim strip under the title)?</b></div>
-  </div>
 </div></body>
 </html>
