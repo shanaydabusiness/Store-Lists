@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Up Next redesign mockup</title>
+<meta name="claude:search" content="A design mockup of a redesigned Up Next page for a shared shopping web app: plans grouped by person, quick-adding a list of stores to someone, and an optional store sheet for items, budget and marking it ordered. Dark iPhone frames and a computer view with captions, followed by what changes and open questions.">
+<style>
+  :root { --bg: #161618; --surface: #222225; --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93; --line: rgba(255,255,255,.09); --fill: rgba(118,118,128,.24);
+    --grad: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%); --g-follow: linear-gradient(135deg, #bf5af2, #ff375f);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1340px; margin: 0 auto; padding: 48px 28px 96px; }
+  .eyebrow { color: var(--text-2); font-weight: 500; margin: 0 0 6px; }
+  h1 { margin: 0; font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; }
+  h1 span, .grad { background: var(--g-follow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { color: var(--text-2); font-size: 18px; max-width: 760px; margin: 12px 0 0; }
+  h2 { font-family: var(--font-display); font-size: 26px; letter-spacing: -.025em; margin: 64px 0 6px; }
+  .h2-sub { color: var(--text-2); margin: 0 0 24px; max-width: 760px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 40px 32px; }
+  .shot { margin: 0; width: 390px; }
+  .phone { width: 390px; height: 844px; border-radius: 52px; overflow: hidden; background: #000; box-shadow: 0 0 0 10px #2c2c30, 0 0 0 11px #3a3a3f, 0 30px 80px rgba(0,0,0,.5); position: relative; }
+  .phone::after { content: ""; position: absolute; top: 11px; left: 50%; width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; background: #000; z-index: 2; }
+  .phone iframe { border: 0; display: block; width: 390px; height: 844px; }
+  figcaption { display: flex; gap: 12px; margin-top: 26px; }
+  figcaption strong { font-size: 16px; }
+  figcaption p { margin: 4px 0 0; color: var(--text-2); font-size: 14px; }
+  .step-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--g-follow); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; margin-top: 1px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 980px; background: rgba(48,209,88,.18); color: #30d158; vertical-align: 1px; }
+  .tag.alt { background: var(--fill); color: var(--text-2); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border-radius: 20px; padding: 20px 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p, .card li { color: var(--text-2); font-size: 14px; margin: 0; }
+  .card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  .card b { color: var(--text); font-weight: 600; }
+  .q { counter-reset: q; display: grid; gap: 10px; max-width: 860px; }
+  .q div { background: var(--surface); border-radius: 16px; padding: 14px 18px 14px 52px; position: relative; color: var(--text-2); }
+  .q div::before { counter-increment: q; content: counter(q); position: absolute; left: 16px; top: 13px; width: 24px; height: 24px; border-radius: 50%; background: var(--fill); color: var(--text); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  .q b { color: var(--text); }
+  .wide-shot { width: auto; }
+  .browser { --k: .98; width: calc(1280px * var(--k)); border-radius: 14px; overflow: hidden; background: #2c2c30; box-shadow: 0 0 0 1px #3a3a3f, 0 30px 80px rgba(0,0,0,.5); }
+  .browser-top { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; color: var(--text-3); font-size: 12px; }
+  .browser-top i { width: 11px; height: 11px; border-radius: 50%; background: #4a4a50; }
+  .browser-top span { margin-left: 12px; }
+  .desk-box { width: calc(1280px * var(--k)); height: calc(800px * var(--k)); overflow: hidden; }
+  .desk-box iframe { border: 0; display: block; width: 1280px; height: 800px; transform: scale(var(--k)); transform-origin: 0 0; }
+  @media (max-width: 1339px) { .browser { --k: .8; } }
+  @media (max-width: 1099px) { .browser { --k: .62; } }
+  @media (max-width: 859px) { .browser { --k: .42; } }
+  @media (max-width: 599px) { .browser { --k: .3; } }
+  @media (max-width: 459px) { .browser { --k: .25; } }
+  @media (max-width: 370px) { .browser { --k: .22; } }
+  .decided { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .decided div { background: var(--surface); border-radius: 16px; padding: 14px 18px; color: var(--text-2); font-size: 14px; }
+  .decided b { display: block; color: var(--text); font-size: 15px; margin-bottom: 2px; }
+  @media (max-width: 860px) { .shots { justify-content: center; } h1 { font-size: 34px; } }
+  @media (max-width: 460px) { .wrap { padding: 32px 16px 72px; } .shot { width: auto; } .phone { zoom: .8; } figcaption { margin-top: 20px; } }
+  @media (max-width: 370px) { .phone { zoom: .72; } }
+</style>
+</head>
+<body><div class="wrap">
+  <p class="eyebrow">Store Lists · mockup · not live</p>
+  <h1><span>Up Next</span>, by person</h1>
+  <p class="lede">Everyone gets their own list. Type the stores you want, like Bombas, Gap, Arc'teryx, with no items needed. Tap a store later if you want to add items, a link or a budget.</p>
+
+  <h2>The page</h2>
+  <div class="shots">
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="Everyone's lists" src="screen-1.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">1</span><div><strong>Everyone's lists</strong><p>One card per person, always shown, with whoever this phone belongs to first. Each store is one row; once it has items it shows how many and the total.</p></div></figcaption>
+  </figure>
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="Adding stores" src="screen-2.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">2</span><div><strong>Adding stores</strong><p>Tap Add stores and type: matching stores from the store list pop up; press return (or tap one) and keep typing the next. Paste or type several at once with commas: bombas, gap, arcteryx. Any name works, even if it's not on the store list.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>Tap a store (optional)</h2>
+  <div class="shots">
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="A store with no items" src="screen-3.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">3</span><div><strong>A store with no items</strong><p>Nothing has to be added. From here you can add items, set a budget, mark it ordered, or remove it.</p></div></figcaption>
+  </figure>
+    
+  <figure class="shot">
+    <div class="phone"><iframe title="A store with items" src="screen-4.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">4</span><div><strong>A store with items</strong><p>Items work like today: link autofill, a pasted screenshot, price. Mark as ordered turns it into an order for that person, as now.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>On a computer</h2>
+  <div class="shots">
+    
+  <figure class="shot wide-shot">
+    <div class="browser"><div class="browser-top"><i></i><i></i><i></i><span>store-lists</span></div>
+      <div class="desk-box"><iframe title="The same cards side by side" src="desktop-5.html" width="1280" height="800"></iframe></div></div>
+    <figcaption><span class="step-n">5</span><div><strong>The same cards side by side</strong><p>Up to three per row; typing in one card works the same.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>What changes</h2>
+  <div class="cards">
+    <div class="card"><h3>Lists belong to a person</h3><ul><li>Each person has their own stores. Two people can both have Bombas; they're separate.</li><li>Anyone can add to anyone's list (there's still no sign-in).</li></ul></div>
+    <div class="card"><h3>Items are optional</h3><ul><li>Adding a store no longer opens the add-item form.</li><li>Item details stay the same: link, photo, price, details.</li></ul></div>
+    <div class="card"><h3>Gone</h3><ul><li>The "New list" button and its sheet: you add stores right on a person's card.</li><li>The "For" person picker on items: an item belongs to the list it's on.</li></ul></div>
+  </div>
+
+  <h2>Questions for you</h2>
+  <div class="q">
+    <div><b>Your current lists:</b> each one goes to whoever added the most items to it. Lists with no items go to the person you name (or I can ask you list by list).</div>
+    <div><b>Budgets:</b> keep them, set per person per store (Isaac's Bombas budget is separate from Alex's)? Or drop budgets?</div>
+    <div><b>People with nothing planned:</b> show their empty card (as drawn) so you can add to it, or hide it until they have a store?</div>
+    <div><b>Order of the cards:</b> this phone's person first, then the usual order (as drawn), or always the same order?</div>
+  </div>
+</div></body>
+</html>
