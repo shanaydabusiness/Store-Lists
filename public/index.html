@@ -127,18 +127,12 @@
   </section>
   <!-- UP NEXT -->
   <section id="view-next" class="wrap" hidden>
-    <div class="hero hero-row">
-      <div>
-        <p class="eyebrow" id="nextSummary"></p>
-        <h1>Up Next</h1>
-      </div>
-      <button type="button" class="btn btn-primary" id="newPlanBtn">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        New list
-      </button>
+    <div class="hero">
+      <p class="eyebrow" id="nextSummary"></p>
+      <h1>Up Next</h1>
     </div>
-    <div class="plans" id="plans"></div>
-    <p class="foot">Lists are shared with everyone in the group</p>
+    <div class="pls-grid" id="plans"></div>
+    <p class="foot">Type a store and press return · commas add several · everyone can see every list</p>
   </section>
 </main>
 
@@ -222,6 +216,23 @@
   </div>
 </div>
 
+<div class="backdrop" id="psBackdrop">
+  <div class="sheet" id="psSheet" role="dialog" aria-modal="true" aria-labelledby="psTitle">
+    <div class="sheet-head ps-head">
+      <span id="psTile"></span>
+      <div><h3 id="psTitle"></h3><p class="sheet-sub" id="psSub"></p></div>
+      <button type="button" class="icon-btn" id="psClose" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="psBody"></div>
+    <div class="sheet-foot">
+      <button type="button" class="btn btn-danger" data-act="remove-plan">Remove</button>
+      <button type="button" class="btn btn-primary" data-act="ordered">Mark as ordered</button>
+    </div>
+  </div>
+</div>
+
 <div class="backdrop" id="itemBackdrop">
   <form class="sheet" id="itemSheet" role="dialog" aria-modal="true" aria-labelledby="itemTitle" autocomplete="off">
     <div class="sheet-head">
@@ -242,8 +253,6 @@
     </div>
     <p class="item-hint" id="iHint" role="status"></p>
     <p class="budget-hint" id="iBudgetHint"></p>
-    <div class="flabel">For<span class="by-name" id="iByName"></span></div>
-    <div class="people" id="iPeople"></div>
     <p class="add-error" id="iError" role="alert"></p>
     <div class="sheet-foot" style="margin-top:8px">
       <button type="button" class="btn btn-danger" id="iDelete" hidden>Delete</button>
@@ -280,25 +289,6 @@
     <div class="sheet-foot">
       <button type="button" class="btn btn-danger" id="bClear" hidden>Remove budget</button>
       <button type="submit" class="btn btn-primary" id="bSave">Save</button>
-    </div>
-  </form>
-</div>
-
-<div class="backdrop" id="planBackdrop">
-  <form class="sheet stores-sheet" id="planSheet" role="dialog" aria-modal="true" aria-labelledby="planTitle" autocomplete="off">
-    <div class="sheet-head">
-      <h3 id="planTitle">New List</h3>
-      <button type="button" class="icon-btn" id="planClose" aria-label="Close">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-    </div>
-    <div class="fgroup" style="margin-top:20px">
-      <label class="frow"><span>Store</span><input id="pStore" placeholder="Which store?" list="storeList"></label>
-      <label class="frow"><span>Budget</span><input id="pBudget" inputmode="decimal" placeholder="Optional"></label>
-    </div>
-    <p class="add-error" id="pError" role="alert"></p>
-    <div class="sheet-foot" style="margin-top:8px">
-      <button type="submit" class="btn btn-primary">Start List</button>
     </div>
   </form>
 </div>

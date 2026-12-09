@@ -445,6 +445,8 @@ function chipLogo(s) {
 /* ---------------- Up Next ---------------- */
 const SHIRT = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5 4 6l1.8 4 2.2-1v11.5h8V9l2.2 1L20 6l-4.5-2.5c-.6 1.4-1.9 2.2-3.5 2.2s-2.9-.8-3.5-2.2Z"/></svg>`;
 const EXT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>`;
+const PLUS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+const CHEV = `<svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
 const planTotal = p => p.items.reduce((t, i) => t + (i.price || 0), 0);
 const parseMoney = v => parseFloat(String(v ?? "").replace(/[^0-9.]/g, "")) || 0;
 const moneyB = n => Number.isInteger(n) ? "$" + n.toLocaleString("en-US") : money.format(n);
@@ -469,46 +471,121 @@ function budgetBlock(p) {
       </div>`;
 }
 
+// One card per person: this device's person first, then the usual order. Everyone's card shows, even with nothing planned.
+const plansOf = name => plans.filter(p => p.person === name);
+function planPeople() {
+  const me = remember("me"), all = Object.keys(PEOPLE);
+  return me && all.includes(me) ? [me, ...all.filter(p => p !== me)] : all;
+}
+const itemsLine = p => p.items.length ? `${p.items.length} item${p.items.length === 1 ? "" : "s"} · <b>${money.format(planTotal(p))}</b>` : "";
+let planJustAdded = new Set(); // plan ids to flash once after they're added
 function renderPlans() {
   const total = plans.reduce((t, p) => t + planTotal(p), 0);
-  const budgeted = plans.reduce((t, p) => t + budgetFor(p.store), 0);
-  $("#nextSummary").textContent = plans.length ? `${plans.length} list${plans.length === 1 ? "" : "s"} · ${money.format(total)} planned${budgeted ? ` · ${moneyB(budgeted)} budget` : ""}` : "Nothing planned yet";
-  if (!plans.length) {
-    $("#plans").innerHTML = `<div class="empty-plans"><strong>No lists yet</strong>Start one when someone's about to order, so everyone can add what they want.</div>`;
-    return;
+  const itemCount = plans.reduce((t, p) => t + p.items.length, 0);
+  $("#nextSummary").textContent = plans.length
+    ? `${plans.length} store${plans.length === 1 ? "" : "s"}${itemCount ? ` · ${itemCount} item${itemCount === 1 ? "" : "s"} · ${money.format(total)} planned` : ""}`
+    : "Nothing planned yet";
+  // Re-rendering replaces the add boxes: keep whatever someone is typing, and where
+  const a = document.activeElement, typing = a?.matches?.(".pl-add input") ? { who: a.dataset.person, v: a.value, at: a.selectionStart } : null;
+  $("#plans").innerHTML = planPeople().map(name => {
+    const mine = plansOf(name);
+    return `
+    <article class="pl" data-person="${esc(name)}">
+      <header class="pl-head">${avatar(name)}<h2>${esc(name)}</h2><span class="pl-count">${mine.length ? `${mine.length} store${mine.length === 1 ? "" : "s"}` : ""}</span></header>
+      <div class="pl-stores">
+        ${mine.map(p => `<button type="button" class="pls${planJustAdded.has(p.id) ? " just" : ""}" data-plan="${p.id}">${tile(p.store)}<span class="pls-name">${esc(p.store)}</span><span class="pls-meta">${itemsLine(p)}</span>${CHEV}</button>`).join("")}
+        <label class="pl-add">${PLUS}<input data-person="${esc(name)}" placeholder="Add stores" aria-label="Add stores to ${esc(name)}'s list" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
+        <div class="pl-suggest" role="listbox" hidden></div>
+      </div>
+      ${mine.length ? "" : `<p class="pl-empty">Nothing planned yet</p>`}
+    </article>`;
+  }).join("");
+  planJustAdded = new Set();
+  if (typing) {
+    const inp = [...document.querySelectorAll(".pl-add input")].find(i => i.dataset.person === typing.who);
+    if (inp) { inp.value = typing.v; inp.focus({ preventScroll: true }); try { inp.setSelectionRange(typing.at, typing.at); } catch {} renderSuggest(inp); }
   }
-  $("#plans").innerHTML = plans.map(p => `
-    <article class="plan" data-plan="${p.id}">
-      <header class="plan-head">
-        ${tile(p.store)}
-        <div><h2>${esc(p.store)}</h2><p>${p.items.length} item${p.items.length === 1 ? "" : "s"}</p></div>
-        <div class="plan-total num">${money.format(planTotal(p))}</div>
-      </header>
-      ${budgetBlock(p)}
-      ${p.items.length ? `<div class="plan-items">${p.items.map(i => `
-        <div class="item" data-item="${i.id}">
-          <button type="button" class="item-main" data-act="edit-item" aria-label="Edit ${esc(i.name)}">
-            <span class="thumb" style="--h:${hue(i.name)}">${i.photo ? `<img src="${i.photo}" alt="">` : SHIRT}</span>
-            <span class="item-info">
-              <span class="item-name">${esc(i.name)}</span>
-              <span class="item-meta">${avatar(i.by)}${i.details ? `<span class="d">${esc(i.details)}</span>` : ""}</span>
-            </span>
-            <span class="item-price num">${i.price ? money.format(i.price) : "—"}</span>
-          </button>
-          ${safeUrl(i.link) ? `<a class="go" href="${esc(safeUrl(i.link))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(i.name)} on ${esc(hostOf(safeUrl(i.link)))}" title="Open on ${esc(hostOf(safeUrl(i.link)))}">${EXT}</a>` : `<span class="go-sp" aria-hidden="true"></span>`}
-        </div>`).join("")}</div>`
-      : `<div class="plan-items"><div class="plan-empty">Nothing added yet.</div></div>`}
-      <footer class="plan-foot">
-        <button type="button" class="btn btn-ghost" data-act="add-item">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add item</button>
-        <button type="button" class="link-danger" data-act="remove-plan">Remove</button>
-        <button type="button" class="btn btn-primary" data-act="ordered"${p.items.length ? "" : " disabled"}>Mark as ordered</button>
-      </footer>
-    </article>`).join("");
+  if (psCtx) renderStoreSheet();
+}
+
+// ---- adding stores: type a name, return adds it (or the highlighted suggestion); commas add several at once
+let sugIndex = 0;
+function suggestionsFor(inp) {
+  const q = inp.value.split(",").pop().trim().toLowerCase();
+  if (!q) return [];
+  const taken = new Set(plansOf(inp.dataset.person).map(p => p.store.toLowerCase()));
+  const pool = allStores().filter(s => !taken.has(s.toLowerCase()));
+  const starts = pool.filter(s => s.toLowerCase().startsWith(q));
+  const words = pool.filter(s => !starts.includes(s) && s.toLowerCase().split(/[\s.&'-]+/).some(w => w.startsWith(q)));
+  return [...starts, ...words].slice(0, 4);
+}
+function renderSuggest(inp) {
+  const box = inp.closest(".pl-stores").querySelector(".pl-suggest");
+  const list = suggestionsFor(inp);
+  sugIndex = Math.min(sugIndex, Math.max(0, list.length - 1));
+  box.hidden = !list.length;
+  box.innerHTML = list.map((s, i) => `<button type="button" role="option" tabindex="-1" class="${i === sugIndex ? "on" : ""}" aria-selected="${i === sugIndex}" data-store="${esc(s)}">${tile(s)}<span>${esc(s)}</span>${i === sugIndex ? "<kbd>return</kbd>" : ""}</button>`).join("");
+}
+function hideSuggest() { document.querySelectorAll(".pl-suggest").forEach(b => { b.hidden = true; b.innerHTML = ""; }); }
+async function addStores(who, names) {
+  names = names.map(n => n.trim().replace(/\s+/g, " ")).filter(Boolean);
+  if (!names.length) return;
+  try {
+    const r = await api("POST", "/api/plans", { person: who, stores: names });
+    r.added.forEach(p => planJustAdded.add(p.id));
+    await refresh();
+    if (r.skipped.length && !r.added.length) toast(`${r.skipped.join(", ")} ${r.skipped.length === 1 ? "is" : "are"} already on ${who}'s list`);
+    else if (r.added.length > 1) toast(`${r.added.length} stores added to ${who}'s list`);
+  } catch (err) { toast(err.message, "error"); }
+}
+function pickSuggestion(inp, store) {
+  const parts = inp.value.split(","); parts.pop();
+  const who = inp.dataset.person;
+  inp.value = ""; sugIndex = 0; hideSuggest();
+  addStores(who, [...parts, store]);
+}
+
+// ---- store sheet: one store on one person's list (items, budget, mark as ordered, remove)
+let psCtx = null; // { id }
+function openStoreSheet(planId) {
+  psCtx = { id: planId };
+  if (!renderStoreSheet()) return;
+  $("#psBackdrop").classList.add("open");
+}
+function closeStoreSheet() { $("#psBackdrop").classList.remove("open"); psCtx = null; }
+function renderStoreSheet() {
+  const p = plans.find(x => x.id === psCtx?.id);
+  if (!p) { closeStoreSheet(); return false; }
+  $("#psTile").innerHTML = tile(p.store);
+  $("#psTitle").textContent = p.store;
+  $("#psSub").innerHTML = `${avatar(p.person)} ${esc(p.person)}'s list`;
+  const b = budgetFor(p.store);
+  $("#psBody").innerHTML = p.items.length ? `
+    <div class="ps-total"><span>${p.items.length} item${p.items.length === 1 ? "" : "s"}</span><b class="num">${money.format(planTotal(p))}</b></div>
+    ${budgetBlock(p)}
+    <div class="plan-items">${p.items.map(i => `
+      <div class="item" data-item="${i.id}">
+        <button type="button" class="item-main" data-act="edit-item" aria-label="Edit ${esc(i.name)}">
+          <span class="thumb" style="--h:${hue(i.name)}">${i.photo ? `<img src="${i.photo}" alt="">` : SHIRT}</span>
+          <span class="item-info">
+            <span class="item-name">${esc(i.name)}</span>
+            ${i.details ? `<span class="item-meta"><span class="d">${esc(i.details)}</span></span>` : ""}
+          </span>
+          <span class="item-price num">${i.price ? money.format(i.price) : "—"}</span>
+        </button>
+        ${safeUrl(i.link) ? `<a class="go" href="${esc(safeUrl(i.link))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(i.name)} on ${esc(hostOf(safeUrl(i.link)))}" title="Open on ${esc(hostOf(safeUrl(i.link)))}">${EXT}</a>` : `<span class="go-sp" aria-hidden="true"></span>`}
+      </div>`).join("")}</div>
+    <button type="button" class="btn btn-ghost ps-add" data-act="add-item">${PLUS}Add item</button>`
+  : `
+    <div class="ps-empty"><span class="thumb" style="--h:${hue(p.store)}">${SHIRT}</span>
+      <strong>No items yet</strong><p>That's fine. Add some if you want: paste a product link, a screenshot or a price.</p>
+      <button type="button" class="btn btn-ghost" data-act="add-item">${PLUS}Add item</button></div>
+    <div class="fgroup ps-budget"><div class="frow"><span>Budget</span><span class="ps-bset">${b ? `<b class="num">${moneyB(b)}</b>` : ""}<button type="button" class="budget-edit" data-act="budget">${b ? "Edit" : "Set budget"}</button></span></div></div>`;
+  return true;
 }
 
 // ---- item sheet
-let itemCtx = null, iBy = null, iPhotoData = null;
+let itemCtx = null, iPhotoData = null;
 const PASTE_KEY = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘V" : "Ctrl+V";
 async function usePhotoFile(f) {
   if (!f || !f.type.startsWith("image/")) return false;
@@ -520,23 +597,18 @@ function renderPhoto() {
     ? `<img src="${iPhotoData}" alt="Item photo"><span class="change">Change photo</span>`
     : `<span class="ph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/><path d="M8 5l1.5-2h5L16 5"/></svg>Paste a screenshot<small>${PASTE_KEY} to paste · or click to choose a photo · or drop one here</small></span>`;
 }
-function renderItemPeople() {
-  $("#iPeople").innerHTML = Object.keys(PEOPLE).map(p =>
-    `<button type="button" class="person" data-p="${p}" aria-pressed="${iBy === p}" aria-label="${p}" title="${p}">${avatar(p)}</button>`).join("");
-  $("#iByName").textContent = "· " + iBy;
-}
 function openItem(planIdArg, itemIdArg) {
   const plan = plans.find(p => p.id === planIdArg);
   const item = itemIdArg ? plan.items.find(i => i.id === itemIdArg) : null;
   itemCtx = { plan, item };
-  $("#itemTitle").textContent = item ? "Edit Item" : `Add to ${plan.store}`;
+  $("#itemTitle").textContent = item ? "Edit Item" : `Add to ${plan.person}'s ${plan.store} list`;
   $("#iSave").textContent = item ? "Save" : "Add to List";
   $("#iDelete").hidden = !item;
   $("#iName").value = item?.name || ""; $("#iDetails").value = item?.details || "";
   $("#iPrice").value = item?.price ? item.price.toFixed(2) : ""; $("#iLink").value = item?.link || "";
-  $("#iPhoto").value = ""; iPhotoData = item?.photo || null; iBy = item?.by || defaultPerson();
+  $("#iPhoto").value = ""; iPhotoData = item?.photo || null;
   $("#iError").textContent = ""; $("#iHint").textContent = ""; unfurlFor = safeUrl(item?.link); clearTimeout(unfurlTimer);
-  renderPhoto(); renderItemPeople(); renderOpenLink(); renderItemBudget();
+  renderPhoto(); renderOpenLink(); renderItemBudget();
   $("#itemBackdrop").classList.add("open");
   setTimeout(() => (item ? $("#iName") : $("#iLink")).focus(), 60);
 }
@@ -561,7 +633,7 @@ async function saveItem(e) {
   if (!name) { $("#iError").textContent = "Give the item a name."; $("#iName").focus(); return; }
   const { plan, item } = itemCtx;
   const rawLink = $("#iLink").value.trim();
-  const body = { name, details: $("#iDetails").value.trim(), price, link: safeUrl(rawLink) || rawLink, by: iBy };
+  const body = { name, details: $("#iDetails").value.trim(), price, link: safeUrl(rawLink) || rawLink };
   const existing = /^\/api\/photos\/(\d+)$/.exec(iPhotoData || "");
   if (iPhotoData && iPhotoData.startsWith("data:")) body.photoData = iPhotoData;
   else body.photoId = existing ? Number(existing[1]) : null;
@@ -571,7 +643,6 @@ async function saveItem(e) {
     else await api("POST", `/api/plans/${plan.id}/items`, body);
   } catch (err) { $("#iError").textContent = err.message; return; }
   finally { btn.disabled = false; }
-  if (!item) rememberPerson(iBy);
   closeItem(); await refresh();
   toast(item ? `${name} updated` : `${name} added to ${plan.store}`);
 }
@@ -597,7 +668,7 @@ function shrinkImage(file) {
 let budgetStore = null;
 function sizeBudget() { $("#bAmount").style.width = Math.max(3, $("#bAmount").value.length) + 0.3 + "ch"; }
 function renderBudgetHint() {
-  const plan = plans.find(p => sameStore(p.store, budgetStore)), v = parseMoney($("#bAmount").value);
+  const plan = (psCtx && plans.find(p => p.id === psCtx.id && sameStore(p.store, budgetStore))) || plans.find(p => sameStore(p.store, budgetStore)), v = parseMoney($("#bAmount").value);
   const t = plan ? planTotal(plan) : 0, el = $("#bHint");
   el.classList.toggle("over", v > 0 && t > v);
   el.textContent = !plan ? "" : v > 0 ? (t > v ? `${money.format(t)} planned · ${money.format(t - v)} over` : `${money.format(t)} planned · ${money.format(v - t)} left`) : `${money.format(t)} planned so far`;
@@ -620,27 +691,6 @@ async function saveBudget(e) {
   finally { btn.disabled = false; }
   closeBudget(); await refresh();
   toast(v > 0 ? `${store} budget set to ${moneyB(v)}` : `${store} budget removed`);
-}
-
-// ---- new list
-function openPlan() {
-  $("#pStore").value = ""; $("#pBudget").value = ""; $("#pError").textContent = "";
-  $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
-  $("#planBackdrop").classList.add("open");
-  setTimeout(() => $("#pStore").focus(), 60);
-}
-function closePlan() { $("#planBackdrop").classList.remove("open"); }
-async function savePlan(e) {
-  e.preventDefault();
-  const store = $("#pStore").value.trim().replace(/\s+/g, " ");
-  if (!store) { $("#pError").textContent = "Pick a store."; $("#pStore").focus(); return; }
-  let created;
-  try { created = await api("POST", "/api/plans", { store }); }
-  catch (err) { $("#pError").textContent = err.message; return; }
-  const pb = parseMoney($("#pBudget").value);
-  if (pb > 0) await api("PUT", "/api/budgets", { store: created.store, amount: pb }).catch(err => toast(err.message, "error"));
-  closePlan(); await refresh();
-  openItem(created.id);
 }
 
 /* ---------------- Sheet ---------------- */
@@ -666,7 +716,7 @@ function openSheet(id, presetStore, preset = {}) {
   $("#fDate").value = o ? o.date : TODAY;
   $("#fResolved").value = o?.resolved || TODAY;
   fStatus = o ? o.status : "ordered";
-  fBy = o ? o.by : defaultPerson();
+  fBy = o ? o.by : (preset.by && PEOPLE[preset.by] ? preset.by : defaultPerson());
   fRating = o?.rating || 0;
 
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
@@ -798,16 +848,10 @@ $("#cats").addEventListener("click", e => {
   renderStores();
   document.getElementById(`cat-${hue(state.activeCat)}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
-$("#newPlanBtn").addEventListener("click", openPlan);
-$("#planClose").addEventListener("click", closePlan);
-$("#planBackdrop").addEventListener("mousedown", e => { if (e.target.id === "planBackdrop") closePlan(); });
-$("#planSheet").addEventListener("submit", savePlan);
-$("#pStore").addEventListener("input", () => { $("#pError").textContent = ""; });
 $("#itemClose").addEventListener("click", closeItem);
 $("#itemBackdrop").addEventListener("mousedown", e => { if (e.target.id === "itemBackdrop") closeItem(); });
 $("#itemSheet").addEventListener("submit", saveItem);
 $("#iName").addEventListener("input", () => { $("#iError").textContent = ""; });
-$("#iPeople").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { iBy = b.dataset.p; renderItemPeople(); } });
 $("#iPhoto").addEventListener("change", e => usePhotoFile(e.target.files?.[0]));
 // Paste a screenshot anywhere while the item form is open (text pastes still go into the fields)
 document.addEventListener("paste", e => {
@@ -827,19 +871,67 @@ $("#iDelete").addEventListener("click", () => {
     onOk: () => run(async () => { await api("DELETE", `/api/items/${item.id}`); closeItem(); await refresh(); toast(`${item.name} removed`); }).catch(() => {}) });
 });
 $("#plans").addEventListener("click", e => {
+  const b = e.target.closest(".pls"); if (b) openStoreSheet(+b.dataset.plan);
+});
+$("#plans").addEventListener("input", e => {
+  if (!e.target.matches(".pl-add input")) return;
+  const inp = e.target;
+  // a comma finishes a store name: add everything before it, keep typing the next one
+  if (inp.value.includes(",")) {
+    const parts = inp.value.split(","), rest = parts.pop();
+    inp.value = rest.trimStart();
+    addStores(inp.dataset.person, parts);
+  }
+  sugIndex = 0; renderSuggest(inp);
+});
+$("#plans").addEventListener("keydown", e => {
+  if (!e.target.matches(".pl-add input")) return;
+  const inp = e.target, list = suggestionsFor(inp);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (!list.length) return;
+    e.preventDefault(); sugIndex = (sugIndex + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length; renderSuggest(inp);
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    const typed = inp.value.split(",").pop().trim();
+    if (list.length) pickSuggestion(inp, list[sugIndex]);
+    else if (typed) pickSuggestion(inp, typed);
+  } else if (e.key === "Escape") {
+    e.stopPropagation(); inp.value = ""; hideSuggest(); inp.blur();
+  }
+});
+$("#plans").addEventListener("focusout", e => {
+  if (!e.target.matches(".pl-add input")) return;
+  const inp = e.target;
+  setTimeout(() => {
+    if (document.activeElement === inp) return;
+    hideSuggest();
+    // leaving the box with a name typed in adds it, so nothing typed is lost
+    const typed = inp.value.trim();
+    if (typed && inp.isConnected) { inp.value = ""; addStores(inp.dataset.person, typed.split(",")); }
+  }, 120);
+});
+// mousedown, so the box keeps focus and the pick lands before blur
+$("#plans").addEventListener("mousedown", e => {
+  const s = e.target.closest(".pl-suggest button"); if (!s) return;
+  e.preventDefault();
+  pickSuggestion(s.closest(".pl-stores").querySelector(".pl-add input"), s.dataset.store);
+});
+$("#psClose").addEventListener("click", closeStoreSheet);
+$("#psBackdrop").addEventListener("mousedown", e => { if (e.target.id === "psBackdrop") closeStoreSheet(); });
+$("#psSheet").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
-  const plan = plans.find(p => p.id === +b.closest(".plan").dataset.plan);
+  const plan = plans.find(p => p.id === psCtx?.id); if (!plan) return;
   const itemEl = b.closest(".item");
   const item = itemEl && plan.items.find(i => i.id === +itemEl.dataset.item);
   switch (b.dataset.act) {
     case "add-item": openItem(plan.id); break;
     case "edit-item": openItem(plan.id, item.id); break;
     case "budget": openBudget(plan.store); break;
-    case "ordered": openSheet(null, plan.store, { amount: planTotal(plan), planId: plan.id }); break;
+    case "ordered": closeStoreSheet(); openSheet(null, plan.store, { amount: planTotal(plan), planId: plan.id, by: plan.person }); break;
     case "remove-plan":
-      askConfirm({ store: plan.store, title: `Remove the ${plan.store} list?`,
+      askConfirm({ store: plan.store, title: `Remove ${plan.store} from ${plan.person}'s list?`,
         html: plan.items.length ? `Its ${plan.items.length} item${plan.items.length === 1 ? "" : "s"} will be removed too.` : "It has no items.", ok: "Remove",
-        onOk: () => run(async () => { await api("DELETE", `/api/plans/${plan.id}`); await refresh(); toast(`${plan.store} list removed`); }).catch(() => {}) });
+        onOk: () => run(async () => { await api("DELETE", `/api/plans/${plan.id}`); closeStoreSheet(); await refresh(); toast(`${plan.store} removed from ${plan.person}'s list`); }).catch(() => {}) });
       break;
   }
 });
@@ -921,7 +1013,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape" && $("#newBackdrop").classList.contains("open")) closeNewStores();
   else if (e.key === "Escape" && $("#budgetBackdrop").classList.contains("open")) closeBudget();
   else if (e.key === "Escape" && $("#itemBackdrop").classList.contains("open")) closeItem();
-  else if (e.key === "Escape" && $("#planBackdrop").classList.contains("open")) closePlan();
+  else if (e.key === "Escape" && $("#psBackdrop").classList.contains("open")) closeStoreSheet();
   else if (e.key === "Escape" && editingStore && $("#storeBackdrop").classList.contains("open")) { editingStore = null; renderStoreManager(); }
   else if (e.key === "Escape" && $("#storeBackdrop").classList.contains("open")) closeStores();
   else if (e.key === "Escape" && $("#backdrop").classList.contains("open")) closeSheet();
@@ -1298,7 +1390,7 @@ if (PUSH_OK) navigator.serviceWorker.addEventListener("message", e => {
 });
 
 /* ---------------- Start-up and live updates ---------------- */
-const busy = () => document.querySelector(".backdrop.open, .confirm-bg.open");
+const busy = () => document.querySelector(".backdrop.open, .confirm-bg.open") || document.activeElement?.matches?.(".pl-add input");
 setInterval(() => { if (document.visibilityState === "visible" && !busy()) refresh().catch(() => {}); }, 20000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !busy()) refresh().catch(() => {}); });
 

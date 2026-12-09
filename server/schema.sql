@@ -77,6 +77,13 @@ create table if not exists plan_items (
   created_at  timestamptz not null default now()
 );
 
+-- Up Next lists belong to a person: one list per person per store, items optional.
+-- Lists from before that change had no person; they were cleared (as agreed) rather than guessed.
+alter table plans add column if not exists person text;
+delete from plans where person is null;
+alter table plans alter column person set not null;
+create unique index if not exists plans_person_store on plans (person, lower(store));
+
 -- Cached store logos (fetched from Google's favicon service). ok = false means "no usable logo".
 create table if not exists logos (
   domain     text primary key,

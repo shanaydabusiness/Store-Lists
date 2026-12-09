@@ -88,7 +88,7 @@ app.get("/api/state", async (req, res) => {
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
     query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating
            from orders order by ordered_on desc, id desc`),
-    query("select id, store from plans order by created_at desc, id desc"),
+    query("select id, store, person from plans order by created_at, id"),
     query(`select id, plan_id, name, details, price_cents, link, person, photo_id
            from plan_items order by created_at, id`),
     query("select store_key, cents from budgets"),
@@ -107,7 +107,7 @@ app.get("/api/state", async (req, res) => {
       by: o.person, resolved: o.resolved_on || undefined, rating: o.rating || undefined,
     })),
     plans: plans.rows.map((p) => ({
-      id: p.id, store: p.store,
+      id: p.id, store: p.store, person: p.person,
       items: items.rows.filter((i) => i.plan_id === p.id).map((i) => ({
         id: i.id, name: i.name, details: i.details, price: i.price_cents / 100, link: i.link, by: i.person,
         photo: i.photo_id ? `/api/photos/${i.photo_id}` : null, photoId: i.photo_id,
@@ -214,7 +214,8 @@ app.patch("/api/stores/:id", async (req, res) => {
     if (name !== old.name) {
       // keep existing orders and lists linked to the renamed store
       await q("update orders set store = $1 where lower(store) = lower($2)", [name, old.name]);
-      await q("update plans set store = $1 where lower(store) = lower($2)", [name, old.name]);
+      await q(`update plans p set store = $1 where lower(store) = lower($2)
+               and not exists (select 1 from plans x where x.person = p.person and x.id <> p.id and lower(x.store) = lower($1))`, [name, old.name]);
       if (name.toLowerCase() !== old.name.toLowerCase()) {
         // the budget follows the store, unless the new name already has one
         await q(`update budgets set store_key = $1 where store_key = $2
@@ -248,14 +249,28 @@ app.put("/api/budgets", async (req, res) => {
   res.json({ ok: true, budget: amount / 100 });
 });
 
+// Add one or more stores to a person's Up Next list: { person, stores: ["Bombas", "Gap"] }.
+// Names on the store list take its spelling; ones already on that person's list are skipped.
 app.post("/api/plans", async (req, res) => {
-  let store = text(req.body.store, "Store", 60);
-  const { rows: known } = await query("select name from stores where lower(name) = lower($1)", [store]);
-  store = known[0]?.name || store;
-  const { rows: dup } = await query("select 1 from plans where lower(store) = lower($1)", [store]);
-  if (dup.length) bad(`There's already a ${store} list.`);
-  const { rows } = await query("insert into plans (store) values ($1) returning id", [store]);
-  res.status(201).json({ id: rows[0].id, store });
+  const who = await person(req.body.person);
+  const raw = Array.isArray(req.body.stores) ? req.body.stores : [req.body.store];
+  if (!raw.length || raw.length > 25) bad("Add between 1 and 25 stores at a time.");
+  const names = [];
+  for (const r of raw) {
+    let store = text(r, "Store", 60).replace(/\s+/g, " ");
+    const { rows: known } = await query("select name from stores where lower(name) = lower($1)", [store]);
+    store = known[0]?.name || store;
+    if (!names.some((n) => n.toLowerCase() === store.toLowerCase())) names.push(store);
+  }
+  const added = [], skipped = [];
+  await tx(async (q) => {
+    for (const store of names) {
+      const { rows } = await q(`insert into plans (store, person) values ($1, $2)
+                                on conflict (person, lower(store)) do nothing returning id`, [store, who]);
+      if (rows.length) added.push({ id: rows[0].id, store }); else skipped.push(store);
+    }
+  });
+  res.status(201).json({ added, skipped });
 });
 
 app.delete("/api/plans/:id", async (req, res) => {
@@ -297,7 +312,6 @@ async function itemFields(b) {
       if (l.length > 2000) bad("Link is too long.");
       return l;
     })(),
-    by: await person(b.by),
   };
 }
 
@@ -305,13 +319,13 @@ app.post("/api/plans/:id/items", async (req, res) => {
   const planId = id(req.params.id);
   const f = await itemFields(req.body);
   const itemId = await tx(async (q) => {
-    const { rows: plan } = await q("select 1 from plans where id = $1", [planId]);
-    if (!plan.length) throw new HttpError(404, "That list no longer exists.");
+    const { rows: [plan] } = await q("select person from plans where id = $1", [planId]);
+    if (!plan) throw new HttpError(404, "That list no longer exists.");
     const photoId = req.body.photoData ? await savePhoto(q, req.body.photoData) : (req.body.photoId ? id(req.body.photoId) : null);
     const { rows } = await q(
       `insert into plan_items (plan_id, name, details, price_cents, link, person, photo_id)
        values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-      [planId, f.name, f.details, f.price, f.link, f.by, photoId]
+      [planId, f.name, f.details, f.price, f.link, plan.person, photoId]
     );
     return rows[0].id;
   });
@@ -327,8 +341,8 @@ app.patch("/api/items/:id", async (req, res) => {
     let photoId = old.photo_id;
     if (req.body.photoData) photoId = await savePhoto(q, req.body.photoData);
     else if (req.body.photoId !== undefined) photoId = req.body.photoId ? id(req.body.photoId) : null;
-    await q(`update plan_items set name = $1, details = $2, price_cents = $3, link = $4, person = $5, photo_id = $6 where id = $7`,
-      [f.name, f.details, f.price, f.link, f.by, photoId, itemId]);
+    await q(`update plan_items set name = $1, details = $2, price_cents = $3, link = $4, photo_id = $5 where id = $6`,
+      [f.name, f.details, f.price, f.link, photoId, itemId]);
     if (old.photo_id && old.photo_id !== photoId) await q("delete from photos where id = $1", [old.photo_id]);
   });
   res.json({ ok: true });
