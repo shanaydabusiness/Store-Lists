@@ -1155,7 +1155,7 @@ function closeFollowUp() { $("#fuBackdrop").classList.remove("open"); fuCtx = nu
 function renderFuSheet() {
   if (!fuCtx) return;
   const { base, by } = fuCtx, d = $("#fuDate").value;
-  $("#fuDays").innerHTML = FU_DAYS.map(n => `<button type="button" data-n="${n}" aria-pressed="${d === BD.addBusinessDays(base, n)}"><b>${n}</b><small>business day${n === 1 ? "" : "s"}</small></button>`).join("");
+  $("#fuDays").innerHTML = FU_DAYS.map(n => `<button type="button" data-n="${n}" aria-label="${n} business day${n === 1 ? "" : "s"}" aria-pressed="${d === BD.addBusinessDays(base, n)}"><b>${n}</b><small>biz day${n === 1 ? "" : "s"}</small></button>`).join("");
   const from = base === TODAY ? "today" : "delivery";
   const hint = $("#fuHint"); hint.className = "resolve-hint";
   if (!d) hint.textContent = "Pick the day to be reminded.";
