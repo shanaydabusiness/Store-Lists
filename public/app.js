@@ -112,7 +112,9 @@ const avatar = name => {
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const TODAY = iso(today);
 
-let state = { view: "orders", filter: "all", q: "", sq: "", activeCat: null };
+let state = { view: "orders", q: "", sq: "", activeCat: null,
+  // Orders filters: empty sets mean "all"
+  f: { status: new Set(), person: new Set(), cat: new Set(), date: "any" } };
 
 /* ---------------- Orders ---------------- */
 function renderStats() {
@@ -124,10 +126,18 @@ function renderStats() {
   const fulfilled = orders.filter(o => o.status === "credited" && o.resolved);
   const avgFulfill = fulfilled.length ? Math.round(fulfilled.reduce((t, o) => t + days(o.date, o.resolved), 0) / fulfilled.length) : null;
 
+  // Top shopper: who spent the most this month (all time until someone orders this month)
+  const pool = thisMonth.length ? thisMonth : orders;
+  const spent = new Map();
+  pool.forEach(o => { const t = spent.get(o.by) || { amount: 0, n: 0 }; t.amount += o.amount; t.n++; spent.set(o.by, t); });
+  const [topName, top] = [...spent].sort((a, b) => b[1].amount - a[1].amount)[0] || [];
+  const topValue = topName ? `<span class="top-shopper">${avatar(topName)}<span class="top-name">${esc(topName)}</span></span>` : "—";
+  const topSub = topName ? `${money.format(top.amount)} · ${top.n} order${top.n === 1 ? "" : "s"}${thisMonth.length ? " this month" : ""}` : "No orders yet";
+
   $("#stats").innerHTML = [
     ["Total value", moneyShort(sum(orders)), `${money.format(sum(thisMonth))} this month`, true],
-    ["Orders", orders.length, `${thisMonth.length} this month`],
     ["On the way", open.length, `${money.format(sum(open))} pending`],
+    ["Top shopper", topValue, topSub],
     ["Avg time to fulfill", avgFulfill === null ? "—" : `${avgFulfill} day${avgFulfill === 1 ? "" : "s"}`,
       fulfilled.length ? `${fulfilled.length} fulfilled order${fulfilled.length === 1 ? "" : "s"}` : "No fulfilled orders yet"],
   ].map(([l, v, s, g]) => `
@@ -138,20 +148,149 @@ function renderStats() {
     </div>`).join("");
 }
 
+/* Orders filters: Status, Person, Category (the store's category on The List) and Date, each a small menu. */
+const OTHER_CAT = "Other";
+const DATES = [["any", "Any time"], ["month", "This month"], ["30", "Last 30 days"], ["90", "Last 3 months"], ["year", "This year"]];
+const FILTER_KEYS = ["status", "person", "cat", "date"];
+const FILTER_NAME = { status: "Status", person: "Person", cat: "Category", date: "Date" };
+const FCHEV = `<svg class="fchev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+const FCHECK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`;
+
+// A store can sit in more than one category; stores not on The List count as "Other".
+const catsOf = store => {
+  const k = store.toLowerCase();
+  const found = CATEGORIES.filter(([, st]) => st.some(x => x.toLowerCase() === k)).map(([c]) => c);
+  return found.length ? found : [OTHER_CAT];
+};
+const peopleInOrders = () => [...Object.keys(PEOPLE), ...new Set(orders.map(o => o.by).filter(p => !PEOPLE[p]))];
+const catNames = () => [...CATEGORIES.map(([c]) => c), OTHER_CAT];
+
+function inDate(o, d) {
+  if (d === "any") return true;
+  if (d === "month") return o.date.startsWith(TODAY.slice(0, 7));
+  if (d === "year") return o.date.startsWith(TODAY.slice(0, 4));
+  const from = new Date(today); from.setDate(from.getDate() - Number(d));
+  return parse(o.date) >= from;
+}
+// Does an order pass every filter (and the search), skipping one filter so its own menu can count what each choice would give?
+function passes(o, skip) {
+  const f = state.f, q = state.q.trim().toLowerCase();
+  if (skip !== "status" && f.status.size && !f.status.has(o.status)) return false;
+  if (skip !== "person" && f.person.size && !f.person.has(o.by)) return false;
+  if (skip !== "cat" && f.cat.size && !catsOf(o.store).some(c => f.cat.has(c))) return false;
+  if (skip !== "date" && !inDate(o, f.date)) return false;
+  if (q && !o.store.toLowerCase().includes(q) && !o.by.toLowerCase().includes(q)) return false;
+  return true;
+}
+const filtersOn = () => FILTER_KEYS.some(k => k === "date" ? state.f.date !== "any" : state.f[k].size);
+
+function filterLabel(k) {
+  const f = state.f;
+  if (k === "date") return f.date === "any" ? FILTER_NAME.date : DATES.find(([v]) => v === f.date)[1];
+  const set = f[k];
+  if (set.size === 1) {
+    const v = [...set][0];
+    if (k === "status") return `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`;
+    if (k === "person") return `${avatar(v)}${esc(v)}`;
+    return esc(v);
+  }
+  return FILTER_NAME[k] + (set.size > 1 ? `<span class="fcount num">${set.size}</span>` : "");
+}
+
 function renderFilters() {
-  const counts = { all: orders.length };
-  STATUSES.forEach(s => counts[s] = orders.filter(o => o.status === s).length);
-  $("#filters").innerHTML = ["all", ...STATUSES].map(f =>
-    `<button data-f="${f}" aria-pressed="${state.filter === f}">${LABEL[f]}<span class="c num">${counts[f]}</span></button>`
-  ).join("");
+  $("#filters").innerHTML = FILTER_KEYS.map(k => {
+    const on = k === "date" ? state.f.date !== "any" : state.f[k].size > 0;
+    return `<button type="button" class="fbtn${on ? " on" : ""}" data-k="${k}" aria-haspopup="menu" aria-expanded="${openMenuKey === k}">${filterLabel(k)}${FCHEV}</button>`;
+  }).join("");
+}
+
+// "12 of 65 orders · $1,234.56" with a way out, while anything narrows the list.
+function renderFilterSummary(rows) {
+  const box = $("#fsum");
+  const narrowed = filtersOn() || state.q.trim();
+  box.hidden = !narrowed;
+  if (!narrowed) return;
+  const total = rows.reduce((t, o) => t + o.amount, 0);
+  box.innerHTML = `<span><strong class="num">${rows.length}</strong> of <span class="num">${orders.length}</span> orders<span class="dotsep">·</span><span class="num">${money.format(total)}</span></span>`
+    + (filtersOn() ? `<button type="button" class="linkbtn" id="fClear">Clear filters</button>` : "");
+}
+
+let openMenuKey = null, menuReturn = null;
+const mobileMenu = () => matchMedia("(max-width: 640px)").matches;
+
+function menuItems(k) {
+  const f = state.f;
+  const count = test => orders.filter(o => passes(o, k) && test(o)).length;
+  if (k === "date") return DATES.map(([v, l]) => ({ v, label: l, n: count(o => inDate(o, v)), on: f.date === v, radio: true }));
+  if (k === "status") return STATUSES.map(v => ({ v, label: `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`, n: count(o => o.status === v), on: f.status.has(v) }));
+  if (k === "person") return peopleInOrders().map(v => ({ v, label: `${avatar(v)}${esc(v)}`, n: count(o => o.by === v), on: f.person.has(v) }));
+  // Categories nobody has ordered from stay out of the way (unless picked)
+  return catNames()
+    .map(v => ({ v, label: esc(v), n: count(o => catsOf(o.store).includes(v)), on: f.cat.has(v), any: orders.some(o => catsOf(o.store).includes(v)) }))
+    .filter(x => x.any || x.on);
+}
+
+function renderMenu() {
+  const k = openMenuKey, m = $("#fmenu");
+  const items = menuItems(k), multi = k !== "date";
+  const picked = multi && state.f[k].size;
+  m.setAttribute("aria-label", FILTER_NAME[k]);
+  m.innerHTML = `
+    <div class="fmenu-head"><span>${FILTER_NAME[k]}</span>
+      ${picked ? `<button type="button" class="linkbtn" data-clear="${k}">Clear</button>` : ""}
+      <button type="button" class="linkbtn fmenu-done" data-done>Done</button></div>
+    <div class="fmenu-list">${items.map(x => `
+      <button type="button" class="fitem${x.on ? " on" : ""}${x.n ? "" : " zero"}" role="${x.radio ? "menuitemradio" : "menuitemcheckbox"}" aria-checked="${x.on}" data-v="${esc(x.v)}">
+        <span class="fcheck">${x.on ? FCHECK : ""}</span><span class="fi-label">${x.label}</span><span class="fn num">${x.n}</span>
+      </button>`).join("")}</div>`;
+}
+
+function placeMenu() {
+  const m = $("#fmenu"), b = document.querySelector(`.fbtn[data-k="${openMenuKey}"]`);
+  if (!b || mobileMenu()) { m.style.top = m.style.left = ""; return; }
+  const r = b.getBoundingClientRect(), w = m.offsetWidth;
+  m.style.top = `${r.bottom + 6}px`;
+  m.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+}
+
+function openMenu(k) {
+  if (openMenuKey === k) return closeMenu();
+  openMenuKey = k;
+  menuReturn = document.querySelector(`.fbtn[data-k="${k}"]`);
+  renderMenu(); renderFilters();
+  $("#fmenu").hidden = false; $("#fmenuBg").classList.add("open");
+  placeMenu();
+  (document.querySelector("#fmenu .fitem.on") || document.querySelector("#fmenu .fitem"))?.focus({ preventScroll: true });
+}
+function closeMenu(focusBack = true) {
+  if (!openMenuKey) return;
+  openMenuKey = null;
+  $("#fmenu").hidden = true; $("#fmenuBg").classList.remove("open");
+  renderFilters();
+  if (focusBack && menuReturn) document.querySelector(`.fbtn[data-k="${menuReturn.dataset.k}"]`)?.focus({ preventScroll: true });
+}
+
+function pickFilter(k, v) {
+  if (k === "date") { state.f.date = v; closeMenu(); }
+  else { const set = state.f[k]; set.has(v) ? set.delete(v) : set.add(v); }
+  applyFilters();
+}
+function applyFilters() {
+  renderFilters(); renderList();
+  if (openMenuKey) {
+    const v = document.activeElement?.dataset?.v;
+    renderMenu(); placeMenu();
+    if (v !== undefined) [...document.querySelectorAll("#fmenu .fitem")].find(b => b.dataset.v === v)?.focus({ preventScroll: true });
+  }
+}
+function clearFilters(k) {
+  (k ? [k] : FILTER_KEYS).forEach(x => x === "date" ? state.f.date = "any" : state.f[x].clear());
+  applyFilters();
 }
 
 function renderList() {
-  const q = state.q.trim().toLowerCase();
-  const rows = orders
-    .filter(o => state.filter === "all" || o.status === state.filter)
-    .filter(o => !q || o.store.toLowerCase().includes(q) || o.by.toLowerCase().includes(q))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const rows = orders.filter(o => passes(o)).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  renderFilterSummary(rows);
 
   if (!rows.length) {
     $("#list").innerHTML = `<div class="empty"><strong>No orders found</strong>Try a different search or filter.</div>`;
@@ -813,6 +952,7 @@ function toast(msg, kind) {
 /* ---------------- Wiring ---------------- */
 function setView(v) {
   state.view = v;
+  closeMenu(false);
   if (state.activeCat) { state.activeCat = null; renderStores(); } // leaving clears the highlighted category
   document.querySelectorAll(".bar nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
   ["orders", "stores", "next"].forEach(k => $("#view-" + k).hidden = v !== k);
@@ -824,7 +964,25 @@ function renderAll() { renderStats(); renderFilters(); renderList(); renderStore
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
 document.querySelector(".bar nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setView(b.dataset.view); });
-$("#filters").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.filter = b.dataset.f; renderFilters(); renderList(); });
+$("#filters").addEventListener("click", e => { const b = e.target.closest(".fbtn"); if (b) openMenu(b.dataset.k); });
+$("#fmenu").addEventListener("click", e => {
+  const it = e.target.closest(".fitem");
+  if (it) return pickFilter(openMenuKey, it.dataset.v);
+  const c = e.target.closest("[data-clear]"); if (c) return clearFilters(c.dataset.clear);
+  if (e.target.closest("[data-done]")) closeMenu();
+});
+$("#fmenu").addEventListener("keydown", e => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
+  e.preventDefault();
+  const items = [...document.querySelectorAll("#fmenu .fitem")], i = items.indexOf(document.activeElement);
+  const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+  items[next]?.focus();
+});
+$("#fmenuBg").addEventListener("mousedown", () => closeMenu(false));
+document.addEventListener("focusin", e => { if (openMenuKey && !e.target.closest("#fmenu, #filters")) closeMenu(false); });
+addEventListener("scroll", () => { if (openMenuKey) placeMenu(); }, { passive: true });
+addEventListener("resize", () => { if (openMenuKey) placeMenu(); });
+$("#fsum").addEventListener("click", e => { if (e.target.closest("#fClear")) clearFilters(); });
 $("#q").addEventListener("input", e => { state.q = e.target.value; renderList(); });
 $("#sq").addEventListener("input", e => { state.sq = e.target.value; renderStores(); });
 $("#list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) openSheet(+r.dataset.id); });
@@ -1008,7 +1166,8 @@ $("#cDelete").addEventListener("click", () => { const fn = pendingConfirm; confi
 
 document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
-  if (e.key === "Escape" && $("#confirmBg").classList.contains("open")) closeConfirm();
+  if (e.key === "Escape" && openMenuKey) closeMenu();
+  else if (e.key === "Escape" && $("#confirmBg").classList.contains("open")) closeConfirm();
   else if (e.key === "Escape" && $("#pushBackdrop").classList.contains("open")) { /* the notifications sheet closes itself */ }
   else if (e.key === "Escape" && $("#fuBackdrop").classList.contains("open")) closeFollowUp();
   else if (e.key === "Escape" && $("#fuListBackdrop").classList.contains("open")) closeFuList();
