@@ -89,12 +89,19 @@
     <div class="stats" id="stats"></div>
 
     <div class="toolbar">
-      <div class="seg" id="filters" role="group" aria-label="Filter by status"></div>
-      <label class="search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Search stores or people" autocomplete="off">
-      </label>
+      <div class="filters" id="filters" role="group" aria-label="Filter orders"></div>
+      <div class="tool-end">
+        <div id="sortWrap"></div>
+        <label class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Search stores or people" autocomplete="off">
+        </label>
+      </div>
     </div>
+
+    <div class="fsum" id="fsum" hidden></div>
+    <div class="fmenu-bg" id="fmenuBg"></div>
+    <div class="fmenu" id="fmenu" role="menu" hidden></div>
 
     <div id="list"></div>
   </section>
