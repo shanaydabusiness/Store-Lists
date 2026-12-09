@@ -10,7 +10,7 @@ export const EVENTS = {
   shipped:   { label: "Shipped",     on: false },
   delivered: { label: "Delivered",   on: false },
   exchange:  { label: "Exchange",    on: true },
-  credited:  { label: "Credited",    on: true },
+  credited:  { label: "Fulfilled",   on: true },
   failed:    { label: "Failed",      on: true },
   store:     { label: "New stores",  on: true },
 };
@@ -44,8 +44,8 @@ export async function vapidKeys() {
 
 /* ---------------- sending ---------------- */
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const LABEL = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Credited", failed: "Failed" };
-const EMOJI = { ordered: "🛍️", shipped: "🚚", delivered: "📦", exchange: "🔄", credited: "💸", failed: "❌" };
+const LABEL = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Fulfilled", failed: "Failed" };
+const EMOJI = { ordered: "🛍️", shipped: "🚚", delivered: "📦", exchange: "🔄", credited: "✅", failed: "❌" };
 const stars = (n) => (n ? " · " + "★".repeat(n) + "☆".repeat(5 - n) : "");
 
 function message(ev) {
@@ -71,6 +71,14 @@ async function deliver(ev) {
     "select id, endpoint, p256dh, auth, origin from push_subs where $1 = any(events) and (person is null or $2::text is null or person <> $2)",
     [msg.event, ev.actor || null]);
   await Promise.all(rows.map((s) => sendTo(s, msg)));
+}
+
+// Follow-up reminders go only to the devices of the person they're for, whatever else those devices chose.
+// Returns how many devices it went to (0 = that person hasn't turned notifications on anywhere).
+export async function sendToPerson(person, msg) {
+  const { rows } = await query("select id, endpoint, p256dh, auth, origin from push_subs where person = $1", [person]);
+  await Promise.all(rows.map((s) => sendTo(s, msg)));
+  return rows.length;
 }
 
 export async function sendTo(s, msg) {

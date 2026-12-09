@@ -109,3 +109,18 @@ create table if not exists push_subs (
   origin     text,
   created_at timestamptz not null default now()
 );
+
+-- Follow-ups: "remind me to reach out about this order". One per order; gone when it's marked done or the order is deleted.
+-- due_on is the reminder day; it goes out at 9am in tz (the time zone of the phone that set it), only to person's devices.
+-- reminded: 0 = not yet, 1 = reminder sent (on reminded_on), 2 = the next-business-day nudge sent too.
+create table if not exists follow_ups (
+  id          serial primary key,
+  order_id    int  not null unique references orders(id) on delete cascade,
+  person      text not null,
+  note        text not null default '',
+  due_on      text not null check (due_on ~ '^\d{4}-\d{2}-\d{2}$'),
+  tz          text not null default 'UTC',
+  reminded    int  not null default 0,
+  reminded_on text,
+  created_at  timestamptz not null default now()
+);

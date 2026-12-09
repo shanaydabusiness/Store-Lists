@@ -58,10 +58,19 @@
 <main>
   <!-- ORDERS -->
   <section id="view-orders" class="wrap">
-    <div class="hero">
-      <p class="eyebrow" id="today"></p>
-      <h1>Orders</h1>
+    <div class="hero hero-row">
+      <div>
+        <p class="eyebrow" id="today"></p>
+        <h1>Orders</h1>
+      </div>
+      <!-- Follow-ups: this button normally; the strip below instead while one is overdue -->
+      <button type="button" class="fu-pill" id="fuPill" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>Follow up<span class="fu-pill-n" id="fuPillN"></span></button>
     </div>
+
+    <button type="button" class="fu-strip" id="fuStrip" hidden>
+      <span class="fu-ic big"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg></span>
+      <span class="fu-strip-t"><b id="fuStripTitle"></b><small id="fuStripSub"></small></span><svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
 
     <div class="push-card" id="pushCard" hidden>
       <div class="push-card-icon" aria-hidden="true">
@@ -69,7 +78,7 @@
       </div>
       <div class="push-card-text">
         <strong>Get notified about new orders</strong>
-        <span>Credited, failed and exchanged orders and new stores too. Change it any time by tapping the logo.</span>
+        <span>Fulfilled, failed and exchanged orders and new stores too. Change it any time by tapping the logo.</span>
       </div>
       <div class="push-card-actions">
         <button type="button" class="btn btn-ghost" id="pushCardLater">Not now</button>
@@ -167,6 +176,11 @@
         <p class="resolve-hint" id="resolveHint"></p>
       </div>
     </div>
+
+    <button type="button" class="fu-add" id="fuAddBtn">
+      <span class="fu-ic big"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg></span>
+      <span class="fu-add-t"><b id="fuAddTitle">Follow up</b><small id="fuAddSub">Get a reminder to reach out about an issue or delay</small></span><svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
 
     <div class="sheet-foot">
       <button type="button" class="btn btn-danger" id="deleteBtn" hidden>Delete</button>
@@ -301,6 +315,44 @@
   </div>
 </div>
 
+<!-- Set / change a follow-up -->
+<div class="backdrop" id="fuBackdrop">
+  <form class="sheet" id="fuSheet" role="dialog" aria-modal="true" aria-labelledby="fuTitle" autocomplete="off">
+    <div class="sheet-head">
+      <div><h3 id="fuTitle">Follow up</h3><p class="sheet-sub" id="fuSub"></p></div>
+      <button type="button" class="icon-btn" id="fuClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="flabel">Remind me after</div>
+    <div class="fu-days" id="fuDays" role="group" aria-label="Business days"></div>
+    <div class="fgroup" style="margin-top:10px">
+      <label class="frow"><span>Remind on</span><input id="fuDate" type="date"></label>
+    </div>
+    <p class="resolve-hint" id="fuHint"></p>
+    <div class="flabel">What's it about?</div>
+    <div class="fgroup"><textarea class="fu-text" id="fuNote" rows="2" maxlength="200" placeholder="E.g. wrong size, ask for an exchange"></textarea></div>
+    <div class="flabel">Remind<span class="by-name" id="fuByName"></span></div>
+    <div class="people" id="fuPeople"></div>
+    <p class="push-hint" id="fuWho"></p>
+    <p class="add-error" id="fuError" role="alert"></p>
+    <div class="sheet-foot" style="margin-top:8px">
+      <button type="button" class="btn btn-danger" id="fuRemove" hidden>Remove</button>
+      <button type="submit" class="btn btn-primary" id="fuSave">Set reminder</button>
+    </div>
+  </form>
+</div>
+
+<!-- Every open follow-up -->
+<div class="backdrop" id="fuListBackdrop">
+  <div class="sheet stores-sheet" role="dialog" aria-modal="true" aria-labelledby="fuListTitle">
+    <div class="sheet-head">
+      <div><h3 id="fuListTitle">Follow up</h3><p class="sheet-sub" id="fuListSub"></p></div>
+      <button type="button" class="icon-btn" id="fuListClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="fu-list in-sheet" id="fuList"></div>
+    <p class="push-hint">Set a new one from any order. Only the person picked gets the reminder.</p>
+  </div>
+</div>
+
 <div class="confirm-bg" id="confirmBg">
   <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText">
     <div id="cTile"></div>
@@ -339,6 +391,7 @@
   <span id="toastText"></span>
 </div>
 
+<script src="/business-days.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

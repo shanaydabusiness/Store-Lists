@@ -1,7 +1,7 @@
 /* ---------------- Data (loaded from the server) ---------------- */
 let PEOPLE = {};          // name -> [background, initials color]
 const STATUSES = ["ordered", "shipped", "delivered", "exchange", "credited", "failed"];
-const LABEL = { all: "All", ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Credited", failed: "Failed" };
+const LABEL = { all: "All", ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Fulfilled", failed: "Failed" };
 const TRACK = ["ordered", "shipped", "delivered"];        // the normal journey, drawn as a progress bar in the order sheet
 const ISSUES = ["exchange", "credited", "failed"];        // everything else, offered underneath
 const OPEN = ["ordered", "shipped", "exchange"];          // still waiting on something: counts as "on the way"
@@ -14,6 +14,7 @@ let STORE_DOMAINS = {};   // lower-case store name -> website
 let STORE_ADDED = {};     // lower-case store name -> when it was added (ISO), if known
 let plans = [];
 let budgets = {};         // lower-case store name -> budget in dollars
+let followUps = [];       // [{ order: id, by, note, due, reminded, remindedOn }]: one per order at most
 
 // No sign-in: this device remembers the last person picked.
 const remember = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k)) : localStorage.setItem(k, v); } catch (e) {} return v; };
@@ -42,6 +43,7 @@ async function load() {
   orders = st.orders;
   plans = st.plans;
   budgets = st.budgets || {};
+  followUps = st.followUps || [];
 }
 async function refresh() { await load(); renderAll(); }
 const defaultPerson = () => LAST_BY || Object.keys(PEOPLE)[0];
@@ -118,15 +120,16 @@ function renderStats() {
   const monthKey = TODAY.slice(0, 7);
   const thisMonth = orders.filter(o => o.date.startsWith(monthKey));
   const open = orders.filter(o => OPEN.includes(o.status));
-  const credited = orders.filter(o => o.status === "credited");
-  const rated = orders.filter(o => o.resolved);
-  const avgDays = rated.length ? Math.round(rated.reduce((t, o) => t + days(o.date, o.resolved), 0) / rated.length) : 0;
+  // Different stores ordered from, and the one ordered from most
+  const perStore = {};
+  orders.forEach(o => { const k = o.store.toLowerCase(); (perStore[k] ||= { name: o.store, n: 0 }).n++; });
+  const top = Object.values(perStore).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))[0];
 
   $("#stats").innerHTML = [
     ["Total value", moneyShort(sum(orders)), `${money.format(sum(thisMonth))} this month`, true],
     ["Orders", orders.length, `${thisMonth.length} this month`],
     ["On the way", open.length, `${money.format(sum(open))} pending`],
-    ["Credited", moneyShort(sum(credited)), `${credited.length} orders · avg ${avgDays} days to resolve`],
+    ["Stores", Object.keys(perStore).length, top ? `Most from ${esc(top.name)} · ${top.n} order${top.n === 1 ? "" : "s"}` : "No orders yet"],
   ].map(([l, v, s, g]) => `
     <div class="stat">
       <div class="stat-label">${l}</div>
@@ -183,7 +186,7 @@ function row(o) {
       ${tile(o.store)}
       <div class="info">
         <div class="name">${esc(o.store)}</div>
-        <div class="meta num">${dates}<span class="who-inline">${avatar(o.by)}</span>${o.rating ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}</div>
+        <div class="meta num">${dates}<span class="who-inline">${avatar(o.by)}</span>${o.rating ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}</div>
       </div>
       <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
       <div class="who" title="${esc(o.by)}" aria-label="Ordered by ${esc(o.by)}">${avatar(o.by)}</div>
@@ -668,7 +671,7 @@ function openSheet(id, presetStore, preset = {}) {
 
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
 
-  renderSheetControls(); sizeAmount();
+  renderSheetControls(); sizeAmount(); renderFuAdd();
   $("#backdrop").classList.add("open");
   setTimeout(() => (o ? $("#fStore") : $("#fAmount")).focus(), 60);
 }
@@ -714,8 +717,9 @@ function sizeAmount() { const v = $("#fAmount").value; $("#fAmount").style.width
 
 function closeSheet() { $("#backdrop").classList.remove("open"); editing = null; fromPlan = null; }
 
-async function save(e) {
-  e.preventDefault();
+// opts.followUp: after saving, open the follow-up sheet for this order (the sheet's Follow up button)
+async function save(e, opts = {}) {
+  e?.preventDefault();
   const amount = parseFloat($("#fAmount").value.replace(/[^0-9.]/g, ""));
   const store = $("#fStore").value.trim();
   const date = $("#fDate").value || TODAY;
@@ -734,12 +738,13 @@ async function save(e) {
   const body = { store, amount, date, status: fStatus, by: fBy, resolved, rating };
   const btn = $("#saveBtn"); btn.disabled = true;
   try {
-    let msg;
-    if (editing) { await run(() => api("PATCH", `/api/orders/${editing.id}`, body)); msg = `${store} updated`; }
-    else if (fromPlan) { await run(() => api("POST", `/api/plans/${fromPlan}/complete`, body)); msg = `${store} list moved to Orders`; }
-    else { await run(() => api("POST", "/api/orders", body)); msg = `${store} · ${money.format(amount)} added`; }
+    let msg, savedId;
+    if (editing) { await run(() => api("PATCH", `/api/orders/${editing.id}`, body)); msg = `${store} updated`; savedId = editing.id; }
+    else if (fromPlan) { savedId = (await run(() => api("POST", `/api/plans/${fromPlan}/complete`, body))).id; msg = `${store} list moved to Orders`; }
+    else { savedId = (await run(() => api("POST", "/api/orders", body))).id; msg = `${store} · ${money.format(amount)} added`; }
     if (!editing) rememberPerson(fBy);
-    closeSheet(); await refresh(); toast(msg);
+    closeSheet(); await refresh();
+    if (opts.followUp) openFollowUp(savedId); else toast(msg);
   } catch (err) { /* reason already shown */ }
   finally { btn.disabled = false; }
 }
@@ -762,7 +767,7 @@ function setView(v) {
   window.scrollTo({ top: 0 });
 }
 
-function renderAll() { renderStats(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPlans(); }
+function renderAll() { renderStats(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPlans(); renderFollowUps(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -910,6 +915,9 @@ $("#cDelete").addEventListener("click", () => { const fn = pendingConfirm; confi
 document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if (e.key === "Escape" && $("#confirmBg").classList.contains("open")) closeConfirm();
+  else if (e.key === "Escape" && $("#pushBackdrop").classList.contains("open")) { /* the notifications sheet closes itself */ }
+  else if (e.key === "Escape" && $("#fuBackdrop").classList.contains("open")) closeFollowUp();
+  else if (e.key === "Escape" && $("#fuListBackdrop").classList.contains("open")) closeFuList();
   else if (e.key === "Escape" && $("#newBackdrop").classList.contains("open")) closeNewStores();
   else if (e.key === "Escape" && $("#budgetBackdrop").classList.contains("open")) closeBudget();
   else if (e.key === "Escape" && $("#itemBackdrop").classList.contains("open")) closeItem();
@@ -961,6 +969,164 @@ $("#budgetBackdrop").addEventListener("mousedown", e => { if (e.target.id === "b
 $("#budgetSheet").addEventListener("submit", saveBudget);
 $("#bAmount").addEventListener("input", () => { sizeBudget(); renderBudgetHint(); $("#bError").textContent = ""; });
 $("#bClear").addEventListener("click", () => { $("#bAmount").value = ""; saveBudget(); });
+
+/* ---------------- Follow-ups ---------------- */
+// "Remind me to reach out about this order": set from the order sheet; on the day, only the person picked gets a
+// notification (sent by the server at 9am), and one more the next business day if it isn't marked done. While one is
+// overdue the button beside the Orders title turns into a strip.
+const BD = globalThis.BusinessDays;
+const CLOCK = (sz = 14, sw = 2.6) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>`;
+const CHECK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>`;
+const FU_DAYS = [1, 2, 3, 5, 10];
+const fuFor = id => followUps.find(f => f.order === id);
+const orderById = id => orders.find(o => o.id === id);
+const longDate = d => parse(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+// Overdue from the business day after the reminder went out: the same day as the second nudge.
+const fuOverdueFrom = f => BD.nextBusinessDay(f.remindedOn && f.remindedOn > f.due ? f.remindedOn : f.due);
+const fuState = f => TODAY >= fuOverdueFrom(f) ? "late" : TODAY >= f.due ? "due" : "soon";
+const fuRank = { late: 0, due: 1, soon: 2 };
+const openFollowUps = () => followUps.filter(f => orderById(f.order))
+  .sort((a, b) => fuRank[fuState(a)] - fuRank[fuState(b)] || a.due.localeCompare(b.due));
+const ago = d => { const n = days(d, TODAY); return n <= 1 ? "yesterday" : `${n} days ago`; };
+
+function renderFollowUps() {
+  const open = openFollowUps(), late = open.filter(f => fuState(f) === "late");
+  $("#fuStrip").hidden = !late.length;
+  $("#fuPill").hidden = !open.length || late.length > 0;
+  if (late.length) {
+    const first = orderById(late[0].order), others = open.length - late.length;
+    $("#fuStripTitle").textContent = late.length === 1 ? `${first.store} follow-up is overdue` : `${late.length} follow-ups are overdue`;
+    $("#fuStripSub").textContent = (late.length === 1 ? [late[0].by, `was due ${ago(late[0].due)}`] : [late.map(f => orderById(f.order).store).join(", ")])
+      .concat(others ? [`+${others} more`] : []).join(" · ");
+    $("#fuStrip").setAttribute("aria-label", `${$("#fuStripTitle").textContent}. Open follow-ups`);
+  } else if (open.length) {
+    const due = open.some(f => fuState(f) === "due");
+    $("#fuPillN").textContent = open.length;
+    $("#fuPill").classList.toggle("due", due);
+    $("#fuPill").setAttribute("aria-label", `Follow up: ${open.length} open${due ? ", one due today" : ""}`);
+  }
+  if ($("#fuListBackdrop").classList.contains("open")) renderFuList();
+}
+
+function fuRow(f) {
+  const o = orderById(f.order), st = fuState(f);
+  const n = days(TODAY, f.due);
+  const when = st === "late" ? `Overdue · was due ${short(f.due)}` : st === "due" ? (f.due === TODAY ? "Due today" : `Due ${short(f.due)}`) : longDate(f.due);
+  const sub = st === "soon" ? `<span class="fu-sub">${n === 1 ? "tomorrow" : `in ${n} days`}</span>` : "";
+  return `
+    <div class="fu" data-state="${st}" data-order="${f.order}">
+      <button type="button" class="fu-main" data-act="edit" aria-label="Change the ${esc(o.store)} follow-up">${tile(o.store)}
+        <span class="fu-info"><span class="fu-name">${esc(o.store)}</span>${f.note ? `<span class="fu-note">${esc(f.note)}</span>` : ""}
+          <span class="fu-meta"><span class="fu-when">${CLOCK(12)}${when}</span>${sub}${avatar(f.by)}</span></span>
+      </button>
+      <button type="button" class="fu-done" data-act="done" aria-label="Done: followed up with ${esc(o.store)}" title="Done">${CHECK}</button>
+    </div>`;
+}
+function renderFuList() {
+  const list = openFollowUps();
+  $("#fuListSub").textContent = list.length ? `${list.length} open · tap ✓ once you've reached out` : "Nothing to follow up on";
+  $("#fuList").innerHTML = list.length ? list.map(fuRow).join("") : `<div class="fu-empty">No follow-ups right now.</div>`;
+}
+function openFuList() { renderFuList(); $("#fuListBackdrop").classList.add("open"); setTimeout(() => $("#fuListClose").focus(), 50); }
+function closeFuList() { $("#fuListBackdrop").classList.remove("open"); }
+
+// The order sheet's Follow up button: shows the reminder when there is one
+function renderFuAdd() {
+  const f = editing && fuFor(editing.id);
+  $("#fuAddTitle").textContent = f ? `Follow up · ${longDate(f.due)}` : "Follow up";
+  $("#fuAddSub").textContent = f ? (f.note || `Reminds ${f.by}`) : "Get a reminder to reach out about an issue or delay";
+}
+
+// ---- the follow-up sheet
+let fuCtx = null; // { order, f, base, by }
+function openFollowUp(orderId) {
+  const o = orderById(orderId); if (!o) return;
+  const f = fuFor(orderId);
+  // Count from the delivery date, or from today if it hasn't arrived (or arrived so long ago that even a day has passed)
+  let base = o.status === "delivered" && o.resolved ? o.resolved : TODAY;
+  if (BD.addBusinessDays(base, 1) < TODAY) base = TODAY;
+  const me = remember("me");
+  fuCtx = { order: o, f, base, by: f?.by || (me && PEOPLE[me] ? me : o.by) };
+  $("#fuTitle").textContent = `Follow up with ${o.store}`;
+  $("#fuSub").textContent = `${money.format(o.amount)} · ${o.status === "delivered" && o.resolved ? `delivered ${longDate(o.resolved)}` : `${LABEL[o.status].toLowerCase()} · ordered ${longDate(o.date)}`}`;
+  $("#fuDate").value = f?.due || BD.addBusinessDays(base, 3);
+  $("#fuNote").value = f?.note || "";
+  $("#fuSave").textContent = f ? "Save" : "Set reminder";
+  $("#fuRemove").hidden = !f;
+  $("#fuError").textContent = "";
+  renderFuSheet();
+  $("#fuBackdrop").classList.add("open");
+  setTimeout(() => $("#fuNote").focus({ preventScroll: true }), 60);
+}
+function closeFollowUp() { $("#fuBackdrop").classList.remove("open"); fuCtx = null; }
+
+function renderFuSheet() {
+  if (!fuCtx) return;
+  const { base, by } = fuCtx, d = $("#fuDate").value;
+  $("#fuDays").innerHTML = FU_DAYS.map(n => `<button type="button" data-n="${n}" aria-pressed="${d === BD.addBusinessDays(base, n)}"><b>${n}</b><small>business day${n === 1 ? "" : "s"}</small></button>`).join("");
+  const from = base === TODAY ? "today" : "delivery";
+  const hint = $("#fuHint"); hint.className = "resolve-hint";
+  if (!d) hint.textContent = "Pick the day to be reminded.";
+  else if (d < TODAY) { hint.className = "resolve-hint bad"; hint.textContent = "That day has passed, so the reminder goes out right away."; }
+  else if (d === TODAY) hint.textContent = "Today: it goes out at 9:00 AM, or right away if that's passed.";
+  else { const n = BD.businessDaysBetween(base, d); hint.textContent = `${n} business day${n === 1 ? "" : "s"} after ${from}, skipping weekends and holidays. It goes out at 9:00 AM.`; }
+  $("#fuPeople").innerHTML = Object.keys(PEOPLE).map(p =>
+    `<button type="button" class="person" data-p="${esc(p)}" aria-pressed="${by === p}" aria-label="${esc(p)}" title="${esc(p)}">${avatar(p)}</button>`).join("");
+  $("#fuByName").textContent = "· " + by;
+  // Point out when this phone is the one that should get it but notifications aren't on here
+  const mine = !remember("me") || remember("me") === by;
+  $("#fuWho").innerHTML = `Only ${esc(by)}'s phone gets the reminder. Everyone can see it on Orders.` +
+    (mine && !push.on ? ` <button type="button" class="fu-who-on" id="fuPushOn">Turn on notifications on this device</button>` : "");
+}
+
+async function saveFollowUp(e) {
+  e.preventDefault();
+  const { order, f, by } = fuCtx, due = $("#fuDate").value;
+  if (!due) { $("#fuError").textContent = "Pick the day to be reminded."; $("#fuDate").focus(); return; }
+  let tz = "UTC"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (err) {}
+  const btn = $("#fuSave"); btn.disabled = true;
+  try { await api("PUT", `/api/orders/${order.id}/follow-up`, { due, note: $("#fuNote").value.trim(), by, tz }); }
+  catch (err) { $("#fuError").textContent = err.message; return; }
+  finally { btn.disabled = false; }
+  closeFollowUp(); await refresh();
+  toast(f ? `${order.store} follow-up saved` : `Reminder set for ${longDate(due)}`);
+}
+async function finishFollowUp(orderId, removed) {
+  const o = orderById(orderId);
+  await run(() => api("DELETE", `/api/orders/${orderId}/follow-up`));
+  await refresh();
+  toast(removed ? `${o.store} follow-up removed` : `${o.store} follow-up done`);
+}
+
+$("#fuPill").addEventListener("click", openFuList);
+$("#fuStrip").addEventListener("click", openFuList);
+$("#fuListClose").addEventListener("click", closeFuList);
+$("#fuListBackdrop").addEventListener("mousedown", e => { if (e.target.id === "fuListBackdrop") closeFuList(); });
+$("#fuList").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const orderId = +b.closest(".fu").dataset.order;
+  if (b.dataset.act === "edit") { closeFuList(); openFollowUp(orderId); }
+  else if (b.dataset.act === "done") {
+    b.disabled = true;
+    finishFollowUp(orderId).then(() => { if (!openFollowUps().length) closeFuList(); }).catch(() => { b.disabled = false; });
+  }
+});
+$("#fuAddBtn").addEventListener("click", () => save(null, { followUp: true }));
+$("#fuClose").addEventListener("click", closeFollowUp);
+$("#fuBackdrop").addEventListener("mousedown", e => { if (e.target.id === "fuBackdrop") closeFollowUp(); });
+$("#fuSheet").addEventListener("submit", saveFollowUp);
+$("#fuDays").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !fuCtx) return;
+  $("#fuDate").value = BD.addBusinessDays(fuCtx.base, +b.dataset.n); $("#fuError").textContent = ""; renderFuSheet();
+});
+$("#fuDate").addEventListener("input", () => { $("#fuError").textContent = ""; renderFuSheet(); });
+$("#fuPeople").addEventListener("click", e => { const b = e.target.closest("button"); if (b && fuCtx) { fuCtx.by = b.dataset.p; renderFuSheet(); } });
+$("#fuWho").addEventListener("click", e => { if (e.target.closest("#fuPushOn")) openPush(); });
+$("#fuRemove").addEventListener("click", () => {
+  const { order } = fuCtx || {}; if (!order) return;
+  askConfirm({ store: order.store, title: "Remove this follow-up?", html: `No reminder will be sent about ${esc(order.store)}.`, ok: "Remove",
+    onOk: () => { closeFollowUp(); finishFollowUp(order.id, true).catch(() => {}); } });
+});
 
 /* ---------------- Push notifications ---------------- */
 // Each device chooses for itself. The server keeps the choices with the device's subscription.

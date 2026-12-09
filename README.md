@@ -5,7 +5,8 @@ Track orders, browse your favorite stores, and plan shared orders with friends.
 - **Orders**: every order with status, dates, who ordered it, and a 1–5 star rating.
 - **Stores**: the store list by category, with logos; tap a store for its totals and history.
 - **Up Next**: shared lists for upcoming orders: add items with a photo (paste a screenshot) or a product link that fills itself in, open the product from the list, and set a spending budget per store.
-- **Notifications**: get a phone notification for new orders, status changes (Exchange, Credited, Failed, and optionally Shipped and Delivered) and new stores. Each person picks what they want on their own device.
+- **Follow Up**: on any order, set a reminder to reach out to the store about an issue or a delay, a number of business days after it was delivered. On the day, only the person picked gets a notification (and one more the next business day if it isn't marked done).
+- **Notifications**: get a phone notification for new orders, status changes (Exchange, Fulfilled, Failed, and optionally Shipped and Delivered) and new stores. Each person picks what they want on their own device.
 
 There's no sign-in: people pick their initials when they add something.
 
@@ -38,7 +39,16 @@ Each person turns them on once, on their own phone:
 2. Tap **Turn on** on the card at the top of Orders (or tap the **logo** in the top-left any time), pick who you are, choose what you want to hear about, and tap **Turn on notifications**.
 3. Tap **Send a test** to check it works.
 
-On by default: new orders, Exchange, Credited, Failed and new stores. Shipped and Delivered can be switched on. Your own changes never notify you. A change waits about a minute before it's sent, so fixing a mistake straight away (or deleting an order you just added) sends nothing.
+On by default: new orders, Exchange, Fulfilled, Failed and new stores. Shipped and Delivered can be switched on. Your own changes never notify you. A change waits about a minute before it's sent, so fixing a mistake straight away (or deleting an order you just added) sends nothing.
+
+### Follow Up
+
+Open an order, tap **Follow up**, choose how many business days to wait (counted from the delivery date, or from today if it hasn't arrived), add a note, and pick who to remind. Business days skip weekends and the main US holidays (New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving, Christmas).
+
+- The reminder goes out at 9:00 AM on that day, in the time zone of the phone that set it, only to the devices of the person picked (whatever their other notification choices). If it isn't marked done, one more goes out the next business day.
+- On Orders, a **Follow up** button next to the title lists the open ones; while one is overdue it turns into a red strip. Tap ✓ once you've reached out.
+- If that person hasn't turned notifications on anywhere yet, the reminder waits and goes out once they do.
+- Optional: `FOLLOW_UP_HOUR` (0–23) changes the 9:00 AM send time.
 
 Nothing to set up on Railway: the app makes its notification keys on first start and saves them in the database. To use your own instead, set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Changing the keys means everyone has to turn notifications on again.
 

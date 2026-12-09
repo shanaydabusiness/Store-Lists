@@ -7,6 +7,7 @@ import { query, tx, migrate, kind, toBuffer } from "./db.js";
 import { logoForName, cleanDomain } from "./logos.js";
 import { unfurl } from "./unfurl.js";
 import * as push from "./push.js";
+import * as followups from "./followups.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -81,7 +82,7 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, orders, plans, items, budgets] = await Promise.all([
+  const [people, categories, stores, orders, plans, items, budgets, follow] = await Promise.all([
     query("select name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
@@ -91,6 +92,7 @@ app.get("/api/state", async (req, res) => {
     query(`select id, plan_id, name, details, price_cents, link, person, photo_id
            from plan_items order by created_at, id`),
     query("select store_key, cents from budgets"),
+    query("select order_id, person, note, due_on, reminded, reminded_on from follow_ups order by due_on, id"),
   ]);
   res.set("cache-control", "no-store").json({
     people: people.rows,
@@ -112,6 +114,9 @@ app.get("/api/state", async (req, res) => {
       })),
     })),
     budgets: Object.fromEntries(budgets.rows.map((b) => [b.store_key, b.cents / 100])),
+    followUps: follow.rows.map((f) => ({
+      order: f.order_id, by: f.person, note: f.note, due: f.due_on, reminded: f.reminded, remindedOn: f.reminded_on || undefined,
+    })),
   });
 });
 
@@ -147,6 +152,32 @@ app.delete("/api/orders/:id", async (req, res) => {
   const orderId = id(req.params.id);
   await query("delete from orders where id = $1", [orderId]);
   push.orderDeleted(orderId);
+  res.json({ ok: true });
+});
+
+/* ---------------- follow-ups ---------------- */
+// Set or change an order's follow-up. A new date starts the reminders over.
+app.put("/api/orders/:id/follow-up", async (req, res) => {
+  const orderId = id(req.params.id);
+  const due = date(req.body.due, "Reminder date");
+  const note = text(req.body.note, "Note", 200, { optional: true });
+  const by = await person(req.body.by);
+  const tz = followups.validTimeZone(req.body.tz);
+  const { rows: order } = await query("select 1 from orders where id = $1", [orderId]);
+  if (!order.length) throw new HttpError(404, "That order no longer exists.");
+  await query(`insert into follow_ups (order_id, person, note, due_on, tz) values ($1, $2, $3, $4, $5)
+               on conflict (order_id) do update set person = excluded.person, note = excluded.note, tz = excluded.tz,
+                 due_on = excluded.due_on,
+                 reminded = case when follow_ups.due_on = excluded.due_on then follow_ups.reminded else 0 end,
+                 reminded_on = case when follow_ups.due_on = excluded.due_on then follow_ups.reminded_on else null end`,
+    [orderId, by, note, due, tz]);
+  followups.check().catch(() => {}); // a date that's already passed gets its reminder straight away
+  res.json({ ok: true });
+});
+
+// Done (or removed)
+app.delete("/api/orders/:id/follow-up", async (req, res) => {
+  await query("delete from follow_ups where order_id = $1", [id(req.params.id)]);
   res.json({ ok: true });
 });
 
@@ -411,7 +442,7 @@ app.set("trust proxy", true);
 // never pair a new page with an old cached script after a deploy.
 const version = (f) => crypto.createHash("sha1").update(fs.readFileSync(path.join(here, "..", "public", f))).digest("hex").slice(0, 10);
 const indexHtml = fs.readFileSync(path.join(here, "..", "public", "index.html"), "utf8")
-  .replace('src="/app.js"', `src="/app.js?v=${version("app.js")}"`)
+  .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
   .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`);
 app.get(["/", "/index.html"], (req, res) => {
   const origin = `${req.protocol}://${req.get("host")}`.replace(/[<>"']/g, "");
@@ -433,6 +464,7 @@ const seeded = await migrate();
 await query(`delete from photos where created_at < now() - interval '1 day'
              and id not in (select photo_id from plan_items where photo_id is not null)`);
 await push.vapidKeys();
+followups.start();
 // A redeploy stops this server: send any notifications still in their one-minute hold first.
 for (const sig of ["SIGTERM", "SIGINT"]) {
   process.once(sig, async () => {
