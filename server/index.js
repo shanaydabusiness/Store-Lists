@@ -19,7 +19,7 @@ class HttpError extends Error { constructor(status, message) { super(message); t
 const bad = (msg) => { throw new HttpError(400, msg); };
 const STATUSES = ["ordered", "shipped", "delivered", "exchange", "credited", "failed"];
 const RESOLVED = ["delivered", "credited", "failed"]; // finished: these get a "… on" date
-const RATED = ["delivered", "credited"];
+const RATED = ["exchange", "credited", "failed"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const text = (v, field, max = 120, { optional = false } = {}) => {

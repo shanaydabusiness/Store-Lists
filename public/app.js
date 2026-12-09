@@ -6,7 +6,7 @@ const TRACK = ["ordered", "shipped", "delivered"];        // the normal journey,
 const ISSUES = ["exchange", "credited", "failed"];        // everything else, offered underneath
 const OPEN = ["ordered", "shipped", "exchange"];          // still waiting on something: counts as "on the way"
 const RESOLVED = ["delivered", "credited", "failed"];     // finished: gets a "… on" date
-const RATED = ["delivered", "credited"];
+const RATED = ["exchange", "credited", "failed"];
 let orders = [];
 let CATEGORIES = [];      // [categoryName, [storeName, ...]]
 let STORE_IDS = {};       // lower-case store name -> id
@@ -745,17 +745,19 @@ function renderRating() {
   ).join("");
 }
 
-// Finished statuses (Delivered, Credited, Failed) ask for the date it happened; Delivered and Credited also take a rating.
+// Finished statuses (Delivered, Fulfilled, Failed) ask for the date it happened.
+// Exchange, Fulfilled and Failed take a rating (how the store handled it); Delivered doesn't.
 function renderResolve() {
-  const open = RESOLVED.includes(fStatus);
-  $("#rateRow").hidden = !RATED.includes(fStatus);
+  const dated = RESOLVED.includes(fStatus), rated = RATED.includes(fStatus);
+  $("#resolveRow").hidden = !dated;
+  $("#rateRow").hidden = !rated;
   renderRating();
-  $("#resolveWrap").classList.toggle("open", open);
-  $("#fResolved").tabIndex = open ? 0 : -1;
-  if (!open) return;
+  $("#resolveWrap").classList.toggle("open", dated || rated);
+  $("#fResolved").tabIndex = dated ? 0 : -1;
+  const hint = $("#resolveHint");
+  if (!dated) { hint.className = "resolve-hint"; hint.textContent = ""; return; }
   $("#resolveLabel").textContent = `${LABEL[fStatus]} on`;
   const from = $("#fDate").value || TODAY, to = $("#fResolved").value;
-  const hint = $("#resolveHint");
   if (!to) { hint.className = "resolve-hint"; hint.textContent = "Pick the date it happened"; return; }
   const d = days(from, to);
   if (d < 0) { hint.className = "resolve-hint bad"; hint.textContent = "This date is before the order date"; return; }

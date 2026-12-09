@@ -281,11 +281,13 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
 .reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(.2,.9,.3,1), margin-top .3s; margin-top: 0; }
 .reveal.open { grid-template-rows: 1fr; margin-top: 10px; }
 .reveal > div { overflow: hidden; min-height: 0; }
+.resolve-row[hidden] { display: none; }
 .resolve-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; min-height: 48px; }
 .resolve-row > span { font-weight: 500; }
 .resolve-row input { border: 0; outline: none; background: none; text-align: right; font-size: 15px; }
 .resolve-hint { font-size: 13px; margin: 8px 4px 0; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
 .resolve-hint b { font-weight: 600; padding: 1px 7px; border-radius: 980px; }
+.resolve-hint:empty { display: none; }
 .resolve-hint.bad { color: var(--s-failed); }
 @media (prefers-reduced-motion: reduce) { .reveal { transition: none; } }
 .people { display: flex; gap: 8px; flex-wrap: wrap; }
