@@ -661,7 +661,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 48px; line-height: 
   h1 { font-size: 36px; }
   .stat { padding: 14px 16px 16px; }
   .stat-value { font-size: 24px; }
-  .toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
   .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: none; margin: 0 -16px; padding: 0 16px; }
   .filters::-webkit-scrollbar { display: none; }
   .fbtn { flex: none; }

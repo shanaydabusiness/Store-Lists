@@ -114,18 +114,14 @@ const today = new Date(); today.setHours(0, 0, 0, 0);
 const TODAY = iso(today);
 
 let state = { view: "orders", q: "", sq: "", activeCat: null,
-  // Orders filters (empty sets mean "all") and sort order, remembered on this device
-  f: { status: new Set(), person: new Set(), cat: new Set(), date: "any" }, sort: "new" };
-try {
-  const saved = JSON.parse(remember("orderFilters") || "null");
-  if (saved) {
-    ["status", "person", "cat"].forEach(k => { if (Array.isArray(saved[k])) state.f[k] = new Set(saved[k]); });
-    if (typeof saved.date === "string") state.f.date = saved.date;
-    if (typeof saved.sort === "string") state.sort = saved.sort;
-  }
-} catch (e) {}
-const saveFilters = () => remember("orderFilters", JSON.stringify({
-  status: [...state.f.status], person: [...state.f.person], cat: [...state.f.cat], date: state.f.date, sort: state.sort }));
+  // Orders filters (empty sets mean "all") and sort order; back to everything when you leave Orders
+  f: null, sort: "new" };
+function resetFilters() {
+  state.f = { status: new Set(), person: new Set(), cat: new Set(), date: "any", rating: "any", fu: "any" };
+  state.sort = "new"; state.q = "";
+  const q = document.querySelector("#q"); if (q) q.value = "";
+}
+resetFilters();
 
 /* ---------------- Orders ---------------- */
 function renderStats() {
@@ -162,8 +158,12 @@ function renderStats() {
 /* Orders filters: Status, Person, Category (the store's category on The List) and Date, each a small menu. */
 const OTHER_CAT = "Other";
 const DATES = [["any", "Any time"], ["month", "This month"], ["30", "Last 30 days"], ["90", "Last 3 months"], ["year", "This year"]];
-const FILTER_KEYS = ["status", "person", "cat", "date"];
-const FILTER_NAME = { status: "Status", person: "Person", cat: "Category", date: "Date", sort: "Sort by" };
+const RATINGS = [["any", "Any rating"], ["5", "5 stars"], ["4", "4+ stars"], ["3", "3+ stars"], ["low", "1–2 stars"], ["none", "Needs a rating"]];
+const FOLLOWS = [["any", "Any"], ["set", "Follow-up set"], ["due", "Due or overdue"], ["none", "No follow-up"]];
+// Single-choice filters ("any" means off); the rest pick any number of values
+const RADIO = { date: DATES, rating: RATINGS, fu: FOLLOWS };
+const FILTER_KEYS = ["status", "person", "cat", "date", "rating", "fu"];
+const FILTER_NAME = { status: "Status", person: "Person", cat: "Category", date: "Date", rating: "Rating", fu: "Follow-up", sort: "Sort by" };
 const SORTS = [["new", "Newest first", "Newest"], ["old", "Oldest first", "Oldest"], ["high", "Highest amount", "Highest $"], ["low", "Lowest amount", "Lowest $"]];
 const SORT_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>`;
 const FCHEV = `<svg class="fchev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
@@ -185,28 +185,44 @@ function inDate(o, d) {
   const from = new Date(today); from.setDate(from.getDate() - Number(d));
   return parse(o.date) >= from;
 }
+// Rating: only Exchange, Fulfilled and Failed orders take one, so "Needs a rating" means one of those without stars.
+function inRating(o, r) {
+  if (r === "any") return true;
+  if (r === "none") return RATED.includes(o.status) && !o.rating;
+  if (r === "low") return !!o.rating && o.rating <= 2;
+  return (o.rating || 0) >= Number(r);
+}
+function inFollowUp(o, v) {
+  if (v === "any") return true;
+  const f = fuFor(o.id);
+  if (v === "none") return !f;
+  if (v === "due") return !!f && fuState(f) !== "soon";
+  return !!f;
+}
+const inRadio = (k, v, o) => (k === "date" ? inDate : k === "rating" ? inRating : inFollowUp)(o, v);
 // Does an order pass every filter (and the search), skipping one filter so its own menu can count what each choice would give?
 function passes(o, skip) {
   const f = state.f, q = state.q.trim().toLowerCase();
   if (skip !== "status" && f.status.size && !f.status.has(o.status)) return false;
   if (skip !== "person" && f.person.size && !f.person.has(o.by)) return false;
   if (skip !== "cat" && f.cat.size && !catsOf(o.store).some(c => f.cat.has(c))) return false;
-  if (skip !== "date" && !inDate(o, f.date)) return false;
+  for (const k in RADIO) if (skip !== k && !inRadio(k, f[k], o)) return false;
   if (q && !o.store.toLowerCase().includes(q) && !o.by.toLowerCase().includes(q)) return false;
   return true;
 }
-// Remembered choices that no longer exist (a person or category removed) would hide everything, so drop them.
+// Picked values that no longer exist (a person or category removed meanwhile) would hide everything, so drop them.
 function pruneFilters() {
   const keep = (k, ok) => state.f[k].forEach(v => { if (!ok.includes(v)) state.f[k].delete(v); });
   keep("status", STATUSES); keep("person", peopleInOrders()); keep("cat", catNames());
-  if (!DATES.some(([v]) => v === state.f.date)) state.f.date = "any";
+  for (const k in RADIO) if (!RADIO[k].some(([v]) => v === state.f[k])) state.f[k] = "any";
   if (!SORTS.some(([v]) => v === state.sort)) state.sort = "new";
 }
-const filtersOn = () => FILTER_KEYS.some(k => k === "date" ? state.f.date !== "any" : state.f[k].size);
+const isOn = k => k in RADIO ? state.f[k] !== "any" : state.f[k].size > 0;
+const filtersOn = () => FILTER_KEYS.some(isOn);
 
 function filterLabel(k) {
   const f = state.f;
-  if (k === "date") return f.date === "any" ? FILTER_NAME.date : DATES.find(([v]) => v === f.date)[1];
+  if (k in RADIO) return f[k] === "any" ? FILTER_NAME[k] : RADIO[k].find(([v]) => v === f[k])[1];
   const set = f[k];
   if (set.size === 1) {
     const v = [...set][0];
@@ -219,7 +235,7 @@ function filterLabel(k) {
 
 function renderFilters() {
   $("#filters").innerHTML = FILTER_KEYS.map(k => {
-    const on = k === "date" ? state.f.date !== "any" : state.f[k].size > 0;
+    const on = isOn(k);
     return `<button type="button" class="fbtn${on ? " on" : ""}" data-k="${k}" aria-haspopup="menu" aria-expanded="${openMenuKey === k}">${filterLabel(k)}${FCHEV}</button>`;
   }).join("");
   const sortName = SORTS.find(([v]) => v === state.sort)[2];
@@ -244,7 +260,7 @@ function menuItems(k) {
   const f = state.f;
   const count = test => orders.filter(o => passes(o, k) && test(o)).length;
   if (k === "sort") return SORTS.map(([v, l]) => ({ v, label: l, n: null, on: state.sort === v, radio: true }));
-  if (k === "date") return DATES.map(([v, l]) => ({ v, label: l, n: count(o => inDate(o, v)), on: f.date === v, radio: true }));
+  if (k in RADIO) return RADIO[k].map(([v, l]) => ({ v, label: l, n: count(o => inRadio(k, v, o)), on: f[k] === v, radio: true }));
   if (k === "status") return STATUSES.map(v => ({ v, label: `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`, n: count(o => o.status === v), on: f.status.has(v) }));
   if (k === "person") return peopleInOrders().map(v => ({ v, label: `${avatar(v)}${esc(v)}`, n: count(o => o.by === v), on: f.person.has(v) }));
   // Categories nobody has ordered from stay out of the way (unless picked)
@@ -255,7 +271,7 @@ function menuItems(k) {
 
 function renderMenu() {
   const k = openMenuKey, m = $("#fmenu");
-  const items = menuItems(k), multi = k !== "date" && k !== "sort";
+  const items = menuItems(k), multi = !(k in RADIO) && k !== "sort";
   const picked = multi && state.f[k].size;
   m.setAttribute("aria-label", FILTER_NAME[k]);
   m.innerHTML = `
@@ -293,23 +309,18 @@ function closeMenu(focusBack = true) {
   if (focusBack && menuReturn) document.querySelector(`.fbtn[data-k="${menuReturn.dataset.k}"]`)?.focus({ preventScroll: true });
 }
 
+// Every pick closes the menu; reopen it to pick another value of the same filter.
 function pickFilter(k, v) {
-  if (k === "sort") { state.sort = v; closeMenu(); }
-  else if (k === "date") { state.f.date = v; closeMenu(); }
+  if (k === "sort") state.sort = v;
+  else if (k in RADIO) state.f[k] = v;
   else { const set = state.f[k]; set.has(v) ? set.delete(v) : set.add(v); }
+  closeMenu();
   applyFilters();
 }
-function applyFilters() {
-  saveFilters();
-  renderFilters(); renderList();
-  if (openMenuKey) {
-    const v = document.activeElement?.dataset?.v;
-    renderMenu(); placeMenu();
-    if (v !== undefined) [...document.querySelectorAll("#fmenu .fitem")].find(b => b.dataset.v === v)?.focus({ preventScroll: true });
-  }
-}
+function applyFilters() { renderFilters(); renderList(); }
 function clearFilters(k) {
-  (k ? [k] : FILTER_KEYS).forEach(x => x === "date" ? state.f.date = "any" : state.f[x].clear());
+  (k ? [k] : FILTER_KEYS).forEach(x => x in RADIO ? state.f[x] = "any" : state.f[x].clear());
+  closeMenu(!!k);
   applyFilters();
 }
 
@@ -992,8 +1003,9 @@ function toast(msg, kind) {
 
 /* ---------------- Wiring ---------------- */
 function setView(v) {
-  state.view = v;
   closeMenu(false);
+  if (state.view === "orders" && v !== "orders" && (filtersOn() || state.sort !== "new" || state.q)) { resetFilters(); applyFilters(); }
+  state.view = v;
   if (state.activeCat) { state.activeCat = null; renderStores(); } // leaving clears the highlighted category
   document.querySelectorAll(".bar nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
   ["orders", "stores", "next"].forEach(k => $("#view-" + k).hidden = v !== k);
