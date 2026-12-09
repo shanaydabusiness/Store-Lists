@@ -44,6 +44,7 @@ async function load() {
   plans = st.plans;
   budgets = st.budgets || {};
   followUps = st.followUps || [];
+  pruneFilters();
 }
 async function refresh() { await load(); renderAll(); }
 const defaultPerson = () => LAST_BY || Object.keys(PEOPLE)[0];
@@ -113,8 +114,18 @@ const today = new Date(); today.setHours(0, 0, 0, 0);
 const TODAY = iso(today);
 
 let state = { view: "orders", q: "", sq: "", activeCat: null,
-  // Orders filters: empty sets mean "all"
-  f: { status: new Set(), person: new Set(), cat: new Set(), date: "any" } };
+  // Orders filters (empty sets mean "all") and sort order, remembered on this device
+  f: { status: new Set(), person: new Set(), cat: new Set(), date: "any" }, sort: "new" };
+try {
+  const saved = JSON.parse(remember("orderFilters") || "null");
+  if (saved) {
+    ["status", "person", "cat"].forEach(k => { if (Array.isArray(saved[k])) state.f[k] = new Set(saved[k]); });
+    if (typeof saved.date === "string") state.f.date = saved.date;
+    if (typeof saved.sort === "string") state.sort = saved.sort;
+  }
+} catch (e) {}
+const saveFilters = () => remember("orderFilters", JSON.stringify({
+  status: [...state.f.status], person: [...state.f.person], cat: [...state.f.cat], date: state.f.date, sort: state.sort }));
 
 /* ---------------- Orders ---------------- */
 function renderStats() {
@@ -152,7 +163,9 @@ function renderStats() {
 const OTHER_CAT = "Other";
 const DATES = [["any", "Any time"], ["month", "This month"], ["30", "Last 30 days"], ["90", "Last 3 months"], ["year", "This year"]];
 const FILTER_KEYS = ["status", "person", "cat", "date"];
-const FILTER_NAME = { status: "Status", person: "Person", cat: "Category", date: "Date" };
+const FILTER_NAME = { status: "Status", person: "Person", cat: "Category", date: "Date", sort: "Sort by" };
+const SORTS = [["new", "Newest first", "Newest"], ["old", "Oldest first", "Oldest"], ["high", "Highest amount", "Highest $"], ["low", "Lowest amount", "Lowest $"]];
+const SORT_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>`;
 const FCHEV = `<svg class="fchev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
 const FCHECK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>`;
 
@@ -182,6 +195,13 @@ function passes(o, skip) {
   if (q && !o.store.toLowerCase().includes(q) && !o.by.toLowerCase().includes(q)) return false;
   return true;
 }
+// Remembered choices that no longer exist (a person or category removed) would hide everything, so drop them.
+function pruneFilters() {
+  const keep = (k, ok) => state.f[k].forEach(v => { if (!ok.includes(v)) state.f[k].delete(v); });
+  keep("status", STATUSES); keep("person", peopleInOrders()); keep("cat", catNames());
+  if (!DATES.some(([v]) => v === state.f.date)) state.f.date = "any";
+  if (!SORTS.some(([v]) => v === state.sort)) state.sort = "new";
+}
 const filtersOn = () => FILTER_KEYS.some(k => k === "date" ? state.f.date !== "any" : state.f[k].size);
 
 function filterLabel(k) {
@@ -202,6 +222,8 @@ function renderFilters() {
     const on = k === "date" ? state.f.date !== "any" : state.f[k].size > 0;
     return `<button type="button" class="fbtn${on ? " on" : ""}" data-k="${k}" aria-haspopup="menu" aria-expanded="${openMenuKey === k}">${filterLabel(k)}${FCHEV}</button>`;
   }).join("");
+  const sortName = SORTS.find(([v]) => v === state.sort)[2];
+  $("#sortWrap").innerHTML = `<button type="button" class="fbtn sortbtn" data-k="sort" aria-haspopup="menu" aria-expanded="${openMenuKey === "sort"}" aria-label="Sort by: ${sortName}">${SORT_ICON}${sortName}${FCHEV}</button>`;
 }
 
 // "12 of 65 orders · $1,234.56" with a way out, while anything narrows the list.
@@ -221,6 +243,7 @@ const mobileMenu = () => matchMedia("(max-width: 640px)").matches;
 function menuItems(k) {
   const f = state.f;
   const count = test => orders.filter(o => passes(o, k) && test(o)).length;
+  if (k === "sort") return SORTS.map(([v, l]) => ({ v, label: l, n: null, on: state.sort === v, radio: true }));
   if (k === "date") return DATES.map(([v, l]) => ({ v, label: l, n: count(o => inDate(o, v)), on: f.date === v, radio: true }));
   if (k === "status") return STATUSES.map(v => ({ v, label: `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`, n: count(o => o.status === v), on: f.status.has(v) }));
   if (k === "person") return peopleInOrders().map(v => ({ v, label: `${avatar(v)}${esc(v)}`, n: count(o => o.by === v), on: f.person.has(v) }));
@@ -232,7 +255,7 @@ function menuItems(k) {
 
 function renderMenu() {
   const k = openMenuKey, m = $("#fmenu");
-  const items = menuItems(k), multi = k !== "date";
+  const items = menuItems(k), multi = k !== "date" && k !== "sort";
   const picked = multi && state.f[k].size;
   m.setAttribute("aria-label", FILTER_NAME[k]);
   m.innerHTML = `
@@ -240,8 +263,8 @@ function renderMenu() {
       ${picked ? `<button type="button" class="linkbtn" data-clear="${k}">Clear</button>` : ""}
       <button type="button" class="linkbtn fmenu-done" data-done>Done</button></div>
     <div class="fmenu-list">${items.map(x => `
-      <button type="button" class="fitem${x.on ? " on" : ""}${x.n ? "" : " zero"}" role="${x.radio ? "menuitemradio" : "menuitemcheckbox"}" aria-checked="${x.on}" data-v="${esc(x.v)}">
-        <span class="fcheck">${x.on ? FCHECK : ""}</span><span class="fi-label">${x.label}</span><span class="fn num">${x.n}</span>
+      <button type="button" class="fitem${x.on ? " on" : ""}${x.n === 0 ? " zero" : ""}" role="${x.radio ? "menuitemradio" : "menuitemcheckbox"}" aria-checked="${x.on}" data-v="${esc(x.v)}">
+        <span class="fcheck">${x.on ? FCHECK : ""}</span><span class="fi-label">${x.label}</span><span class="fn num">${x.n ?? ""}</span>
       </button>`).join("")}</div>`;
 }
 
@@ -271,11 +294,13 @@ function closeMenu(focusBack = true) {
 }
 
 function pickFilter(k, v) {
-  if (k === "date") { state.f.date = v; closeMenu(); }
+  if (k === "sort") { state.sort = v; closeMenu(); }
+  else if (k === "date") { state.f.date = v; closeMenu(); }
   else { const set = state.f[k]; set.has(v) ? set.delete(v) : set.add(v); }
   applyFilters();
 }
 function applyFilters() {
+  saveFilters();
   renderFilters(); renderList();
   if (openMenuKey) {
     const v = document.activeElement?.dataset?.v;
@@ -289,11 +314,27 @@ function clearFilters(k) {
 }
 
 function renderList() {
-  const rows = orders.filter(o => passes(o)).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const byDate = (a, b) => b.date.localeCompare(a.date) || b.id - a.id;
+  const order = {
+    new: byDate,
+    old: (a, b) => -byDate(a, b),
+    high: (a, b) => b.amount - a.amount || byDate(a, b),
+    low: (a, b) => a.amount - b.amount || byDate(a, b),
+  }[state.sort];
+  const rows = orders.filter(o => passes(o)).sort(order);
   renderFilterSummary(rows);
 
   if (!rows.length) {
     $("#list").innerHTML = `<div class="empty"><strong>No orders found</strong>Try a different search or filter.</div>`;
+    return;
+  }
+
+  // By date: a section per month. By amount: one list, biggest (or smallest) first.
+  if (state.sort === "high" || state.sort === "low") {
+    const total = rows.reduce((t, o) => t + o.amount, 0);
+    $("#list").innerHTML = `
+      <div class="group-head"><h2>${state.sort === "high" ? "Highest amount first" : "Lowest amount first"}</h2><span class="num">${money.format(total)}</span></div>
+      <div class="group">${rows.map(row).join("")}</div>`;
     return;
   }
 
@@ -965,6 +1006,7 @@ $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", m
 
 document.querySelector(".bar nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setView(b.dataset.view); });
 $("#filters").addEventListener("click", e => { const b = e.target.closest(".fbtn"); if (b) openMenu(b.dataset.k); });
+$("#sortWrap").addEventListener("click", e => { if (e.target.closest(".fbtn")) openMenu("sort"); });
 $("#fmenu").addEventListener("click", e => {
   const it = e.target.closest(".fitem");
   if (it) return pickFilter(openMenuKey, it.dataset.v);
@@ -979,7 +1021,7 @@ $("#fmenu").addEventListener("keydown", e => {
   items[next]?.focus();
 });
 $("#fmenuBg").addEventListener("mousedown", () => closeMenu(false));
-document.addEventListener("focusin", e => { if (openMenuKey && !e.target.closest("#fmenu, #filters")) closeMenu(false); });
+document.addEventListener("focusin", e => { if (openMenuKey && !e.target.closest("#fmenu, #filters, #sortWrap")) closeMenu(false); });
 addEventListener("scroll", () => { if (openMenuKey) placeMenu(); }, { passive: true });
 addEventListener("resize", () => { if (openMenuKey) placeMenu(); });
 $("#fsum").addEventListener("click", e => { if (e.target.closest("#fClear")) clearFilters(); });
