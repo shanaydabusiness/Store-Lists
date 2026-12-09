@@ -117,7 +117,7 @@ let state = { view: "orders", q: "", sq: "", activeCat: null,
   // Orders filters (empty sets mean "all") and sort order; back to everything when you leave Orders
   f: null, sort: "new" };
 function resetFilters() {
-  state.f = { status: new Set(), person: new Set(), cat: new Set(), date: "any", rating: "any", fu: "any" };
+  state.f = { status: new Set(), person: new Set(), cat: new Set(), date: "any" };
   state.sort = "new"; state.q = "";
   const q = document.querySelector("#q"); if (q) q.value = "";
 }
@@ -158,12 +158,10 @@ function renderStats() {
 /* Orders filters: Status, Person, Category (the store's category on The List) and Date, each a small menu. */
 const OTHER_CAT = "Other";
 const DATES = [["any", "Any time"], ["month", "This month"], ["30", "Last 30 days"], ["90", "Last 3 months"], ["year", "This year"]];
-const RATINGS = [["any", "Any rating"], ["5", "5 stars"], ["4", "4+ stars"], ["3", "3+ stars"], ["low", "1–2 stars"], ["none", "Needs a rating"]];
-const FOLLOWS = [["any", "Any"], ["set", "Follow-up set"], ["due", "Due or overdue"], ["none", "No follow-up"]];
 // Single-choice filters ("any" means off); the rest pick any number of values
-const RADIO = { date: DATES, rating: RATINGS, fu: FOLLOWS };
-const FILTER_KEYS = ["status", "person", "cat", "date", "rating", "fu"];
-const FILTER_NAME = { status: "Status", person: "Person", cat: "Category", date: "Date", rating: "Rating", fu: "Follow-up", sort: "Sort by" };
+const RADIO = { date: DATES };
+const FILTER_KEYS = ["status", "person", "cat", "date"];
+const FILTER_NAME = { status: "Status", person: "Person", cat: "Category", date: "Date", sort: "Sort by" };
 const SORTS = [["new", "Newest first", "Newest"], ["old", "Oldest first", "Oldest"], ["high", "Highest amount", "Highest $"], ["low", "Lowest amount", "Lowest $"]];
 const SORT_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg>`;
 const FCHEV = `<svg class="fchev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
@@ -185,21 +183,7 @@ function inDate(o, d) {
   const from = new Date(today); from.setDate(from.getDate() - Number(d));
   return parse(o.date) >= from;
 }
-// Rating: only Exchange, Fulfilled and Failed orders take one, so "Needs a rating" means one of those without stars.
-function inRating(o, r) {
-  if (r === "any") return true;
-  if (r === "none") return RATED.includes(o.status) && !o.rating;
-  if (r === "low") return !!o.rating && o.rating <= 2;
-  return (o.rating || 0) >= Number(r);
-}
-function inFollowUp(o, v) {
-  if (v === "any") return true;
-  const f = fuFor(o.id);
-  if (v === "none") return !f;
-  if (v === "due") return !!f && fuState(f) !== "soon";
-  return !!f;
-}
-const inRadio = (k, v, o) => (k === "date" ? inDate : k === "rating" ? inRating : inFollowUp)(o, v);
+const inRadio = (k, v, o) => inDate(o, v);
 // Does an order pass every filter (and the search), skipping one filter so its own menu can count what each choice would give?
 function passes(o, skip) {
   const f = state.f, q = state.q.trim().toLowerCase();
