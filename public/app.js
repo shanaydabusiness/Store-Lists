@@ -173,7 +173,6 @@ function renderStats() {
       <div class="stat-label">${l}</div>
       <div class="stat-value num${g ? " grad" : ""}">${v}</div>
       <div class="stat-sub">${s}</div>
-      <svg class="stat-go" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button>`).join("");
 }
 
