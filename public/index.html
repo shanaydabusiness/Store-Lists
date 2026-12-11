@@ -144,6 +144,17 @@
 </main>
 
 <!-- New / edit order sheet -->
+<!-- A card's breakdown (Orders). Before the order sheet so an order opened from here shows on top of it. -->
+<div class="backdrop" id="statBackdrop">
+  <div class="sheet stat-sheet" role="dialog" aria-modal="true" aria-labelledby="statTitle">
+    <div class="sheet-head">
+      <div><h3 id="statTitle"></h3><p class="sheet-sub" id="statSub"></p></div>
+      <button type="button" class="icon-btn" id="statClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="stat-body" id="statBody"></div>
+  </div>
+</div>
+
 <div class="backdrop" id="backdrop">
   <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" autocomplete="off">
     <div class="sheet-head">
