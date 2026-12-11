@@ -4,7 +4,7 @@ Track orders, browse your favorite stores, and plan shared orders with friends.
 
 - **Orders**: every order with status, dates, who ordered it, and a 1–5 star rating.
   Filter by status, person, store category and date, and sort by date or amount. Leaving Orders resets them.
-  Tap a card at the top to open its breakdown: **Top shopper** ranks everyone for a month (step through months, or All time) and shows what each person ordered; **Total value** shows each month's total (tap one for its ranking); **On the way** lists open orders, waiting longest first; **Avg time to fulfill** shows each store's average, slowest first.
+  Tap a card at the top for its breakdown in a pop-up: **Top shopper** ranks everyone (#1, #2, …) for a month (step through months, or All time); #1's orders show, and opening anyone else's closes the one that was open. **Total value** shows each month's total (tap one for its ranking); **On the way** lists open orders, waiting longest first; **Avg time to fulfill** shows each store's average, slowest first. Tap an order to open it, then close it to get back.
 - **Stores**: the store list by category, with logos; tap a store for its totals and history.
 - **Up Next**: everyone's card, with the stores they plan to order from. Type store names and press return (commas add several); items are optional: tap a store to add some with a photo (paste a screenshot) or a product link that fills itself in, set a budget for the store, or mark it as ordered.
 - **Follow Up**: on any order, set a reminder to reach out to the store about an issue or a delay, a number of business days after it was delivered. On the day, only the person picked gets a notification (and one more the next business day if it isn't marked done).

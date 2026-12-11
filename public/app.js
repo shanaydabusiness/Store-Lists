@@ -124,8 +124,8 @@ function resetFilters() {
 resetFilters();
 
 /* ---------------- Orders ---------------- */
-// Tap a card at the top of Orders to open its breakdown underneath; tap it again (or Esc) to close.
-// period: "YYYY-MM" or "all" (Top shopper); person: whose orders are showing ("" = nobody, null = the #1)
+// Tap a card at the top of Orders to open its breakdown in a modal.
+// period: "YYYY-MM" or "all" (Top shopper); person: whose orders are open ("" = nobody, null = the #1). One open at a time.
 const statUI = { open: null, period: null, person: null };
 const sumAmt = arr => arr.reduce((t, o) => t + o.amount, 0);
 const nOrders = n => `${n} order${n === 1 ? "" : "s"}`;
@@ -134,48 +134,47 @@ const CHEV_DOWN = `<svg class="xchev" width="12" height="12" viewBox="0 0 24 24"
 const arrow = d => `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? "m15 6-6 6 6 6" : "m9 6 6 6-6 6"}"/></svg>`;
 const bar = (v, max) => `<span class="xbar" aria-hidden="true"><i style="width:${max > 0 ? Math.max(2, v / max * 100) : 0}%"></i></span>`;
 
-// One order inside a breakdown: tap to open it
+// One order inside a breakdown: tap to open it (the order sheet opens on top of the modal)
 const xrow = (o, extra = "") => `
   <button type="button" class="xrow" data-id="${o.id}">
     ${tile(o.store)}
     <div class="info"><div class="xname">${esc(o.store)}</div><div class="meta num">${dateLine(o)}${extra}</div></div>
-    <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
     <div class="amount num">${money.format(o.amount)}</div>
+    <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
   </button>`;
 
-function renderStats() {
+// The numbers behind the cards (and their modals)
+function statData() {
   const monthKey = TODAY.slice(0, 7);
   const thisMonth = orders.filter(o => o.date.startsWith(monthKey));
   const open = orders.filter(o => OPEN.includes(o.status));
-  // Average days from ordered to Fulfilled, over fulfilled orders with a date (stored status: "credited")
+  // Fulfilled orders with a date (stored status: "credited"), for the average days from ordered to Fulfilled
   const fulfilled = orders.filter(o => o.status === "credited" && o.resolved);
-  const avgFulfill = fulfilled.length ? Math.round(fulfilled.reduce((t, o) => t + days(o.date, o.resolved), 0) / fulfilled.length) : null;
+  // Top shopper: this month, or all time until someone orders this month
+  const topPeriod = thisMonth.length ? monthKey : "all";
+  return { monthKey, thisMonth, open, fulfilled, topPeriod };
+}
 
-  // Top shopper: who spent the most this month (all time until someone orders this month); the tag by the label says which
-  const topRanks = shopperRanks(thisMonth.length ? thisMonth : orders);
-  const top = topRanks[0];
+function renderStats() {
+  const { monthKey, thisMonth, open, fulfilled, topPeriod } = statData();
+  const avgFulfill = fulfilled.length ? Math.round(fulfilled.reduce((t, o) => t + days(o.date, o.resolved), 0) / fulfilled.length) : null;
+  const top = shopperRanks(thisMonth.length ? thisMonth : orders)[0];
   const topValue = top ? `<span class="top-shopper">${avatar(top.name)}<span class="top-name">${esc(top.name)}</span></span>` : "—";
   const topSub = top ? `${money.format(top.amount)} · ${nOrders(top.list.length)}` : "No orders yet";
 
-  const cards = [
+  $("#stats").innerHTML = [
     ["total", "Total value", moneyShort(sumAmt(orders)), `${money.format(sumAmt(thisMonth))} this month`, true],
     ["open", "On the way", open.length, `${money.format(sumAmt(open))} pending`],
-    ["top", `Top shopper<span class="stat-tag">${thisMonth.length ? monthName(monthKey) : "All time"}</span>`, topValue, topSub],
+    ["top", `Top shopper<span class="stat-tag">${topPeriod === "all" ? "All time" : monthName(monthKey)}</span>`, topValue, topSub],
     ["fulfill", "Avg time to fulfill", avgFulfill === null ? "—" : `${avgFulfill} day${avgFulfill === 1 ? "" : "s"}`,
       fulfilled.length ? `${fulfilled.length} fulfilled order${fulfilled.length === 1 ? "" : "s"}` : "No fulfilled orders yet"],
-  ];
-  const openIdx = cards.findIndex(c => c[0] === statUI.open);
-  if (openIdx < 0) statUI.open = null;
-
-  $("#stats").innerHTML = cards.map(([k, l, v, s, g]) => `
-    <button type="button" class="stat" data-k="${k}" aria-expanded="${statUI.open === k}" aria-controls="statPanel">
-      <div class="stat-label">${l}${CHEV_DOWN}</div>
+  ].map(([k, l, v, s, g]) => `
+    <button type="button" class="stat" data-k="${k}" aria-haspopup="dialog">
+      <div class="stat-label">${l}</div>
       <div class="stat-value num${g ? " grad" : ""}">${v}</div>
       <div class="stat-sub">${s}</div>
-    </button>`).join("")
-    + (statUI.open ? `<div class="stat-panel" id="statPanel" data-row="${openIdx < 2 ? 1 : 2}" data-k="${statUI.open}">${
-      { total: panelTotal, open: () => panelOpen(open), top: () => panelTop(thisMonth.length ? monthKey : "all"), fulfill: () => panelFulfill(fulfilled) }[statUI.open]()
-    }</div>` : "");
+      <svg class="stat-go" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>`).join("");
 }
 
 // Everyone's spend in a set of orders, biggest first; equal totals share a rank (1, 1, 3)
@@ -188,67 +187,81 @@ function shopperRanks(list) {
   return ranks;
 }
 
-const panelHead = (title, sub, nav = "") => `<div class="xhead"><div><h3>${title}</h3><p>${sub}</p></div>${nav}</div>`;
+function openStat(k) {
+  statUI.open = k; statUI.period = null; statUI.person = null;
+  renderStatModal();
+  $("#statBackdrop").classList.add("open");
+  $("#statBody").scrollTop = 0;
+  setTimeout(() => $("#statClose").focus(), 50);
+}
+function closeStat() { statUI.open = null; $("#statBackdrop").classList.remove("open"); }
 
-function panelTop(fallback) {
+function renderStatModal() {
+  if (!statUI.open) return;
+  const d = statData();
+  const [title, sub, html] = { total: statTotal, open: () => statOpen(d.open), top: () => statTop(d.topPeriod), fulfill: () => statFulfill(d.fulfilled) }[statUI.open]();
+  $("#statTitle").textContent = title;
+  $("#statSub").textContent = sub;
+  $("#statBody").innerHTML = html;
+}
+
+function statTop(fallback) {
   const months = [...new Set(orders.map(o => o.date.slice(0, 7)))].sort().reverse();
   let p = statUI.period;
   if (p !== "all" && !months.includes(p)) p = statUI.period = fallback;
   const pool = p === "all" ? orders : orders.filter(o => o.date.startsWith(p));
   const ranks = shopperRanks(pool);
-  const quiet = Object.keys(PEOPLE).filter(n => !ranks.some(r => r.name === n));
   if (statUI.person === null || (statUI.person && !ranks.some(r => r.name === statUI.person))) statUI.person = ranks[0]?.name || "";
-  const i = months.indexOf(p);
+  const i = months.indexOf(p), earlier = p === "all" ? months[0] : months[i + 1], later = p === "all" ? null : months[i - 1];
   const nav = `
     <div class="xnav">
-      <button type="button" class="xnav-btn" data-period="${(p === "all" ? months[0] : months[i + 1]) || ""}" ${(p === "all" ? months[0] : months[i + 1]) ? "" : "disabled"} aria-label="Earlier month">${arrow(-1)}</button>
+      <button type="button" class="xnav-btn" data-period="${earlier || ""}" ${earlier ? "" : "disabled"} aria-label="Earlier month">${arrow(-1)}</button>
       <span class="xnav-label">${p === "all" ? "All time" : monthName(p, true)}</span>
-      <button type="button" class="xnav-btn" data-period="${months[i - 1] || ""}" ${p === "all" || i <= 0 ? "disabled" : ""} aria-label="Later month">${arrow(1)}</button>
-      <button type="button" class="xnav-all${p === "all" ? " on" : ""}" data-period="${p === "all" ? fallback === "all" ? months[0] || "all" : fallback : "all"}" aria-pressed="${p === "all"}">All time</button>
+      <button type="button" class="xnav-btn" data-period="${later || ""}" ${later ? "" : "disabled"} aria-label="Later month">${arrow(1)}</button>
+      <button type="button" class="xnav-all${p === "all" ? " on" : ""}" data-period="${p === "all" ? (fallback === "all" ? months[0] || "all" : fallback) : "all"}" aria-pressed="${p === "all"}">All time</button>
     </div>`;
-  const max = ranks[0]?.amount || 0;
+  const total = sumAmt(pool);
   const body = ranks.length ? ranks.map(r => {
     const on = statUI.person === r.name;
     return `
-      <div class="rk-wrap${on ? " on" : ""}">
+      <div class="rk-wrap${on ? " on" : ""}${r.rank === 1 ? " first" : ""}">
         <button type="button" class="rk" data-person="${esc(r.name)}" aria-expanded="${on}">
-          <span class="rk-n num${r.rank === 1 ? " first" : ""}">${r.rank}</span>
+          <span class="rk-n num">#${r.rank}</span>
           ${avatar(r.name)}
-          <span class="rk-who"><span class="rk-name">${esc(r.name)}</span><span class="rk-sub num">${nOrders(r.list.length)} · ${Math.round(r.amount / sumAmt(pool) * 100)}%</span></span>
-          ${bar(r.amount, max)}
+          <span class="rk-who"><span class="rk-name">${esc(r.name)}</span><span class="rk-sub num">${nOrders(r.list.length)}${total ? ` · ${Math.round(r.amount / total * 100)}%` : ""}</span></span>
           <span class="amount num">${money.format(r.amount)}</span>
           ${CHEV_DOWN}
         </button>
         ${on ? `<div class="rk-orders">${r.list.map(o => xrow(o)).join("")}</div>` : ""}
       </div>`;
   }).join("") : `<div class="d-empty">No orders ${p === "all" ? "yet" : "this month"}.</div>`;
+  const quiet = Object.keys(PEOPLE).filter(n => !ranks.some(r => r.name === n));
   const rest = quiet.length && ranks.length ? `<p class="xnote">No orders ${p === "all" ? "yet" : `in ${monthName(p)}`}: ${quiet.map(n => `<span class="xq">${avatar(n)}${esc(n)}</span>`).join("")}</p>` : "";
-  return panelHead("Ranking", `${money.format(sumAmt(pool))} · ${nOrders(pool.length)}`, nav) + `<div class="xlist">${body}</div>` + rest;
+  return ["Top shopper", `${money.format(total)} · ${nOrders(pool.length)}`, nav + `<div class="xlist">${body}</div>` + rest];
 }
 
-function panelTotal() {
+function statTotal() {
   const byMonth = new Map();
   orders.forEach(o => { const k = o.date.slice(0, 7); if (!byMonth.has(k)) byMonth.set(k, []); byMonth.get(k).push(o); });
-  const rows = [...byMonth].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12).map(([k, l]) => ({ k, l, amount: sumAmt(l) }));
+  const rows = [...byMonth].sort((a, b) => b[0].localeCompare(a[0])).map(([k, l]) => ({ k, l, amount: sumAmt(l) }));
   const max = Math.max(0, ...rows.map(r => r.amount));
   const body = rows.length ? rows.map(r => `
-    <button type="button" class="xm" data-month="${r.k}" title="See who ordered what in ${monthName(r.k, true)}">
-      <span class="xm-label">${monthName(r.k, true)}</span>
+    <button type="button" class="xm" data-month="${r.k}" aria-label="${monthName(r.k, true)}: ${money.format(r.amount)}, ${nOrders(r.l.length)}. See who ordered what">
+      <span class="xm-label"><span>${monthName(r.k, true)}</span><span class="rk-sub num">${nOrders(r.l.length)}</span></span>
       ${bar(r.amount, max)}
-      <span class="xm-n num">${nOrders(r.l.length)}</span>
       <span class="amount num">${money.format(r.amount)}</span>
     </button>`).join("") : `<div class="d-empty">No orders yet.</div>`;
-  return panelHead("By month", rows.length > 1 ? `Last ${rows.length} months with orders · tap one for its ranking` : "Tap a month for its ranking") + `<div class="xlist">${body}</div>`;
+  return ["Total value", `${money.format(sumAmt(orders))} · tap a month for its ranking`, `<div class="xlist">${body}</div>`];
 }
 
-function panelOpen(open) {
+function statOpen(open) {
   const list = [...open].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id); // waiting longest first
-  const body = list.length ? list.map(o => { const d = days(o.date, TODAY); return xrow(o, `<span class="xwait">${d === 0 ? "today" : `${d}d waiting`}</span><span class="who-x">${avatar(o.by)}</span>`); }).join("")
+  const body = list.length ? list.map(o => { const d = days(o.date, TODAY); return xrow(o, `<span class="xwait">${d === 0 ? "today" : `${d}d`}</span><span class="who-x">${avatar(o.by)}</span>`); }).join("")
     : `<div class="d-empty">Nothing on the way.</div>`;
-  return panelHead("Still waiting", list.length ? `${nOrders(list.length)} · waiting longest first` : "") + `<div class="xlist">${body}</div>`;
+  return ["On the way", list.length ? `${money.format(sumAmt(list))} · ${nOrders(list.length)} · waiting longest first` : "", `<div class="xlist">${body}</div>`];
 }
 
-function panelFulfill(fulfilled) {
+function statFulfill(fulfilled) {
   const by = new Map();
   fulfilled.forEach(o => { const k = o.store.toLowerCase(); if (!by.has(k)) by.set(k, { store: o.store, d: [] }); by.get(k).d.push(days(o.date, o.resolved)); });
   const rows = [...by.values()].map(s => ({ ...s, avg: s.d.reduce((a, b) => a + b, 0) / s.d.length })).sort((a, b) => b.avg - a.avg || a.store.localeCompare(b.store));
@@ -260,21 +273,27 @@ function panelFulfill(fulfilled) {
       ${bar(r.avg, max)}
       <span class="amount num">${Math.round(r.avg)}d</span>
     </button>`).join("") : `<div class="d-empty">No fulfilled orders yet.</div>`;
-  return panelHead("By store", rows.length ? "Average days from ordered to Fulfilled · slowest first" : "") + `<div class="xlist">${body}</div>`;
+  return ["Avg time to fulfill", rows.length ? "Average days from ordered to Fulfilled, by store · slowest first" : "", `<div class="xlist">${body}</div>`];
 }
 
-$("#stats").addEventListener("click", e => {
+$("#stats").addEventListener("click", e => { const c = e.target.closest(".stat[data-k]"); if (c) openStat(c.dataset.k); });
+$("#statClose").addEventListener("click", closeStat);
+$("#statBackdrop").addEventListener("mousedown", e => { if (e.target.id === "statBackdrop") closeStat(); });
+$("#statBody").addEventListener("click", e => {
   const t = e.target;
-  const card = t.closest(".stat[data-k]");
-  if (card) { const k = card.dataset.k; statUI.open = statUI.open === k ? null : k; if (k === "top") { statUI.period = null; statUI.person = null; } return renderStats(); }
   const per = t.closest("[data-period]");
-  if (per && !per.disabled) { statUI.period = per.dataset.period; statUI.person = null; return renderStats(); }
+  if (per && !per.disabled) { statUI.period = per.dataset.period; statUI.person = null; renderStatModal(); return; }
   const m = t.closest(".xm");
-  if (m) { statUI.open = "top"; statUI.period = m.dataset.month; statUI.person = null; return renderStats(); }
+  if (m) { statUI.open = "top"; statUI.period = m.dataset.month; statUI.person = null; renderStatModal(); $("#statBody").scrollTop = 0; return; }
   const rk = t.closest(".rk");
-  if (rk) { statUI.person = statUI.person === rk.dataset.person ? "" : rk.dataset.person; return renderStats(); }
+  if (rk) {
+    statUI.person = statUI.person === rk.dataset.person ? "" : rk.dataset.person; renderStatModal();
+    // Closing a long list above can move the row you tapped off screen: keep it in view
+    [...document.querySelectorAll("#statBody .rk")].find(b => b.dataset.person === rk.dataset.person)?.scrollIntoView({ block: "nearest" });
+    return;
+  }
   const r = t.closest(".xrow"); if (r) return openSheet(+r.dataset.id);
-  const s = t.closest(".xs"); if (s) return openStore(s.dataset.store);
+  const s = t.closest(".xs"); if (s) { closeStat(); openStore(s.dataset.store); }
 });
 
 /* Orders filters: Status, Person, Category (the store's category on The List) and Date, each a small menu. */
@@ -1118,7 +1137,7 @@ function setView(v) {
   window.scrollTo({ top: 0 });
 }
 
-function renderAll() { renderStats(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPlans(); renderFollowUps(); }
+function renderAll() { renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPlans(); renderFollowUps(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -1338,8 +1357,8 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape" && editingStore && $("#storeBackdrop").classList.contains("open")) { editingStore = null; renderStoreManager(); }
   else if (e.key === "Escape" && $("#storeBackdrop").classList.contains("open")) closeStores();
   else if (e.key === "Escape" && $("#backdrop").classList.contains("open")) closeSheet();
+  else if (e.key === "Escape" && statUI.open) closeStat();
   else if (e.key === "Escape" && drawerStore) closeStore();
-  else if (e.key === "Escape" && statUI.open && !document.querySelector(".backdrop.open, .confirm-bg.open")) { statUI.open = null; renderStats(); }
   else if (!typing && !e.metaKey && !e.ctrlKey && (e.key === "n" || e.key === "N") && !document.querySelector(".backdrop.open, .confirm-bg.open")) { e.preventDefault(); openSheet(); }
   else if (!typing && e.key === "/") { e.preventDefault(); (state.view === "orders" ? $("#q") : $("#sq")).focus(); }
 });
