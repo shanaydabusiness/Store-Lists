@@ -67,11 +67,11 @@
   <p class="lede">Orders keep their whole history now: when each status changed, so you can see 4 days to Delivered, then 2 more to Fulfilled. That same history powers the rest: finding orders that were exchanged before, a profile for each person, and an Updates button that shows what changed since you last looked.</p>
 
   <h2>1 · The tracker</h2>
-  <p class="h2-sub">Days between each status change. An order that has only been ordered shows just its date, the same as today.</p>
+  <p class="h2-sub">Days between each status change. Each bubble counts from the step before it, not from the order date. An order that has only been ordered shows just its date, the same as today.</p>
   <div class="shots">
   <figure class="shot">
     <div class="phone"><iframe title="On every order" src="screen-1.html" width="390" height="844"></iframe></div>
-    <figcaption><span class="step-n">1</span><div><strong>On every order</strong><p>One bubble per step, coloured like its status: Arc'teryx took 2 days to ship, then 4 more to arrive. One step looks exactly like today (Hedley &amp; Bennett, 8d).</p></div></figcaption>
+    <figcaption><span class="step-n">1</span><div><strong>On every order</strong><p>One bubble per step, coloured like the status it reached: Arc'teryx took 2 days to ship, then 4 more days to arrive (6 days in all, 12/3 to 12/9). One step looks exactly like today (Hedley &amp; Bennett, 8d). On phones, orders with more than one change leave the stars off the row; they show when you open the order.</p></div></figcaption>
   </figure>
   <figure class="shot">
     <div class="phone"><iframe title="The full story in the order" src="screen-2.html" width="390" height="844"></iframe></div>
@@ -101,7 +101,7 @@
   <div class="shots">
   <figure class="shot">
     <div class="phone"><iframe title="The way in from Top shopper" src="screen-6.html" width="390" height="844"></iframe></div>
-    <figcaption><span class="step-n">6</span><div><strong>The way in from Top shopper</strong><p>Open someone in the ranking and View profile is at the top of their orders. On the Orders list, tapping a person's avatar opens it too, like tapping a store's logo opens the store.</p></div></figcaption>
+    <figcaption><span class="step-n">6</span><div><strong>The way in from Top shopper</strong><p>View profile sits at the bottom of the modal, for whoever is open in the ranking (it goes away if nobody is open). On the Orders list, tapping a person's avatar opens it too, like tapping a store's logo opens the store.</p></div></figcaption>
   </figure>
   <figure class="shot">
     <div class="phone"><iframe title="The profile" src="screen-7.html" width="390" height="844"></iframe></div>
@@ -122,17 +122,17 @@
   </figure>
   <figure class="shot">
     <div class="phone"><iframe title="What changed" src="screen-10.html" width="390" height="844"></iframe></div>
-    <figcaption><span class="step-n">10</span><div><strong>What changed</strong><p>Newest first, grouped by day: orders added, status changes (with the days it took), new stores, Up Next additions, and follow-ups set for you. Tap one to open it. Closing the list marks it all seen.</p></div></figcaption>
+    <figcaption><span class="step-n">10</span><div><strong>What changed</strong><p>Newest first, grouped by day: orders added, status changes (with how many days it took), new stores, Up Next additions, and follow-ups set for you. Tap one to open it. Closing the list marks it all seen.</p></div></figcaption>
   </figure>
   </div>
 
   <h2>On a computer</h2>
-  <p class="h2-sub">Wider screens name each step in the tracker.</p>
+  <p class="h2-sub">The same compact tracker as on a phone.</p>
   <div class="shots">
   <figure class="shot wide-shot">
     <div class="browser"><div class="browser-top"><i></i><i></i><i></i><span>store-lists</span></div>
-      <div class="desk-box"><iframe title="Named steps" src="desktop-11.html" width="1280" height="800"></iframe></div></div>
-    <figcaption><span class="step-n">11</span><div><strong>Named steps</strong><p>2d Shipped, 4d Delivered: the row has room for the names.</p></div></figcaption>
+      <div class="desk-box"><iframe title="The same tracker" src="desktop-11.html" width="1280" height="800"></iframe></div></div>
+    <figcaption><span class="step-n">11</span><div><strong>The same tracker</strong><p>Just the days, like on a phone. The stars keep their own column here.</p></div></figcaption>
   </figure>
   <figure class="shot wide-shot">
     <div class="browser"><div class="browser-top"><i></i><i></i><i></i><span>store-lists</span></div>
@@ -158,17 +158,14 @@
     <div><b>Fixing a mistake</b>Stepping back along Ordered, Shipped, Delivered (Delivered back to Shipped) is treated as a fix: the later step is removed instead of a new one added. So is changing a status back within 10 minutes.</div>
     <div><b>The speeds</b>Deliver: order date to the first Delivered. Fulfill: order date to Fulfilled. Exchange settled: from Exchange to whatever came next. Months go by order date.</div>
     <div><b>Updates are per phone</b>Each phone remembers when it last looked. Your own changes never show (using who you picked in Notifications). Earlier updates shows the last 30 days.</div>
+    <div><b>What Updates leaves out</b>Deleted orders and edits to amounts or dates: too small to be worth a line. The first time a phone opens the app it shows the last 3 days.</div>
+    <div><b>Past orders</b>History starts when this goes live. Existing orders get Ordered plus their current status (with its date if they have one).</div>
     <div><b>Nothing extra to set up</b>No new settings on Railway; the history is saved in the same database.</div>
   </div>
 
-  <h2>Questions for you</h2>
+  <h2>One question left</h2>
   <div class="q">
-    <div><b>Past orders:</b> history only starts once this is live. Existing orders get two steps: Ordered, then their current status with its date if they have one. An old order that was exchanged and is now Delivered can't be detected, so it won't show as exchanged. OK, or do you want to mark a few by hand?</div>
-    <div><b>Tracker on phones:</b> numbers only, with the step names on computers (as drawn)? Or the names on phones too, which makes long histories wrap onto a second line?</div>
-    <div><b>Who did it, in Updates:</b> there's no sign-in, so the name comes from who that phone picked in Notifications. If a phone never picked anyone, should its changes say the order's person (Jaxon's order: "Jaxon marked..."), or "Someone"?</div>
-    <div><b>What goes in Updates:</b> new orders, status changes, new stores, Up Next additions and follow-ups for you (as drawn). Also deleted orders and edits to amounts or dates, or leave those out as noise?</div>
-    <div><b>First time on a phone:</b> show the last 3 days of updates, or start empty and only show what changes after that?</div>
-    <div><b>Profile extras:</b> anything else you want on it, like an average rating they give stores, their favourite category, or a spending chart instead of the month bars?</div>
+    <div><b>Who made a change, when we can't tell:</b> there's no sign-in, so the app only knows who's holding a phone if that person picked their name in Notifications (tap the logo). Say Preston's phone never picked a name, and he marks <b>Jaxon's</b> Skims order Delivered. Updates could say <b>"Jaxon marked Skims Delivered"</b> (the order's person: right most of the time, since people mostly update their own orders, but wrong here), or <b>"Someone marked Skims Delivered"</b> (always honest, less useful). My suggestion: a third option. The first time a phone with no name saves a change, it asks once, "Who's using this phone?", and remembers. Then Updates is always right, and that phone also stops seeing its own changes.</div>
   </div>
 </div></body>
 </html>
