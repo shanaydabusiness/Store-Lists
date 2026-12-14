@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Lists: a tighter phone view</title>
+<meta name="claude:search" content="Phone mockups for the Store Lists shopping app comparing three ways to fit more orders on screen: compact rows, rows that expand when tapped, and a grid of store logos. Also shows a smaller order sheet with a sideways tracker and a square follow-up button. A dark design review page.">
+<style>
+  :root { color-scheme: dark; --bg: #111113; --surface: #1c1c1f; --fill: #2a2a2e; --line: rgba(255,255,255,.08); --text: #f5f5f7; --text-2: #a1a1a8; --text-3: #6e6e75; --accent: #0a84ff; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  main { max-width: 1240px; margin: 0 auto; padding: 48px 24px 64px; }
+  .eyebrow { color: var(--text-2); font-size: 15px; margin: 0 0 6px; }
+  h1 { font-size: clamp(34px, 6vw, 48px); line-height: 1.05; letter-spacing: -.035em; margin: 0; }
+  .lede { color: var(--text-2); font-size: 17px; margin: 12px 0 0; max-width: 680px; }
+  h2 { font-size: 26px; letter-spacing: -.02em; margin: 44px 0 6px; }
+  .sub { color: var(--text-2); margin: 0 0 18px; }
+  .phones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .phones.two { grid-template-columns: repeat(2, minmax(0, 300px)); }
+  figure { margin: 0; display: grid; gap: 10px; align-content: start; }
+  .shot { border-radius: 22px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--line); }
+  .shot img { display: block; width: 100%; height: auto; }
+  figcaption b { display: block; font-size: 16px; }
+  figcaption span { color: var(--text-2); font-size: 14px; }
+  .n { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 980px; background: var(--fill); color: var(--text); }
+  .n.good { background: color-mix(in srgb, #30d158 20%, transparent); color: #5fe08a; }
+  .box { background: var(--surface); border-radius: 20px; padding: 18px 22px; margin-top: 18px; }
+  .box ul { margin: 8px 0 0; padding-left: 20px; color: var(--text-2); display: grid; gap: 6px; }
+  .box b { color: var(--text); }
+  .q { counter-reset: q; list-style: none; padding: 0; display: grid; gap: 10px; }
+  .q li { counter-increment: q; background: var(--surface); border-radius: 16px; padding: 14px 18px 14px 52px; position: relative; color: var(--text-2); }
+  .q li::before { content: counter(q); position: absolute; left: 16px; top: 13px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+  .q b { color: var(--text); }
+  @media (max-width: 900px) { .phones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { main { padding: 32px 16px 48px; } .phones, .phones.two { grid-template-columns: minmax(0, 1fr); max-width: 340px; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Store Lists · mockup</p>
+  <h1>A tighter phone view</h1>
+  <p class="lede">Right now a phone shows about two orders before you scroll. These ideas fit four times as many. The order's details are one tap away.</p>
+
+  <h2>The order list: three ideas</h2>
+  <p class="sub">All three also squeeze the top: the four cards become one swipeable row, and the filters fit on one line with search and sort as icons.</p>
+  <div class="phones">
+    <figure><div class="shot"><img src="list-now.jpg" alt="The Orders page now: big title, four large cards, two rows of filters, then about two orders" width="780" height="1688"></div>
+      <figcaption><b>Now</b><span>Cards and filters fill the first screen.</span><br><span class="n">2 orders on screen</span></figcaption></figure>
+    <figure><div class="shot"><img src="list-l1.jpg" alt="Compact rows: smaller logos, store name, start date and total in colour, amount, and the status as a coloured dot and word" width="780" height="1688"></div>
+      <figcaption><b>A · Compact rows</b><span>Same rows, smaller. The status pill becomes a dot and a word. The bubbles move into the order.</span><br><span class="n good">8 orders on screen</span></figcaption></figure>
+    <figure><div class="shot"><img src="list-l2.jpg" alt="Tap to expand: one line per order with logo, name, amount and a status dot; FragranceNet is open, showing its dates, bubbles, who ordered, stars, status, an Open order button and a follow-up button" width="780" height="1688"></div>
+      <figcaption><b>B · Tap to expand</b><span>One line per order: logo, name, amount and a status dot. Tap a row to open its details right there.</span><br><span class="n good">7 orders, one open</span></figcaption></figure>
+    <figure><div class="shot"><img src="list-l3.jpg" alt="Logo grid: four store logos per row, each ringed in its status colour with the amount underneath; Uniqlo is open below its row with name, dates, bubbles, who ordered and Open order" width="780" height="1688"></div>
+      <figcaption><b>C · Logo grid</b><span>No names, just logos ringed in their status colour, with the amount. Tap one for its details.</span><br><span class="n good">9 orders, one open</span></figcaption></figure>
+  </div>
+  <div class="box">
+    <b>Things to know</b>
+    <ul>
+      <li><b>A</b> is the smallest change and still shows everything at a glance.</li>
+      <li><b>B</b> is the tidiest, but you have to tap to see dates or status names.</li>
+      <li><b>C</b> fits the most, but you have to recognise stores by their logo. Stores with no logo show a letter, which is harder to scan.</li>
+      <li>On a computer, nothing changes. This is for phones only.</li>
+    </ul>
+  </div>
+
+  <h2>The order sheet</h2>
+  <p class="sub">Same information, less scrolling: the whole order fits on one screen.</p>
+  <div class="phones two">
+    <figure><div class="shot"><img src="sheet-now.jpg" alt="The order sheet now, scrolled down: a line saying 5 days after Delivered, a tall tracker list, and a full-width Follow up box above Delete and Save" width="780" height="1688"></div>
+      <figcaption><b>Now</b><span>A tall tracker, a hint line repeating it, and a wide Follow up box.</span></figcaption></figure>
+    <figure><div class="shot"><img src="sheet-new.jpg" alt="The new order sheet: the amount is visible at the top, the tracker runs sideways with day bubbles between the steps, and Follow up is a small square button next to Save" width="780" height="1688"></div>
+      <figcaption><b>New</b><span>The tracker runs sideways, the hint line goes, and Follow up is a square button next to Save. It gets a dot when one is set.</span></figcaption></figure>
+  </div>
+
+  <h2>What I need from you</h2>
+  <ol class="q">
+    <li><b>Which list: A, B or C?</b> You can also mix them, for example C for older months and A for this month.</li>
+    <li><b>The top cards as one swipeable row:</b> OK, or keep them as big cards?</li>
+    <li><b>The order sheet changes:</b> good as shown?</li>
+  </ol>
+  <p class="sub" style="margin-top:18px">Every list idea uses the total you picked (B: start date · total in the status colour). It ships with whichever you choose.</p>
+</main>
+</body>
+</html>
