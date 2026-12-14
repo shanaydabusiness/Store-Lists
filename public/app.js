@@ -680,7 +680,7 @@ function renderPerson() {
     ["Avg to deliver", fmtD(del), del === null ? "Nothing delivered yet" : cmp(del, allDel) || `From ${nOrders(nDel)}`],
     ["Avg to fulfill", fmtD(ful), ful === null ? "Nothing fulfilled yet" : cmp(ful, allFul) || `From ${nOrders(nFul)}`],
     ["Exchanges", xo.length, xo.length ? `${Math.round(xo.length / list.length * 100)}% of orders${settle !== null ? ` · settled in ${fmtD(settle)} on average` : ""}` : "None"],
-    ["Failed", failed.length, failed.length ? failed.slice(0, 3).map(o => `${esc(o.store)}, ${parse(o.date).toLocaleDateString("en-US", { month: "short" })}`).join(" · ") + (failed.length > 3 ? ` · +${failed.length - 3}` : "") : "None"],
+    ["Failed", failed.length, failed.length ? `${esc(failed[0].store)}, ${parse(failed[0].date).toLocaleDateString("en-US", { month: "short" })}` + (failed.length > 1 ? ` · +${failed.length - 1} more` : "") : "None"],
   ].map(([l, v, sub]) => `<div class="stat"><div class="stat-label">${l}</div><div class="stat-value num">${v}</div><div class="stat-sub">${sub}</div></div>`).join("");
 
   // Where everything stands now
