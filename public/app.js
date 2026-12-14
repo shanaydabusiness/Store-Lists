@@ -1844,7 +1844,10 @@ function updateList() {
     const last = out[out.length - 1];
     if (a.k === "next" && last?.k === "next" && last.by === a.by && last.planFor === a.planFor && last.at - a.at < 15 * 60e3) {
       last.stores.unshift(a.planStore); last.plans.unshift(a.plan); last.ids.push(a.id);
-    } else out.push({ ...a, stores: a.k === "next" ? [a.planStore] : null, plans: a.k === "next" ? [a.plan] : null, ids: [a.id] });
+    } else if (a.k === "store" && last?.k === "store" && last.by === a.by && last.at - a.at < 15 * 60e3) {
+      last.stores.unshift(a.store); last.cats.add(a.cat); last.ids.push(a.id);
+    } else out.push({ ...a, stores: a.k === "next" ? [a.planStore] : a.k === "store" ? [a.store] : null, cats: a.k === "store" ? new Set([a.cat]) : null,
+      plans: a.k === "next" ? [a.plan] : null, ids: [a.id] });
   }
   return out;
 }
@@ -1891,7 +1894,8 @@ function upRow(u, isNew) {
     text = `added an order from <b>${esc(o.store)}</b> ${upPill(st)}`;
     sub = money.format(o.amount) + (o.by !== u.by ? ` · for ${esc(o.by)}` : "");
   } else if (u.k === "store") {
-    text = `added <b>${esc(u.store)}</b> to the store list`; sub = esc(u.cat || "");
+    text = `added ${andList(u.stores.map(x => `<b>${esc(x)}</b>`))} to the store list`;
+    sub = u.stores.length > 1 ? `${u.stores.length} stores` : esc(u.cat || "");
   } else if (u.k === "next") {
     const whose = u.planFor === u.by ? "their" : `${esc(u.planFor)}'s`;
     text = `added ${andList(u.stores.map(x => `<b>${esc(x)}</b>`))} to ${whose} Up Next`;
@@ -1939,7 +1943,7 @@ $("#upList").addEventListener("click", e => {
   const b = e.target.closest(".up"); if (!b) return;
   const u = updateList().find(x => x.ids.includes(+b.dataset.i)); if (!u) return;
   closeUpdates();
-  if (u.k === "store") { setView("stores"); openStore(u.store); }
+  if (u.k === "store") { setView("stores"); if (u.stores.length === 1) openStore(u.store); }
   else if (u.k === "next") { setView("next"); if (u.plans.length === 1 && plans.some(p => p.id === u.plans[0])) openStoreSheet(u.plans[0]); }
   else { setView("orders"); openSheet(u.order); }
 });
@@ -2134,6 +2138,7 @@ function openFromLink(href) {
   if (orderId && orders.some(o => o.id === orderId)) { setView("orders"); openSheet(orderId); }
   else if (who && PEOPLE[who]) openPerson(who);
   else if (store) { setView("stores"); openStore(store); }
+  else if (u.searchParams.get("view") === "stores") setView("stores");
   if (u.search && location.search) history.replaceState(null, "", location.pathname);
 }
 if (PUSH_OK) navigator.serviceWorker.addEventListener("message", e => {

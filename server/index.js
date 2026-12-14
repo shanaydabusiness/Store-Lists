@@ -307,6 +307,47 @@ app.post("/api/stores", async (req, res) => {
   res.status(201).json({ id: rows[0].id });
 });
 
+// Stores asked for outside the app, added once on the next start: each one that isn't on the list yet (ignoring case,
+// spacing, punctuation and a leading "The", or one of its other names) is added the way the Add store button does it,
+// so it gets the 30-day "new" ring and an Updates line, and one notification covers them all.
+// To add more later, add a new batch with a new key.
+const STORE_BATCHES = [
+  { key: "stores:2026-12-14", stores: [
+    { name: "Oasis Lighting", category: "Home & Office" },
+    { name: "Quince", category: "Clothing", domain: "quince.com" },
+    { name: "Manscaped", category: "Beauty & Wellness", domain: "manscaped.com" },
+    { name: "The Framery", category: "Home & Office", aka: ["Framery"] },
+    { name: "Hatch Sleep", category: "Home & Office", domain: "hatch.co", aka: ["Hatch"] },
+    { name: "TYR", category: "Outdoor & Activewear", domain: "tyr.com" },
+  ] },
+];
+const storeKey = (s) => s.toLowerCase().replace(/^the\s+/, "").replace(/[^a-z0-9]/g, "");
+async function addRequestedStores() {
+  for (const batch of STORE_BATCHES) {
+    const { rows: done } = await query("select 1 from meta where key = $1", [batch.key]);
+    if (done.length) continue;
+    const added = await tx(async (q) => {
+      const { rows: have } = await q("select name from stores");
+      const taken = new Set(have.map((r) => storeKey(r.name)));
+      const out = [];
+      for (const s of batch.stores) {
+        if ([s.name, ...(s.aka || [])].some((n) => taken.has(storeKey(n)))) continue;
+        const { rows: [cat] } = await q("select id from categories where name = $1", [s.category]);
+        if (!cat) { console.error(`Skipped ${s.name}: no category called ${s.category}`); continue; }
+        const { rows: [row] } = await q("insert into stores (name, category_id, domain) values ($1, $2, $3) returning id",
+          [s.name, cat.id, s.domain || null]);
+        await logActivity(q, "store", null, { store: row.id });
+        taken.add(storeKey(s.name));
+        out.push({ id: row.id, name: s.name, category: s.category });
+      }
+      await q("insert into meta (key, value) values ($1, $2)", [batch.key, JSON.stringify(out.map((s) => s.name))]);
+      return out;
+    });
+    if (added.length) console.log(`Added stores: ${added.map((s) => s.name).join(", ")}`);
+    push.storesAdded(added, null);
+  }
+}
+
 app.patch("/api/stores/:id", async (req, res) => {
   const storeId = id(req.params.id);
   const name = text(req.body.name, "Store name", 60);
@@ -580,6 +621,7 @@ app.use((err, req, res, next) => {
 });
 
 const seeded = await migrate();
+await addRequestedStores();
 // Photos read from links but never saved to an item are removed after a day.
 await query(`delete from photos where created_at < now() - interval '1 day'
              and id not in (select photo_id from plan_items where photo_id is not null)`);

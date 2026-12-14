@@ -49,6 +49,11 @@ const EMOJI = { ordered: "🛍️", shipped: "🚚", delivered: "📦", exchange
 const stars = (n) => (n ? " · " + "★".repeat(n) + "☆".repeat(5 - n) : "");
 
 function message(ev) {
+  if (ev.type === "stores") {
+    const names = ev.stores.map((s) => s.name);
+    return { event: "store", title: `✨ ${names.length} new stores`, tag: "stores-batch", url: "/?view=stores",
+      body: names.length > 4 ? `${names.slice(0, 4).join(", ")} and ${names.length - 4} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1") };
+  }
   if (ev.type === "store") {
     const s = ev.store;
     return { event: "store", title: `✨ New store: ${s.name}`, body: `Added to ${s.category}`, tag: `store-${s.id}`,
@@ -133,6 +138,11 @@ export function orderDeleted(id) { drop(`order:${id}`); }
 
 // store: { id, name, category }
 export function storeAdded(store, actor) { hold(`store:${store.id}`, { type: "store", store, actor }); }
+// Several stores added at once (not from the app): one notification for all of them
+export function storesAdded(stores, actor) {
+  if (stores.length === 1) return storeAdded(stores[0], actor);
+  if (stores.length) hold(`stores:${stores.map((s) => s.id).join(",")}`, { type: "stores", stores, actor });
+}
 export function storeChanged(store) {
   const p = pending.get(`store:${store.id}`);
   if (p) hold(`store:${store.id}`, { ...p.ev, store });
