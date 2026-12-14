@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Tracker, exchanges, profiles and updates mockup</title>
+<meta name="claude:search" content="A design mockup for a shared order-tracking web app: a tracker showing days between each status change, a way to find orders that were exchanged before, a profile per person with month-by-month history and speeds, and an Updates button listing what changed since you last looked.">
+<style>
+  :root { --bg: #161618; --surface: #222225; --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93; --line: rgba(255,255,255,.09); --fill: rgba(118,118,128,.24);
+    --grad: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%); --g-follow: linear-gradient(135deg, #bf5af2, #ff375f);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1340px; margin: 0 auto; padding: 48px 28px 96px; }
+  .eyebrow { color: var(--text-2); font-weight: 500; margin: 0 0 6px; }
+  h1 { margin: 0; font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; }
+  h1 span, .grad { background: var(--g-follow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { color: var(--text-2); font-size: 18px; max-width: 760px; margin: 12px 0 0; }
+  h2 { font-family: var(--font-display); font-size: 26px; letter-spacing: -.025em; margin: 64px 0 6px; }
+  .h2-sub { color: var(--text-2); margin: 0 0 24px; max-width: 760px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 40px 32px; }
+  .shot { margin: 0; width: 390px; }
+  .phone { width: 390px; height: 844px; border-radius: 52px; overflow: hidden; background: #000; box-shadow: 0 0 0 10px #2c2c30, 0 0 0 11px #3a3a3f, 0 30px 80px rgba(0,0,0,.5); position: relative; }
+  .phone::after { content: ""; position: absolute; top: 11px; left: 50%; width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; background: #000; z-index: 2; }
+  .phone iframe { border: 0; display: block; width: 390px; height: 844px; }
+  figcaption { display: flex; gap: 12px; margin-top: 26px; }
+  figcaption strong { font-size: 16px; }
+  figcaption p { margin: 4px 0 0; color: var(--text-2); font-size: 14px; }
+  .step-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--g-follow); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; margin-top: 1px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 980px; background: rgba(48,209,88,.18); color: #30d158; vertical-align: 1px; }
+  .tag.alt { background: var(--fill); color: var(--text-2); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border-radius: 20px; padding: 20px 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p, .card li { color: var(--text-2); font-size: 14px; margin: 0; }
+  .card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  .card b { color: var(--text); font-weight: 600; }
+  .q { counter-reset: q; display: grid; gap: 10px; max-width: 860px; }
+  .q div { background: var(--surface); border-radius: 16px; padding: 14px 18px 14px 52px; position: relative; color: var(--text-2); }
+  .q div::before { counter-increment: q; content: counter(q); position: absolute; left: 16px; top: 13px; width: 24px; height: 24px; border-radius: 50%; background: var(--fill); color: var(--text); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  .q b { color: var(--text); }
+  .wide-shot { width: auto; }
+  .browser { --k: .98; width: calc(1280px * var(--k)); border-radius: 14px; overflow: hidden; background: #2c2c30; box-shadow: 0 0 0 1px #3a3a3f, 0 30px 80px rgba(0,0,0,.5); }
+  .browser-top { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; color: var(--text-3); font-size: 12px; }
+  .browser-top i { width: 11px; height: 11px; border-radius: 50%; background: #4a4a50; }
+  .browser-top span { margin-left: 12px; }
+  .desk-box { width: calc(1280px * var(--k)); height: calc(800px * var(--k)); overflow: hidden; }
+  .desk-box iframe { border: 0; display: block; width: 1280px; height: 800px; transform: scale(var(--k)); transform-origin: 0 0; }
+  @media (max-width: 1339px) { .browser { --k: .8; } }
+  @media (max-width: 1099px) { .browser { --k: .62; } }
+  @media (max-width: 859px) { .browser { --k: .42; } }
+  @media (max-width: 599px) { .browser { --k: .3; } }
+  @media (max-width: 459px) { .browser { --k: .25; } }
+  @media (max-width: 370px) { .browser { --k: .22; } }
+  .decided { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .decided div { background: var(--surface); border-radius: 16px; padding: 14px 18px; color: var(--text-2); font-size: 14px; }
+  .decided b { display: block; color: var(--text); font-size: 15px; margin-bottom: 2px; }
+  @media (max-width: 860px) { .shots { justify-content: center; } h1 { font-size: 34px; } }
+  @media (max-width: 460px) { .wrap { padding: 32px 16px 72px; } .shot { width: auto; } .phone { zoom: .8; } figcaption { margin-top: 20px; } }
+  @media (max-width: 370px) { .phone { zoom: .72; } }
+</style>
+</head>
+<body><div class="wrap">
+  <p class="eyebrow">Store Lists · mockup · not live</p>
+  <h1>Every step, <span>remembered</span></h1>
+  <p class="lede">Orders keep their whole history now: when each status changed, so you can see 4 days to Delivered, then 2 more to Fulfilled. That same history powers the rest: finding orders that were exchanged before, a profile for each person, and an Updates button that shows what changed since you last looked.</p>
+
+  <h2>1 · The tracker</h2>
+  <p class="h2-sub">Days between each status change. Each bubble counts from the step before it, not from the order date. An order that has only been ordered shows just its date, the same as today.</p>
+  <div class="shots">
+  <figure class="shot">
+    <div class="phone"><iframe title="On every order" src="screen-1.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">1</span><div><strong>On every order</strong><p>One bubble per step, coloured like the status it reached: Arc'teryx took 2 days to ship, then 4 more days to arrive (6 days in all, 12/3 to 12/9). One step looks exactly like today (Hedley &amp; Bennett, 8d). On phones, orders with more than one change leave the stars off the row; they show when you open the order.</p></div></figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="phone"><iframe title="The full story in the order" src="screen-2.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">2</span><div><strong>The full story in the order</strong><p>Open an order to see each step with its date and the days in between. Zara: delivered, exchanged 2 days later (rated 4 stars), delivered again 9 days after that.</p></div></figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="phone"><iframe title="Every step gets a date" src="screen-3.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">3</span><div><strong>Every step gets a date</strong><p>Shipped and Exchange now ask when it happened too (today unless you change it), so every gap can be counted. The new step shows in the tracker before you save.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>2 · Exchanges stay visible</h2>
+  <p class="h2-sub">Once an exchanged order is marked Delivered or Fulfilled, the exchange is still on record.</p>
+  <div class="shots">
+  <figure class="shot">
+    <div class="phone"><iframe title="Ever exchanged" src="screen-4.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">4</span><div><strong>Ever exchanged</strong><p>A new History choice at the bottom of the Status filter: every order that was exchanged at some point, whatever it says now. It can be combined with the other filters (a person, a date range).</p></div></figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="phone"><iframe title="Everything that was exchanged" src="screen-5.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">5</span><div><strong>Everything that was exchanged</strong><p>Each one shows its exchange in the tracker (the yellow bubble), and a small swap mark when the status has moved on. Two exchanges on one order show a 2.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>3 · A profile for each person</h2>
+  <p class="h2-sub">Tap anyone's avatar on an order, or the new button in Top shopper.</p>
+  <div class="shots">
+  <figure class="shot">
+    <div class="phone"><iframe title="The way in from Top shopper" src="screen-6.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">6</span><div><strong>The way in from Top shopper</strong><p>View profile sits at the bottom of the modal, for whoever is open in the ranking (it goes away if nobody is open). On the Orders list, tapping a person's avatar opens it too, like tapping a store's logo opens the store.</p></div></figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="phone"><iframe title="The profile" src="screen-7.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">7</span><div><strong>The profile</strong><p>Totals, how fast their orders get delivered and fulfilled compared with everyone, how many were exchanged and how quickly those were settled, and where all their orders stand right now.</p></div></figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="phone"><iframe title="Month by month" src="screen-8.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">8</span><div><strong>Month by month</strong><p>Every month they ordered: what they spent, how many orders, and that month's delivery and fulfil speeds. Tap a month for its orders; tap an order to open it. Their top stores are underneath.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>4 · Updates</h2>
+  <p class="h2-sub">What everyone else changed since this device last opened the app: phones and computers alike.</p>
+  <div class="shots">
+  <figure class="shot">
+    <div class="phone"><iframe title="The Updates button" src="screen-9.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">9</span><div><strong>The Updates button</strong><p>Next to Follow up, with a count, only while there's something new. On a phone it's just the icon and the count so both fit.</p></div></figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="phone"><iframe title="What changed" src="screen-10.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">10</span><div><strong>What changed</strong><p>Newest first, grouped by day: orders added, status changes (with how many days it took), new stores, Up Next additions, and follow-ups set for you. Tap one to open it. Closing the list marks it all seen.</p></div></figcaption>
+  </figure>
+  <figure class="shot">
+    <div class="phone"><iframe title="Who's using this device?" src="screen-11.html" width="390" height="844"></iframe></div>
+    <figcaption><span class="step-n">11</span><div><strong>Who's using this device?</strong><p>Asked once, the first time a phone or computer with no name picked saves a change. One tap and it's remembered, so Updates always names the right person. It's the same name Notifications uses, so it can be changed any time by tapping the logo.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>On a computer</h2>
+  <p class="h2-sub">The same compact tracker as on a phone.</p>
+  <div class="shots">
+  <figure class="shot wide-shot">
+    <div class="browser"><div class="browser-top"><i></i><i></i><i></i><span>store-lists</span></div>
+      <div class="desk-box"><iframe title="The same tracker" src="desktop-11.html" width="1280" height="800"></iframe></div></div>
+    <figcaption><span class="step-n">12</span><div><strong>The same tracker</strong><p>Just the days, like on a phone. The stars keep their own column here.</p></div></figcaption>
+  </figure>
+  <figure class="shot wide-shot">
+    <div class="browser"><div class="browser-top"><i></i><i></i><i></i><span>store-lists</span></div>
+      <div class="desk-box"><iframe title="A profile beside the list" src="desktop-12.html" width="1280" height="800"></iframe></div></div>
+    <figcaption><span class="step-n">13</span><div><strong>A profile beside the list</strong><p>Opens from the right, like a store does.</p></div></figcaption>
+  </figure>
+  <figure class="shot wide-shot">
+    <div class="browser"><div class="browser-top"><i></i><i></i><i></i><span>store-lists</span></div>
+      <div class="desk-box"><iframe title="Updates" src="desktop-13.html" width="1280" height="800"></iframe></div></div>
+    <figcaption><span class="step-n">14</span><div><strong>Updates</strong><p>The same list in the middle of the screen.</p></div></figcaption>
+  </figure>
+  </div>
+
+  <h2>What changes</h2>
+  <div class="cards">
+    <div class="card"><h3>Orders keep their history</h3><ul><li>Each status change is saved with its date, instead of only the latest status.</li><li>Each step keeps its own rating: an exchange rated 3 stars stays rated after the order is delivered.</li></ul></div>
+    <div class="card"><h3>The order sheet</h3><ul><li>Shipped and Exchange ask for a date, like Delivered does now (today unless changed).</li><li>A Tracker section once an order has more than one step.</li></ul></div>
+    <div class="card"><h3>Orders page</h3><ul><li>The tracker on every row, and a swap mark on orders exchanged before.</li><li>Ever exchanged in the Status filter.</li><li>An Updates button beside Follow up.</li><li>Tapping a person's avatar opens their profile.</li></ul></div>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="decided">
+    <div><b>Fixing a mistake</b>Stepping back along Ordered, Shipped, Delivered (Delivered back to Shipped) is treated as a fix: the later step is removed instead of a new one added. So is changing a status back within 10 minutes.</div>
+    <div><b>The speeds</b>Deliver: order date to the first Delivered. Fulfill: order date to Fulfilled. Exchange settled: from Exchange to whatever came next. Months go by order date.</div>
+    <div><b>Updates on every device</b>Works the same on phones and computers. Each device (each browser) remembers when it last looked, so your phone and your PC each show what changed since you last used that one. Your own changes never show (using who you picked in Notifications). Earlier updates shows the last 30 days.</div>
+    <div><b>What Updates leaves out</b>Deleted orders and edits to amounts or dates: too small to be worth a line. The first time a phone opens the app it shows the last 3 days.</div>
+    <div><b>Who made a change</b>Every device is asked once who's using it (picture 11), so Updates always names the right person, and your own changes stay out of your list and your notifications.</div>
+    <div><b>Past orders</b>History starts when this goes live. Existing orders get Ordered plus their current status (with its date if they have one).</div>
+    <div><b>Nothing extra to set up</b>No new settings on Railway; the history is saved in the same database.</div>
+  </div>
+
+</div></body>
+</html>

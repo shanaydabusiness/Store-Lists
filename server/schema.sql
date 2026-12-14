@@ -131,3 +131,32 @@ create table if not exists follow_ups (
   reminded_on text,
   created_at  timestamptz not null default now()
 );
+
+-- Order history: one row per status an order reached, with the date it happened (the tracker).
+-- The first step is always Ordered, on the order date. on_date is null only for steps from before history was kept
+-- whose date wasn't recorded. rating: how the store handled that step (Exchange, Fulfilled, Failed).
+create table if not exists order_events (
+  id         serial primary key,
+  order_id   int  not null references orders(id) on delete cascade,
+  status     text not null,
+  on_date    text check (on_date is null or on_date ~ '^\d{4}-\d{2}-\d{2}$'),
+  rating     int  check (rating between 1 and 5),
+  created_at timestamptz not null default now()
+);
+create index if not exists order_events_order on order_events (order_id, id);
+
+-- Updates: what people did, shown to everyone else since they last looked. actor = who did it (the person picked on
+-- their device). Each row points at what it's about; when that goes (an order deleted, a status change undone,
+-- a store removed), the update goes with it. person = who a follow-up is for.
+create table if not exists activity (
+  id         serial primary key,
+  kind       text not null check (kind in ('order', 'status', 'store', 'next', 'follow')),
+  actor      text,
+  order_id   int references orders(id) on delete cascade,
+  event_id   int references order_events(id) on delete cascade,
+  store_id   int references stores(id) on delete cascade,
+  plan_id    int references plans(id) on delete cascade,
+  person     text,
+  created_at timestamptz not null default now()
+);
+create index if not exists activity_created on activity (created_at);
