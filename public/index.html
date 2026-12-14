@@ -63,8 +63,12 @@
         <p class="eyebrow" id="today"></p>
         <h1>Orders</h1>
       </div>
+      <div class="hero-pills">
+      <!-- Updates: what everyone else changed since this device last looked (only while something is new) -->
+      <button type="button" class="fu-pill up-pill" id="upPill" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="lbl">Updates</span><span class="fu-pill-n" id="upPillN"></span></button>
       <!-- Follow-ups: this button normally; the strip below instead while one is overdue -->
       <button type="button" class="fu-pill" id="fuPill" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>Follow up<span class="fu-pill-n" id="fuPillN"></span></button>
+      </div>
     </div>
 
     <button type="button" class="fu-strip" id="fuStrip" hidden>
@@ -152,6 +156,7 @@
       <button type="button" class="icon-btn" id="statClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="stat-body" id="statBody"></div>
+    <div class="stat-foot" id="statFoot" hidden></div>
   </div>
 </div>
 
@@ -188,6 +193,7 @@
         <p class="resolve-hint" id="resolveHint"></p>
       </div>
     </div>
+    <div id="trkWrap" hidden></div>
 
     <button type="button" class="fu-add" id="fuAddBtn">
       <span class="fu-ic big"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg></span>
@@ -361,6 +367,18 @@
   </div>
 </div>
 
+<!-- Updates -->
+<div class="backdrop" id="upBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+    <div class="sheet-head">
+      <div><h3 id="upTitle">Updates</h3><p class="sheet-sub" id="upSub"></p></div>
+      <button type="button" class="icon-btn" id="upClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="up-list" id="upList"></div>
+    <div class="up-foot"><span>Your own changes don't show here</span><button type="button" class="linkbtn" id="upEarlier">Earlier updates</button></div>
+  </div>
+</div>
+
 <div class="confirm-bg" id="confirmBg">
   <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText">
     <div id="cTile"></div>
@@ -370,6 +388,16 @@
       <button type="button" class="btn btn-ghost" id="cCancel">Cancel</button>
       <button type="button" class="btn c-delete" id="cDelete">Delete</button>
     </div>
+  </div>
+</div>
+
+<!-- Asked once, the first time this device saves a change without a name picked -->
+<div class="confirm-bg" id="whoBg">
+  <div class="confirm who-ask" role="dialog" aria-modal="true" aria-labelledby="whoTitle" aria-describedby="whoText">
+    <h3 id="whoTitle">Who's using this device?</h3>
+    <p id="whoText">So Updates can show everyone who made this change. You're only asked once.</p>
+    <div class="who-pick" id="whoPick"></div>
+    <p class="who-foot">Change it any time by tapping the logo.</p>
   </div>
 </div>
 
@@ -394,12 +422,16 @@
   </div>
 </aside>
 
+<!-- A person's profile (opens like a store) -->
+<aside class="drawer pf" id="pf" role="dialog" aria-modal="true" aria-labelledby="pfTitle"></aside>
+
 <div class="toast" id="toast" role="status" aria-live="polite">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
   <span id="toastText"></span>
 </div>
 
 <script src="/business-days.js"></script>
+<script src="/tracker.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

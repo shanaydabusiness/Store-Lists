@@ -8,9 +8,14 @@ Track orders, browse your favorite stores, and plan shared orders with friends.
 - **Stores**: the store list by category, with logos; tap a store for its totals and history.
 - **Up Next**: everyone's card, with the stores they plan to order from. Type store names and press return (commas add several); items are optional: tap a store to add some with a photo (paste a screenshot) or a product link that fills itself in, set a budget for the store, or mark it as ordered.
 - **Follow Up**: on any order, set a reminder to reach out to the store about an issue or a delay, a number of business days after it was delivered. On the day, only the person picked gets a notification (and one more the next business day if it isn't marked done).
+- **Tracker**: an order that has moved through more than one step shows a bubble per step with the days since the step before (`3d 4d 2d`: 3 days to ship, 4 more to arrive, 2 more until the exchange). Open the order for its full tracker, with each step's date and the total. Orders that were exchanged keep a small ⇄ mark whatever they say now, and the Status filter has **Ever exchanged**.
+- **Profiles**: tap someone's avatar (on an order, in a store's history, on their Up Next card, or **View profile** at the bottom of Top shopper) for everything about them: total spent, average days to deliver and to fulfil compared with everyone, exchanges and failed orders, where their orders stand, month by month (tap a month for its orders) and their top stores.
+- **Updates**: a button next to the title lists what everyone else changed since this device last looked: new orders, status changes, new stores, Up Next additions and follow-ups set for you (not small edits or deletions). It only shows while something is new; closing it marks it all seen. The first time, it shows the last 3 days.
 - **Notifications**: get a phone notification for new orders, status changes (Exchange, Fulfilled, Failed, and optionally Shipped and Delivered) and new stores. Each person picks what they want on their own device.
 
-There's no sign-in: people pick their initials when they add something.
+There's no sign-in: people pick their initials when they add something. Each device also remembers who's using it (asked once, the first time it saves a change; change it by tapping the logo), so Updates can say who did what and leaves out your own changes.
+
+Step history (and so the tracker, the exchange mark and the speeds) started when this went live: older orders have two steps, Ordered and their status at the time. Moving a step back along Ordered → Shipped → Delivered, or changing back within 10 minutes, counts as fixing a mistake rather than a new step.
 
 ## Run it on your computer
 
@@ -58,4 +63,4 @@ Nothing to set up on Railway: the app makes its notification keys on first start
 
 - `server/`: Node + Express API, Postgres (`pg` on Railway, embedded PGlite locally); `push.js` sends the notifications (Web Push)
 - `public/`: the web app (plain HTML, CSS, JavaScript)
-- `mockups/`: the original design mockup
+- `mockups/`: design mockups (the original, and `history/` for the tracker, profiles and Updates)

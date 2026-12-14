@@ -61,11 +61,25 @@ export { query, tx, close, kind };
 // bytea comes back as a Buffer from pg and a Uint8Array from PGlite.
 export const toBuffer = (v) => (v == null ? null : Buffer.from(v));
 
+// Orders from before history was kept get two steps: Ordered on the order date, then their current status
+// (with its date if they had one). Runs on every start; only touches orders with no history yet.
+const BACKFILL = `
+  insert into order_events (order_id, status, on_date, rating, created_at)
+  select o.id, s.status, s.on_date, s.rating, o.created_at
+  from orders o cross join lateral (values (0, 'ordered', o.ordered_on, null::int), (1, o.status, o.resolved_on, o.rating)) as s(n, status, on_date, rating)
+  where not exists (select 1 from order_events e where e.order_id = o.id) and (s.n = 0 or o.status <> 'ordered')
+  order by o.id, s.n`;
+
 export async function migrate() {
   await exec(fs.readFileSync(path.join(here, "schema.sql"), "utf8"));
   const { rows } = await query("select value from meta where key = 'seeded'");
-  if (rows.length) return false;
+  const seeding = !rows.length;
+  if (seeding) await seed();
+  await query(BACKFILL);
+  return seeding;
+}
 
+async function seed() {
   await tx(async (q) => {
     for (const [i, p] of PEOPLE.entries()) {
       await q("insert into people (name, bg, fg, position) values ($1, $2, $3, $4) on conflict do nothing", [p.name, p.bg, p.fg, i]);
@@ -84,5 +98,4 @@ export async function migrate() {
     }
     await q("insert into meta (key, value) values ('seeded', $1)", [new Date().toISOString()]);
   });
-  return true;
 }

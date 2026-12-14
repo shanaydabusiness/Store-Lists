@@ -8,6 +8,9 @@ import { logoForName, cleanDomain } from "./logos.js";
 import { unfurl } from "./unfurl.js";
 import * as push from "./push.js";
 import * as followups from "./followups.js";
+import "../public/tracker.js";
+
+const { plan: planSteps } = globalThis.Tracker;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -20,6 +23,9 @@ const bad = (msg) => { throw new HttpError(400, msg); };
 const STATUSES = ["ordered", "shipped", "delivered", "exchange", "credited", "failed"];
 const RESOLVED = ["delivered", "credited", "failed"]; // finished: these get a "… on" date
 const RATED = ["exchange", "credited", "failed"];
+const LABEL = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Fulfilled", failed: "Failed" };
+const todayUtc = () => new Date().toISOString().slice(0, 10);
+const shortDate = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const text = (v, field, max = 120, { optional = false } = {}) => {
@@ -57,19 +63,75 @@ async function person(v) {
   return name;
 }
 
+// on: the date the order reached this status (every status but Ordered asks for one). Older pages send only
+// resolved, for Delivered, Fulfilled and Failed.
 function orderFields(b) {
   const status = STATUSES.includes(b.status) ? b.status : bad("Pick a status.");
   const orderedOn = date(b.date, "Order date");
-  const resolvedOn = RESOLVED.includes(status) ? date(b.resolved, "Resolved date", { optional: true }) : null;
-  if (resolvedOn && resolvedOn < orderedOn) bad("The resolved date is before the order date.");
+  const stepOn = status === "ordered" ? orderedOn
+    : date(b.on ?? b.resolved, "Date", { optional: true }) || todayUtc();
+  const resolvedOn = RESOLVED.includes(status) ? stepOn : null;
+  if (stepOn < orderedOn) bad("That date is before the order date.");
   const rating = RATED.includes(status) && b.rating ? Number(b.rating) : null;
   if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) bad("Rating must be 1 to 5 stars.");
-  return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, resolvedOn, rating };
+  return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, stepOn, resolvedOn, rating };
 }
 
 // Who's using this device (set in the app's Notifications sheet), so their own changes don't notify them.
 const actor = (req) => (req.get("x-person") || "").trim().slice(0, 40) || null;
+// The same, for Updates: only names of people on the list count.
+async function actorName(req) {
+  const n = actor(req);
+  if (!n) return null;
+  const { rows } = await query("select 1 from people where name = $1", [n]);
+  return rows.length ? n : null;
+}
 const orderInfo = (id, f, by) => ({ id, store: f.store, amount: f.amount / 100, status: f.status, person: by, rating: f.rating });
+
+// Bring an order's steps in line with what was just saved (see public/tracker.js for when a change is a fix
+// rather than a new step). Returns the id of the step added, if one was.
+async function saveSteps(q, orderId, f) {
+  const { rows } = await q("select id, status, on_date, rating, created_at from order_events where order_id = $1 order by id", [orderId]);
+  let steps = rows.map((r) => ({ id: r.id, s: r.status, on: r.on_date, r: r.rating, at: new Date(r.created_at).getTime() }));
+  if (!steps.length) {
+    const { rows: [r] } = await q("insert into order_events (order_id, status, on_date) values ($1, 'ordered', $2) returning id", [orderId, f.orderedOn]);
+    steps = [{ id: r.id, s: "ordered", on: f.orderedOn, at: Date.now() }];
+  } else if (steps[0].s === "ordered" && steps[0].on !== f.orderedOn) {
+    await q("update order_events set on_date = $1 where id = $2", [f.orderedOn, steps[0].id]);
+    steps[0].on = f.orderedOn;
+  }
+  const { keep, add } = planSteps(steps, f.status, Date.now());
+  const dropped = steps.slice(keep + 1).map((x) => x.id);
+  if (dropped.length) await q("delete from order_events where id = any($1::int[])", [dropped]);
+  steps = steps.slice(0, keep + 1);
+  let added = null;
+  if (add) {
+    const { rows: [r] } = await q("insert into order_events (order_id, status, on_date, rating) values ($1, $2, $3, $4) returning id",
+      [orderId, f.status, f.stepOn, f.rating]);
+    added = r.id;
+    steps.push({ id: r.id, s: f.status, on: f.stepOn });
+  } else if (f.status !== "ordered") {
+    const cur = steps[steps.length - 1];
+    await q("update order_events set on_date = $1, rating = $2 where id = $3", [f.stepOn, f.rating, cur.id]);
+    cur.on = f.stepOn;
+  }
+  // The dates have to run in order
+  let prev = null;
+  for (const [i, x] of steps.entries()) {
+    if (!x.on) continue;
+    if (prev && x.on < prev.on) {
+      bad(i === steps.length - 1
+        ? `That date is before it was marked ${LABEL[prev.s]} (${shortDate(prev.on)}).`
+        : `The order date is after it was marked ${LABEL[x.s]} (${shortDate(x.on)}).`);
+    }
+    prev = x;
+  }
+  return added;
+}
+
+const logActivity = (q, kind, who, refs = {}) => q(
+  "insert into activity (kind, actor, order_id, event_id, store_id, plan_id, person) values ($1, $2, $3, $4, $5, $6, $7)",
+  [kind, who, refs.order ?? null, refs.event ?? null, refs.store ?? null, refs.plan ?? null, refs.person ?? null]);
 
 async function savePhoto(q, dataUrl) {
   const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl || "");
@@ -82,7 +144,7 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, orders, plans, items, budgets, follow] = await Promise.all([
+  const [people, categories, stores, orders, plans, items, budgets, follow, events, activity] = await Promise.all([
     query("select name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
@@ -93,7 +155,19 @@ app.get("/api/state", async (req, res) => {
            from plan_items order by created_at, id`),
     query("select store_key, cents from budgets"),
     query("select order_id, person, note, due_on, reminded, reminded_on from follow_ups order by due_on, id"),
+    query("select id, order_id, status, on_date, rating, created_at from order_events order by order_id, id"),
+    // the last 30 days of Updates (each device filters out its own and works out what's new to it)
+    query(`select a.id, a.kind, a.actor, a.created_at, a.order_id, a.event_id, a.plan_id, a.person,
+             s.name as store_name, c.name as category, p.store as plan_store, p.person as plan_person
+           from activity a left join stores s on s.id = a.store_id left join categories c on c.id = s.category_id
+             left join plans p on p.id = a.plan_id
+           where a.created_at > now() - interval '30 days' order by a.created_at desc, a.id desc limit 300`),
   ]);
+  const stepsOf = new Map();
+  for (const e of events.rows) {
+    if (!stepsOf.has(e.order_id)) stepsOf.set(e.order_id, []);
+    stepsOf.get(e.order_id).push({ id: e.id, s: e.status, on: e.on_date || undefined, r: e.rating || undefined, at: new Date(e.created_at).getTime() });
+  }
   res.set("cache-control", "no-store").json({
     people: people.rows,
     categories: categories.rows.map((c) => ({
@@ -104,7 +178,7 @@ app.get("/api/state", async (req, res) => {
     })),
     orders: orders.rows.map((o) => ({
       id: o.id, store: o.store, amount: o.amount_cents / 100, date: o.ordered_on, status: o.status,
-      by: o.person, resolved: o.resolved_on || undefined, rating: o.rating || undefined,
+      by: o.person, resolved: o.resolved_on || undefined, rating: o.rating || undefined, steps: stepsOf.get(o.id) || [],
     })),
     plans: plans.rows.map((p) => ({
       id: p.id, store: p.store, person: p.person,
@@ -117,35 +191,56 @@ app.get("/api/state", async (req, res) => {
     followUps: follow.rows.map((f) => ({
       order: f.order_id, by: f.person, note: f.note, due: f.due_on, reminded: f.reminded, remindedOn: f.reminded_on || undefined,
     })),
+    activity: activity.rows.map((a) => ({
+      id: a.id, k: a.kind, by: a.actor || undefined, at: new Date(a.created_at).getTime(), order: a.order_id || undefined,
+      step: a.event_id || undefined, plan: a.plan_id || undefined, for: a.person || undefined,
+      store: a.store_name || undefined, cat: a.category || undefined, planStore: a.plan_store || undefined, planFor: a.plan_person || undefined,
+    })),
+    now: Date.now(),
   });
 });
 
 /* ---------------- orders ---------------- */
-app.post("/api/orders", async (req, res) => {
-  const f = orderFields(req.body);
-  const by = await person(req.body.by);
-  const { rows } = await query(
+async function createOrder(q, f, by, who) {
+  const { rows: [order] } = await q(
     `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating)
      values ($1, $2, $3, $4, $5, $6, $7) returning id`,
     [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating]
   );
-  push.orderCreated(orderInfo(rows[0].id, f, by), actor(req));
-  res.status(201).json({ id: rows[0].id });
+  await saveSteps(q, order.id, f);
+  await logActivity(q, "order", who, { order: order.id });
+  return order.id;
+}
+
+app.post("/api/orders", async (req, res) => {
+  const f = orderFields(req.body);
+  const by = await person(req.body.by);
+  const who = await actorName(req);
+  const orderId = await tx((q) => createOrder(q, f, by, who));
+  push.orderCreated(orderInfo(orderId, f, by), actor(req));
+  res.status(201).json({ id: orderId });
 });
 
 app.patch("/api/orders/:id", async (req, res) => {
   const f = orderFields(req.body);
   const by = await person(req.body.by);
   const orderId = id(req.params.id);
-  const { rows: [before] } = await query(
-    `update orders o set store = $1, amount_cents = $2, ordered_on = $3, status = $4, person = $5, resolved_on = $6, rating = $7
-     from (select id, status from orders where id = $8 for update) old
-     where o.id = old.id returning old.status`,
-    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, orderId]
-  );
-  if (!before) throw new HttpError(404, "That order no longer exists.");
+  const who = await actorName(req);
+  const before = await tx(async (q) => {
+    const { rows: [old] } = await q("select status from orders where id = $1 for update", [orderId]);
+    if (!old) throw new HttpError(404, "That order no longer exists.");
+    await q(`update orders set store = $1, amount_cents = $2, ordered_on = $3, status = $4, person = $5, resolved_on = $6, rating = $7
+             where id = $8`, [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, orderId]);
+    // A new step is an update for everyone else; a fix (an undone step) isn't, and takes its update away with it
+    const added = await saveSteps(q, orderId, f);
+    if (added) await logActivity(q, "status", who, { order: orderId, event: added });
+    return old;
+  });
   // Follow-ups are only for Ordered, Shipped and Delivered orders: moving to Exchange, Fulfilled or Failed clears it
-  if (!FOLLOW_UP_STATUSES.includes(f.status)) await query("delete from follow_ups where order_id = $1", [orderId]);
+  if (!FOLLOW_UP_STATUSES.includes(f.status)) {
+    await query("delete from follow_ups where order_id = $1", [orderId]);
+    await query("delete from activity where kind = 'follow' and order_id = $1", [orderId]);
+  }
   push.orderChanged(before, orderInfo(orderId, f, by), actor(req));
   res.json({ ok: true });
 });
@@ -169,12 +264,18 @@ app.put("/api/orders/:id/follow-up", async (req, res) => {
   const { rows: [order] } = await query("select status from orders where id = $1", [orderId]);
   if (!order) throw new HttpError(404, "That order no longer exists.");
   if (!FOLLOW_UP_STATUSES.includes(order.status)) bad("Follow-ups are only for ordered, shipped and delivered orders.");
+  const { rows: [prev] } = await query("select person from follow_ups where order_id = $1", [orderId]);
   await query(`insert into follow_ups (order_id, person, note, due_on, tz) values ($1, $2, $3, $4, $5)
                on conflict (order_id) do update set person = excluded.person, note = excluded.note, tz = excluded.tz,
                  due_on = excluded.due_on,
                  reminded = case when follow_ups.due_on = excluded.due_on then follow_ups.reminded else 0 end,
                  reminded_on = case when follow_ups.due_on = excluded.due_on then follow_ups.reminded_on else null end`,
     [orderId, by, note, due, tz]);
+  // An update for the person it's for (a new reminder, or one handed to someone else)
+  if (!prev || prev.person !== by) {
+    await query("delete from activity where kind = 'follow' and order_id = $1", [orderId]);
+    await logActivity(query, "follow", await actorName(req), { order: orderId, person: by });
+  }
   followups.check().catch(() => {}); // a date that's already passed gets its reminder straight away
   res.json({ ok: true });
 });
@@ -182,6 +283,7 @@ app.put("/api/orders/:id/follow-up", async (req, res) => {
 // Done (or removed)
 app.delete("/api/orders/:id/follow-up", async (req, res) => {
   await query("delete from follow_ups where order_id = $1", [id(req.params.id)]);
+  await query("delete from activity where kind = 'follow' and order_id = $1", [id(req.params.id)]);
   res.json({ ok: true });
 });
 
@@ -200,6 +302,7 @@ app.post("/api/stores", async (req, res) => {
   if (dup.length) bad(`${dup[0].name} is already on the list, under ${dup[0].category}.`);
   const { rows } = await query("insert into stores (name, category_id, domain) values ($1, $2, $3) returning id",
     [name, cat, cleanDomain(req.body.domain)]);
+  await logActivity(query, "store", await actorName(req), { store: rows[0].id });
   push.storeAdded({ id: rows[0].id, name, category: text(req.body.category, "Category") }, actor(req));
   res.status(201).json({ id: rows[0].id });
 });
@@ -267,11 +370,13 @@ app.post("/api/plans", async (req, res) => {
     if (!names.some((n) => n.toLowerCase() === store.toLowerCase())) names.push(store);
   }
   const added = [], skipped = [];
+  const by = await actorName(req);
   await tx(async (q) => {
     for (const store of names) {
       const { rows } = await q(`insert into plans (store, person) values ($1, $2)
                                 on conflict (person, lower(store)) do nothing returning id`, [store, who]);
-      if (rows.length) added.push({ id: rows[0].id, store }); else skipped.push(store);
+      if (rows.length) { added.push({ id: rows[0].id, store }); await logActivity(q, "next", by, { plan: rows[0].id }); }
+      else skipped.push(store);
     }
   });
   res.status(201).json({ added, skipped });
@@ -291,12 +396,9 @@ app.post("/api/plans/:id/complete", async (req, res) => {
   const f = orderFields(req.body);
   const by = await person(req.body.by);
   const planId = id(req.params.id);
+  const who = await actorName(req);
   const orderId = await tx(async (q) => {
-    const { rows: [order] } = await q(
-      `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating)
-       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-      [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating]
-    );
+    const order = { id: await createOrder(q, f, by, who) };
     const { rows } = await q("delete from plan_items where plan_id = $1 returning photo_id", [planId]);
     for (const r of rows) if (r.photo_id) await q("delete from photos where id = $1", [r.photo_id]);
     await q("delete from plans where id = $1", [planId]);
@@ -482,6 +584,9 @@ const seeded = await migrate();
 await query(`delete from photos where created_at < now() - interval '1 day'
              and id not in (select photo_id from plan_items where photo_id is not null)`);
 await push.vapidKeys();
+// Updates are kept for 30 days (a little longer, so nothing vanishes early)
+const pruneActivity = () => query("delete from activity where created_at < now() - interval '45 days'").catch(() => {});
+pruneActivity(); setInterval(pruneActivity, 864e5).unref();
 followups.start();
 // A redeploy stops this server: send any notifications still in their one-minute hold first.
 for (const sig of ["SIGTERM", "SIGINT"]) {

@@ -15,12 +15,16 @@ let STORE_ADDED = {};     // lower-case store name -> when it was added (ISO), i
 let plans = [];
 let budgets = {};         // lower-case store name -> budget in dollars
 let followUps = [];       // [{ order: id, by, note, due, reminded, remindedOn }]: one per order at most
+let activity = [];        // Updates: the last 30 days of what people did, newest first
+let SERVER_NOW = Date.now(); // the server's clock at the last load (Updates "seen" times use it, not this device's)
 
 // No sign-in: this device remembers the last person picked.
 const remember = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k)) : localStorage.setItem(k, v); } catch (e) {} return v; };
 let LAST_BY = remember("lastBy");
 
 async function api(method, url, body) {
+  // The first change saved on a device with no name picked asks once who's using it (for Updates)
+  if (method !== "GET" && !/^\/api\/(push|unfurl)/.test(url) && !remember("me")) await askWho();
   const headers = body ? { "content-type": "application/json" } : {};
   const me = remember("me"); if (me) headers["x-person"] = me; // so your own changes don't notify your other devices
   const res = await fetch(url, {
@@ -44,6 +48,8 @@ async function load() {
   plans = st.plans;
   budgets = st.budgets || {};
   followUps = st.followUps || [];
+  activity = st.activity || [];
+  SERVER_NOW = st.now || Date.now();
   pruneFilters();
 }
 async function refresh() { await load(); renderAll(); }
@@ -138,7 +144,7 @@ const bar = (v, max) => `<span class="xbar" aria-hidden="true"><i style="width:$
 const xrow = (o, extra = "") => `
   <button type="button" class="xrow" data-id="${o.id}">
     ${tile(o.store)}
-    <div class="info"><div class="xname">${esc(o.store)}</div><div class="meta num">${dateLine(o)}${extra}</div></div>
+    <div class="info"><div class="xname">${esc(o.store)}</div><div class="meta num">${dateLine(o)}${xmark(o)}${extra}</div></div>
     <div class="amount num">${money.format(o.amount)}</div>
     <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
   </button>`;
@@ -202,6 +208,9 @@ function renderStatModal() {
   $("#statTitle").textContent = title;
   $("#statSub").textContent = sub;
   $("#statBody").innerHTML = html;
+  const who = statUI.open === "top" && statUI.person;
+  $("#statFoot").hidden = !who;
+  $("#statFoot").innerHTML = who ? `<button type="button" class="pf-link" data-person="${esc(who)}">${avatar(who)}<span>View ${esc(who)}'s profile<small>Every month, speeds, exchanges</small></span>${CHEV}</button>` : "";
 }
 
 function statTop(fallback) {
@@ -291,12 +300,16 @@ $("#statBody").addEventListener("click", e => {
     [...document.querySelectorAll("#statBody .rk")].find(b => b.dataset.person === rk.dataset.person)?.scrollIntoView({ block: "nearest" });
     return;
   }
+  const who = t.closest(".who-x"); if (who) { const o = orderById(+who.closest(".xrow").dataset.id); closeStat(); return openPerson(o?.by); }
   const r = t.closest(".xrow"); if (r) return openSheet(+r.dataset.id);
   const s = t.closest(".xs"); if (s) { closeStat(); openStore(s.dataset.store); }
 });
+// Top shopper: the open person's profile, at the bottom of the modal
+$("#statFoot").addEventListener("click", e => { const b = e.target.closest("[data-person]"); if (b) { closeStat(); openPerson(b.dataset.person); } });
 
 /* Orders filters: Status, Person, Category (the store's category on The List) and Date, each a small menu. */
 const OTHER_CAT = "Other";
+const EVER_X = "ever-exchange"; // Status filter: exchanged at some point, whatever it says now
 const DATES = [["any", "Any time"], ["month", "This month"], ["30", "Last 30 days"], ["90", "Last 3 months"], ["year", "This year"]];
 // Single-choice filters ("any" means off); the rest pick any number of values
 const RADIO = { date: DATES };
@@ -327,7 +340,7 @@ const inRadio = (k, v, o) => inDate(o, v);
 // Does an order pass every filter (and the search), skipping one filter so its own menu can count what each choice would give?
 function passes(o, skip) {
   const f = state.f, q = state.q.trim().toLowerCase();
-  if (skip !== "status" && f.status.size && !f.status.has(o.status)) return false;
+  if (skip !== "status" && f.status.size && !f.status.has(o.status) && !(f.status.has(EVER_X) && exchanges(o))) return false;
   if (skip !== "person" && f.person.size && !f.person.has(o.by)) return false;
   if (skip !== "cat" && f.cat.size && !catsOf(o.store).some(c => f.cat.has(c))) return false;
   for (const k in RADIO) if (skip !== k && !inRadio(k, f[k], o)) return false;
@@ -337,7 +350,7 @@ function passes(o, skip) {
 // Picked values that no longer exist (a person or category removed meanwhile) would hide everything, so drop them.
 function pruneFilters() {
   const keep = (k, ok) => state.f[k].forEach(v => { if (!ok.includes(v)) state.f[k].delete(v); });
-  keep("status", STATUSES); keep("person", peopleInOrders()); keep("cat", catNames());
+  keep("status", [...STATUSES, EVER_X]); keep("person", peopleInOrders()); keep("cat", catNames());
   for (const k in RADIO) if (!RADIO[k].some(([v]) => v === state.f[k])) state.f[k] = "any";
   if (!SORTS.some(([v]) => v === state.sort)) state.sort = "new";
 }
@@ -350,7 +363,7 @@ function filterLabel(k) {
   const set = f[k];
   if (set.size === 1) {
     const v = [...set][0];
-    if (k === "status") return `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`;
+    if (k === "status") return v === EVER_X ? `<span class="xmark solo">${SWAP(13)}</span>Ever exchanged` : `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`;
     if (k === "person") return `${avatar(v)}${esc(v)}`;
     return esc(v);
   }
@@ -385,7 +398,10 @@ function menuItems(k) {
   const count = test => orders.filter(o => passes(o, k) && test(o)).length;
   if (k === "sort") return SORTS.map(([v, l]) => ({ v, label: l, n: null, on: state.sort === v, radio: true }));
   if (k in RADIO) return RADIO[k].map(([v, l]) => ({ v, label: l, n: count(o => inRadio(k, v, o)), on: f[k] === v, radio: true }));
-  if (k === "status") return STATUSES.map(v => ({ v, label: `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`, n: count(o => o.status === v), on: f.status.has(v) }));
+  if (k === "status") return [...STATUSES.map(v => ({ v, label: `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`, n: count(o => o.status === v), on: f.status.has(v) })),
+    { sep: "History" },
+    { v: EVER_X, label: `<span class="xmark solo">${SWAP(13)}</span>Ever exchanged`, n: count(o => exchanges(o) > 0), on: f.status.has(EVER_X),
+      note: "Orders that were exchanged at some point, whatever they say now." }];
   if (k === "person") return peopleInOrders().map(v => ({ v, label: `${avatar(v)}${esc(v)}`, n: count(o => o.by === v), on: f.person.has(v) }));
   // Categories nobody has ordered from stay out of the way (unless picked)
   return catNames()
@@ -402,10 +418,10 @@ function renderMenu() {
     <div class="fmenu-head"><span>${FILTER_NAME[k]}</span>
       ${picked ? `<button type="button" class="linkbtn" data-clear="${k}">Clear</button>` : ""}
       <button type="button" class="linkbtn fmenu-done" data-done>Done</button></div>
-    <div class="fmenu-list">${items.map(x => `
+    <div class="fmenu-list">${items.map(x => x.sep ? `<div class="fsep" role="presentation">${x.sep}</div>` : `
       <button type="button" class="fitem${x.on ? " on" : ""}${x.n === 0 ? " zero" : ""}" role="${x.radio ? "menuitemradio" : "menuitemcheckbox"}" aria-checked="${x.on}" data-v="${esc(x.v)}">
         <span class="fcheck">${x.on ? FCHECK : ""}</span><span class="fi-label">${x.label}</span><span class="fn num">${x.n ?? ""}</span>
-      </button>`).join("")}</div>`;
+      </button>${x.note ? `<p class="fnote">${x.note}</p>` : ""}`).join("")}</div>`;
 }
 
 function placeMenu() {
@@ -489,10 +505,27 @@ function renderList() {
   }).join("");
 }
 
-// "11/24 → 11/29 5d" once an order is finished; just the order date while it's open.
-const dateLine = o => o.resolved
-  ? `${md(o.date)}<span class="arrow" aria-label="to">→</span>${md(o.resolved)}<span class="dur" data-s="${o.status}">${days(o.date, o.resolved)}d</span>`
-  : md(o.date);
+// The tracker: "12/3 → 12/9" then one bubble per status change, the days since the step before, coloured by the
+// status it reached (2d to Shipped, then 4d to Delivered). An order that's only been ordered shows just its date.
+const dlabel = n => `${n} day${n === 1 ? "" : "s"}`;
+const stepsOf = o => o.steps?.length ? o.steps : [{ s: "ordered", on: o.date }];
+function trackGaps(o) {
+  const out = []; let prev = null;
+  stepsOf(o).forEach((x, i) => { if (i && x.on && prev) out.push({ s: x.s, d: days(prev.on, x.on) }); if (x.on) prev = x; });
+  return out;
+}
+function dateLine(o) {
+  const gaps = trackGaps(o);
+  if (!gaps.length) return md(o.date);
+  const end = stepsOf(o).filter(x => x.on).at(-1).on;
+  const words = gaps.map(g => `${dlabel(g.d)} to ${LABEL[g.s]}`).join(", then ");
+  return `${md(o.date)}<span class="arrow" aria-label="to">→</span>${md(end)}<span class="segs" role="img" aria-label="${words}">${gaps.map(g =>
+    `<span class="dur" data-s="${g.s}" title="${dlabel(g.d)} to ${LABEL[g.s]}">${g.d}d</span>`).join("")}</span>`;
+}
+// Exchanged at some point. While the pill says something else, a small swap mark keeps that visible.
+const exchanges = o => stepsOf(o).filter(x => x.s === "exchange").length;
+const SWAP = (sz = 12) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>`;
+const xmark = o => { const n = exchanges(o); return n && o.status !== "exchange" ? `<span class="xmark" title="Exchanged before" aria-label="Exchanged before${n > 1 ? `, ${n} times` : ""}">${SWAP(12)}${n > 1 ? `<b>${n}</b>` : ""}</span>` : ""; };
 
 function row(o) {
   const dates = dateLine(o);
@@ -501,7 +534,7 @@ function row(o) {
       ${tile(o.store)}
       <div class="info">
         <div class="name">${esc(o.store)}</div>
-        <div class="meta num">${dates}<span class="who-inline">${avatar(o.by)}</span>${o.rating ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}</div>
+        <div class="meta num">${dates}<span class="who-inline">${avatar(o.by)}</span>${o.rating && stepsOf(o).length <= 2 ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${xmark(o)}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}</div>
       </div>
       <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
       <div class="who" title="${esc(o.by)}" aria-label="Ordered by ${esc(o.by)}">${avatar(o.by)}</div>
@@ -522,13 +555,14 @@ let drawerStore = null;
 const sameStore = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 function openStore(name) {
+  closePerson();
   drawerStore = name;
   renderDrawer();
   $("#drawer").classList.add("open"); $("#drawerBg").classList.add("open");
   $("#drawer").scrollTop = 0;
   setTimeout(() => $("#dClose").focus(), 50);
 }
-function closeStore() { drawerStore = null; $("#drawer").classList.remove("open"); $("#drawerBg").classList.remove("open"); }
+function closeStore() { drawerStore = null; $("#drawer").classList.remove("open"); if (!pfUI.name) $("#drawerBg").classList.remove("open"); }
 
 function renderDrawer() {
   if (!drawerStore) return;
@@ -572,11 +606,150 @@ function renderDrawer() {
     return `
       <button class="drow" data-id="${o.id}">
         ${avatar(o.by)}
-        <div class="info"><div class="amt num">${money.format(o.amount)}</div><div class="meta num">${dates}</div></div>
+        <div class="info"><div class="amt num">${money.format(o.amount)}</div><div class="meta num">${dates}${xmark(o)}</div></div>
         <div class="end"><span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>${o.rating ? stars(o.rating, 12) : ""}</div>
       </button>`;
   }).join("") : `<div class="d-empty">No orders from ${esc(name)} yet.</div>`;
 }
+
+/* ---------------- A person's profile ---------------- */
+// Tap someone's avatar on an order (or View profile in Top shopper): their totals, how fast their orders get
+// delivered and fulfilled compared with everyone, exchanges, where everything stands, then month by month.
+const pfUI = { name: null, month: null };
+const firstOn = (o, st) => stepsOf(o).find(x => x.s === st && x.on)?.on;
+const toDeliver = o => { const d = firstOn(o, "delivered"); return d ? days(o.date, d) : null; };
+const toFulfill = o => { const d = firstOn(o, "credited"); return d ? days(o.date, d) : null; };
+// From each Exchange to whatever came next
+const settleTimes = o => stepsOf(o).flatMap((x, i, all) => x.s === "exchange" && x.on && all[i + 1]?.on ? [days(x.on, all[i + 1].on)] : []);
+const avgOf = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+const avgDays = (list, fn) => avgOf(list.map(fn).filter(v => v !== null));
+const fmtD = v => v === null ? "—" : `${Math.round(v * 10) / 10}d`;
+const monthLabel = k => k.startsWith(TODAY.slice(0, 4)) ? parse(k + "-01").toLocaleDateString("en-US", { month: "long" }) : monthName(k, true);
+
+function openPerson(name) {
+  if (!name) return;
+  closeStore();
+  pfUI.name = name; pfUI.month = null;
+  renderPerson();
+  $("#pf").classList.add("open"); $("#drawerBg").classList.add("open");
+  $("#pf").scrollTop = 0;
+  setTimeout(() => $("#pfClose")?.focus(), 50);
+}
+function closePerson() { if (!pfUI.name) return; pfUI.name = null; $("#pf").classList.remove("open"); if (!drawerStore) $("#drawerBg").classList.remove("open"); }
+
+function renderPerson() {
+  const name = pfUI.name; if (!name) return;
+  const list = orders.filter(o => o.by === name).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const head = `
+    <div class="d-head pf-head">${avatar(name).replace('class="av"', 'class="av pf-av"')}
+      <div><h2 id="pfTitle">${esc(name)}</h2><p>${list.length ? `${nOrders(list.length)} since ${monthName(list[list.length - 1].date.slice(0, 7), true)}` : "No orders yet"}</p></div>
+      <button type="button" class="icon-btn" id="pfClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+  if (!list.length) { $("#pf").innerHTML = head + `<div class="d-empty">${esc(name)} hasn't ordered anything yet.</div>`; return; }
+
+  // Badges: rank this month and all time, and their most-ordered store
+  const monthKey = TODAY.slice(0, 7);
+  const rankIn = pool => shopperRanks(pool).find(r => r.name === name)?.rank;
+  const rMonth = rankIn(orders.filter(o => o.date.startsWith(monthKey))), rAll = rankIn(orders);
+  const byStore = new Map();
+  list.forEach(o => { const k = o.store.toLowerCase(); if (!byStore.has(k)) byStore.set(k, { store: o.store, l: [] }); byStore.get(k).l.push(o); });
+  const stores = [...byStore.values()].map(x => ({ ...x, amt: sumAmt(x.l) }));
+  const fav = [...stores].sort((a, b) => b.l.length - a.l.length || b.amt - a.amt)[0];
+  const badges = [
+    rMonth ? `<span class="pf-badge${rMonth === 1 ? " first" : ""}">#${rMonth} this month</span>` : "",
+    rAll ? `<span class="pf-badge">#${rAll} all time</span>` : "",
+    fav.l.length > 1 ? `<span class="pf-badge">Shops most at ${esc(fav.store)}</span>` : "",
+  ].join("");
+
+  // Tiles
+  const total = sumAmt(list);
+  const [fy, fm] = list[list.length - 1].date.split("-").map(Number), [ty, tm] = TODAY.split("-").map(Number);
+  const span = (ty - fy) * 12 + (tm - fm) + 1;
+  const del = avgDays(list, toDeliver), ful = avgDays(list, toFulfill);
+  const allDel = avgDays(orders, toDeliver), allFul = avgDays(orders, toFulfill);
+  const cmp = (v, all) => {
+    if (v === null || all === null) return "";
+    const d = Math.round((all - v) * 10) / 10;
+    return d > 0 ? `<span class="cmp good">${d}d faster</span> than everyone` : d < 0 ? `<span class="cmp bad">${-d}d slower</span> than everyone` : "Same as everyone";
+  };
+  const xo = list.filter(o => exchanges(o)), settle = avgOf(list.flatMap(settleTimes));
+  const failed = list.filter(o => o.status === "failed");
+  const nDel = list.filter(o => toDeliver(o) !== null).length, nFul = list.filter(o => toFulfill(o) !== null).length;
+  const tiles = [
+    ["Total spent", `<span class="grad">${money.format(total)}</span>`, `${money.format(total / span)} a month on average`],
+    ["Orders", list.length, `${money.format(total / list.length)} average order`],
+    ["Avg to deliver", fmtD(del), del === null ? "Nothing delivered yet" : cmp(del, allDel) || `From ${nOrders(nDel)}`],
+    ["Avg to fulfill", fmtD(ful), ful === null ? "Nothing fulfilled yet" : cmp(ful, allFul) || `From ${nOrders(nFul)}`],
+    ["Exchanges", xo.length, xo.length ? `${Math.round(xo.length / list.length * 100)}% of orders${settle !== null ? ` · settled in ${fmtD(settle)} on average` : ""}` : "None"],
+    ["Failed", failed.length, failed.length ? failed.slice(0, 3).map(o => `${esc(o.store)}, ${parse(o.date).toLocaleDateString("en-US", { month: "short" })}`).join(" · ") + (failed.length > 3 ? ` · +${failed.length - 3}` : "") : "None"],
+  ].map(([l, v, sub]) => `<div class="stat"><div class="stat-label">${l}</div><div class="stat-value num">${v}</div><div class="stat-sub">${sub}</div></div>`).join("");
+
+  // Where everything stands now
+  const mix = STATUSES.map(st => [st, list.filter(o => o.status === st).length]).filter(([, n]) => n);
+  const mixHtml = `
+    <div class="pf-card"><div class="pf-card-h"><h4>Where they stand</h4><span>${nOrders(list.length)}</span></div>
+      <div class="mix" role="img" aria-label="${mix.map(([st, n]) => `${n} ${LABEL[st]}`).join(", ")}">${mix.map(([st, n]) => `<i data-s="${st}" style="flex:${n}"></i>`).join("")}</div>
+      <div class="mix-key">${mix.map(([st, n]) => `<span><i class="fdot" data-s="${st}"></i>${LABEL[st]} <b class="num">${n}</b></span>`).join("")}</div></div>`;
+
+  // Month by month (tap one for its orders)
+  const months = [...new Set(list.map(o => o.date.slice(0, 7)))];
+  const max = Math.max(...months.map(k => sumAmt(list.filter(o => o.date.startsWith(k)))));
+  const monthRows = months.map(k => {
+    const l = list.filter(o => o.date.startsWith(k)), amt = sumAmt(l), on = pfUI.month === k;
+    const d = avgDays(l, toDeliver), f = avgDays(l, toFulfill), x = l.filter(o => exchanges(o)).length, fl = l.filter(o => o.status === "failed").length;
+    const kpis = [
+      d !== null ? `<span class="kpi" data-s="delivered">Deliver <b>${fmtD(d)}</b></span>` : "",
+      f !== null ? `<span class="kpi" data-s="credited">Fulfill <b>${fmtD(f)}</b></span>` : "",
+      x ? `<span class="kpi" data-s="exchange">${SWAP(11)}<b>${x}</b> exchanged</span>` : "",
+      fl ? `<span class="kpi" data-s="failed"><b>${fl}</b> failed</span>` : "",
+    ].join("") || `<span class="kpi muted">Nothing delivered yet</span>`;
+    return `
+      <div class="pm-wrap${on ? " on" : ""}">
+        <button type="button" class="pm" data-month="${k}" aria-expanded="${on}">
+          <span class="pm-l"><b>${monthLabel(k)}</b><small class="num">${nOrders(l.length)}</small></span>
+          ${bar(amt, max)}
+          <span class="amount num">${money.format(amt)}</span>${CHEV_DOWN}
+          <span class="pm-k">${kpis}</span>
+        </button>
+        ${on ? `<div class="rk-orders">${l.map(o => xrow(o)).join("")}</div>` : ""}
+      </div>`;
+  }).join("");
+
+  // Top stores, by what they spent
+  const top = [...stores].sort((a, b) => b.amt - a.amt).slice(0, 5);
+  const storeRows = top.map(t => `
+      <button type="button" class="xs" data-store="${esc(t.store)}">${tile(t.store)}
+        <span class="rk-who"><span class="rk-name">${esc(t.store)}</span><span class="rk-sub num">${nOrders(t.l.length)}</span></span>
+        ${bar(t.amt, top[0].amt)}
+        <span class="amount num">${money.format(t.amt)}</span>
+      </button>`).join("");
+
+  $("#pf").innerHTML = head + (badges ? `<div class="pf-badges">${badges}</div>` : "") + `
+    <div class="d-stats pf-tiles">${tiles}</div>
+    ${mixHtml}
+    <h3 class="d-title">Month by month</h3>
+    <div class="pf-list">${monthRows}</div>
+    <h3 class="d-title">Top stores</h3>
+    <div class="pf-list">${storeRows}</div>
+    <div class="d-actions solo"><button type="button" class="btn btn-ghost" id="pfAll">See all of ${esc(name)}'s orders</button></div>`;
+}
+
+$("#pf").addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("#pfClose")) return closePerson();
+  const m = t.closest(".pm");
+  if (m) {
+    pfUI.month = pfUI.month === m.dataset.month ? null : m.dataset.month; renderPerson();
+    document.querySelector(`#pf .pm[data-month="${m.dataset.month}"]`)?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  const r = t.closest(".xrow"); if (r) return openSheet(+r.dataset.id);
+  const st = t.closest(".xs"); if (st) return openStore(st.dataset.store);
+  if (t.closest("#pfAll")) {
+    const name = pfUI.name; closePerson(); setView("orders");
+    resetFilters(); state.f.person.add(name); applyFilters();
+    $("#filters").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
 
 /* ---------------- Stores ---------------- */
 const STORE_LIMIT = 20;
@@ -1029,10 +1202,10 @@ function openSheet(id, presetStore, preset = {}) {
   $("#fAmount").value = o ? o.amount.toFixed(2) : (preset.amount ? preset.amount.toFixed(2) : "");
   $("#fStore").value = o ? o.store : (presetStore || "");
   $("#fDate").value = o ? o.date : TODAY;
-  $("#fResolved").value = o?.resolved || TODAY;
   fStatus = o ? o.status : "ordered";
+  $("#fResolved").value = stepDateFor(fStatus);
   fBy = o ? o.by : (preset.by && PEOPLE[preset.by] ? preset.by : defaultPerson());
-  fRating = o?.rating || 0;
+  fRating = o ? stepRatingFor(fStatus) : 0;
 
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
 
@@ -1060,24 +1233,77 @@ function renderRating() {
   ).join("");
 }
 
-// Finished statuses (Delivered, Fulfilled, Failed) ask for the date it happened.
+// What saving would do to the order's steps (public/tracker.js): a new step, or a fix back to an earlier one.
+// For a new order: Ordered, then the status picked.
+function stepsPreview() {
+  const on = fStatus === "ordered" ? null : $("#fResolved").value || TODAY;
+  const r = RATED.includes(fStatus) && fRating ? fRating : undefined;
+  if (!editing) return [{ s: "ordered", on: $("#fDate").value || TODAY }, ...(fStatus === "ordered" ? [] : [{ s: fStatus, on, r, pending: true }])];
+  const steps = stepsOf(editing).map(x => ({ ...x }));
+  steps[0].on = $("#fDate").value || steps[0].on;
+  const { keep, add } = Tracker.plan(steps, fStatus, Date.now());
+  const out = steps.slice(0, keep + 1);
+  if (add) out.push({ s: fStatus, on, r, pending: true });
+  else if (fStatus !== "ordered") Object.assign(out[out.length - 1], { on, r });
+  return out;
+}
+// Picking a status: the same status keeps its date and rating; a fix back to an earlier step brings that step's back;
+// anything new starts at today with no rating.
+function stepPicked(status) {
+  if (!editing) return null;
+  const steps = stepsOf(editing), { keep, add } = Tracker.plan(steps, status, Date.now());
+  return add ? null : steps[keep];
+}
+const stepDateFor = status => stepPicked(status)?.on || (editing && status === editing.status && editing.resolved) || TODAY;
+const stepRatingFor = status => { const x = stepPicked(status); return x ? x.r || (status === editing.status ? editing.rating : 0) || 0 : 0; };
+// The step before this one: what the date and its hint count from
+const prevStep = () => { const p = stepsPreview(); return p.length > 1 ? p[p.length - 2] : null; };
+const sincePhrase = s => s === "ordered" ? "ordering" : LABEL[s];
+
+// Every status but Ordered asks when it happened (today unless changed), so the tracker can count each gap.
 // Exchange, Fulfilled and Failed take a rating (how the store handled it); Delivered doesn't.
 function renderResolve() {
-  const dated = RESOLVED.includes(fStatus), rated = RATED.includes(fStatus);
+  const dated = fStatus !== "ordered", rated = RATED.includes(fStatus);
   $("#resolveRow").hidden = !dated;
   $("#rateRow").hidden = !rated;
   renderRating();
   $("#resolveWrap").classList.toggle("open", dated || rated);
   $("#fResolved").tabIndex = dated ? 0 : -1;
   const hint = $("#resolveHint");
+  renderTracker();
   if (!dated) { hint.className = "resolve-hint"; hint.textContent = ""; return; }
   $("#resolveLabel").textContent = `${LABEL[fStatus]} on`;
   const from = $("#fDate").value || TODAY, to = $("#fResolved").value;
   if (!to) { hint.className = "resolve-hint"; hint.textContent = "Pick the date it happened"; return; }
-  const d = days(from, to);
-  if (d < 0) { hint.className = "resolve-hint bad"; hint.textContent = "This date is before the order date"; return; }
+  const prev = prevStep(), base = prev?.on || from, d = days(base, to);
+  if (days(from, to) < 0) { hint.className = "resolve-hint bad"; hint.textContent = "This date is before the order date"; return; }
+  if (d < 0) { hint.className = "resolve-hint bad"; hint.textContent = `This date is before it was marked ${LABEL[prev.s]} (${short(prev.on)})`; return; }
   hint.className = "resolve-hint";
-  hint.innerHTML = `<b class="dur" data-s="${fStatus}">${d}d</b>${d === 0 ? "Same day as the order" : `${d} day${d === 1 ? "" : "s"} after ordering`}`;
+  const fromOrder = prev && prev.s !== "ordered" && prev.on ? ` · ${dlabel(days(from, to))} after ordering` : "";
+  hint.innerHTML = `<b class="dur" data-s="${fStatus}">${d}d</b>${d === 0 ? `Same day as ${sincePhrase(prev?.s || "ordered")}` : `${dlabel(d)} after ${sincePhrase(prev?.s || "ordered")}`}${fromOrder}`;
+}
+
+// The order's steps, with the days between them. Only for logged orders with more than one step; a step that
+// only exists once you save is marked New.
+function renderTracker() {
+  const box = $("#trkWrap"), st = editing ? stepsPreview() : [];
+  box.hidden = st.length < 2;
+  if (box.hidden) { box.innerHTML = ""; return; }
+  const parts = st.map((x, i) => {
+    const prev = st[i - 1];
+    const gap = !i ? "" : prev.on && x.on
+      ? `<div class="trk-gap" data-s="${x.s}"><i class="trk-rail"></i><span class="dur">${dlabel(days(prev.on, x.on))}</span></div>`
+      : `<div class="trk-gap" data-s="${x.s}"><i class="trk-rail"></i></div>`;
+    return gap + `
+      <div class="trk-step${i === st.length - 1 ? " now" : ""}${x.pending ? " pending" : ""}" data-s="${x.s}">
+        <i class="trk-dot"></i>
+        <span class="trk-name">${LABEL[x.s]}${x.pending ? `<span class="trk-new">New</span>` : x.r ? stars(x.r, 11) : ""}</span>
+        <span class="trk-date">${x.on ? longDate(x.on) : "Date not recorded"}</span>
+      </div>`;
+  }).join("");
+  const dated = st.filter(x => x.on), last = st[st.length - 1];
+  const foot = last.on && dated.length > 1 ? `<div class="trk-foot"><span>Ordered to ${LABEL[last.s]}</span><b class="num">${dlabel(days(st[0].on, last.on))}</b></div>` : "";
+  box.innerHTML = `<div class="flabel">Tracker</div><div class="trk">${parts}${foot}</div>`;
 }
 
 function sizeAmount() { const v = $("#fAmount").value; $("#fAmount").style.width = Math.max(4, v.length) + 0.3 + "ch"; }
@@ -1095,14 +1321,17 @@ async function save(e, opts = {}) {
     (!(amount > 0) ? $("#fAmount") : $("#fStore")).focus();
     return;
   }
-  const resolved = RESOLVED.includes(fStatus) ? ($("#fResolved").value || TODAY) : undefined;
-  if (resolved && resolved < date) {
+  // on: when it reached this status (every status but Ordered); resolved: the same, for the finished ones
+  const on = fStatus !== "ordered" ? ($("#fResolved").value || TODAY) : undefined;
+  const prev = prevStep();
+  if (on && (on < date || (prev?.on && on < prev.on))) {
     const s = $("#sheet"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
     $("#fResolved").focus();
     return;
   }
+  const resolved = RESOLVED.includes(fStatus) ? on : undefined;
   const rating = RATED.includes(fStatus) && fRating ? fRating : undefined;
-  const body = { store, amount, date, status: fStatus, by: fBy, resolved, rating };
+  const body = { store, amount, date, status: fStatus, by: fBy, on, resolved, rating };
   const btn = $("#saveBtn"); btn.disabled = true;
   try {
     let msg, savedId;
@@ -1136,7 +1365,7 @@ function setView(v) {
   window.scrollTo({ top: 0 });
 }
 
-function renderAll() { renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPlans(); renderFollowUps(); }
+function renderAll() { renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -1209,7 +1438,8 @@ $("#iDelete").addEventListener("click", () => {
     onOk: () => run(async () => { await api("DELETE", `/api/items/${item.id}`); closeItem(); await refresh(); toast(`${item.name} removed`); }).catch(() => {}) });
 });
 $("#plans").addEventListener("click", e => {
-  const b = e.target.closest(".pls"); if (b) openStoreSheet(+b.dataset.plan);
+  const b = e.target.closest(".pls"); if (b) return openStoreSheet(+b.dataset.plan);
+  const h = e.target.closest(".pl-head .av"); if (h) openPerson(h.closest(".pl").dataset.person);
 });
 $("#plans").addEventListener("input", e => {
   if (!e.target.matches(".pl-add input")) return;
@@ -1291,9 +1521,18 @@ $("#list").addEventListener("click", e => {
   const t = e.target.closest(".mono"); if (!t) return;
   e.stopPropagation(); openStore(orders.find(o => o.id === +t.closest(".row").dataset.id).store);
 }, true);
+// A person's avatar on an order opens their profile, the way a store's logo opens the store
+$("#list").addEventListener("click", e => {
+  const a = e.target.closest(".who .av, .who-inline .av"); if (!a) return;
+  e.stopPropagation(); openPerson(orders.find(o => o.id === +a.closest(".row").dataset.id)?.by);
+}, true);
 $("#dClose").addEventListener("click", closeStore);
-$("#drawerBg").addEventListener("click", closeStore);
-$("#dList").addEventListener("click", e => { const r = e.target.closest(".drow"); if (r) openSheet(+r.dataset.id); });
+$("#drawerBg").addEventListener("click", () => { closeStore(); closePerson(); });
+$("#dList").addEventListener("click", e => {
+  const r = e.target.closest(".drow"); if (!r) return;
+  if (e.target.closest(".av")) return openPerson(orderById(+r.dataset.id)?.by);
+  openSheet(+r.dataset.id);
+});
 $("#dNew").addEventListener("click", () => openSheet(null, drawerStore));
 $("#dAddSite").addEventListener("click", () => {
   const name = drawerStore; closeStore(); openStores();
@@ -1302,7 +1541,7 @@ $("#dAddSite").addEventListener("click", () => {
 });
 $("#fRate").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  const r = +b.dataset.r; fRating = fRating === r ? 0 : r; renderRating();
+  const r = +b.dataset.r; fRating = fRating === r ? 0 : r; renderRating(); renderTracker();
 });
 
 $("#newBtn").addEventListener("click", () => openSheet());
@@ -1314,6 +1553,7 @@ $("#people").addEventListener("click", e => { const b = e.target.closest("button
 $("#fStatus").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   fStatus = b.dataset.st;
+  if (editing) { $("#fResolved").value = stepDateFor(fStatus); fRating = stepRatingFor(fStatus); }
   renderSheetControls(); renderFuAdd();
 });
 $("#fResolved").addEventListener("input", renderResolve);
@@ -1344,11 +1584,13 @@ $("#cDelete").addEventListener("click", () => { const fn = pendingConfirm; confi
 
 document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+  if (e.key === "Escape" && $("#whoBg").classList.contains("open")) return;
   if (e.key === "Escape" && openMenuKey) closeMenu();
   else if (e.key === "Escape" && $("#confirmBg").classList.contains("open")) closeConfirm();
   else if (e.key === "Escape" && $("#pushBackdrop").classList.contains("open")) { /* the notifications sheet closes itself */ }
   else if (e.key === "Escape" && $("#fuBackdrop").classList.contains("open")) closeFollowUp();
   else if (e.key === "Escape" && $("#fuListBackdrop").classList.contains("open")) closeFuList();
+  else if (e.key === "Escape" && $("#upBackdrop").classList.contains("open")) closeUpdates();
   else if (e.key === "Escape" && $("#newBackdrop").classList.contains("open")) closeNewStores();
   else if (e.key === "Escape" && $("#budgetBackdrop").classList.contains("open")) closeBudget();
   else if (e.key === "Escape" && $("#itemBackdrop").classList.contains("open")) closeItem();
@@ -1358,6 +1600,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape" && $("#backdrop").classList.contains("open")) closeSheet();
   else if (e.key === "Escape" && statUI.open) closeStat();
   else if (e.key === "Escape" && drawerStore) closeStore();
+  else if (e.key === "Escape" && pfUI.name) closePerson();
   else if (!typing && !e.metaKey && !e.ctrlKey && (e.key === "n" || e.key === "N") && !document.querySelector(".backdrop.open, .confirm-bg.open")) { e.preventDefault(); openSheet(); }
   else if (!typing && e.key === "/") { e.preventDefault(); (state.view === "orders" ? $("#q") : $("#sq")).focus(); }
 });
@@ -1563,6 +1806,164 @@ $("#fuRemove").addEventListener("click", () => {
     onOk: () => { closeFollowUp(); finishFollowUp(order.id, true).catch(() => {}); } });
 });
 
+/* ---------------- Updates: what everyone else changed since this device last looked ---------------- */
+// The server keeps 30 days of who did what. Each device remembers when it last looked (on the server's clock) and
+// counts what's newer, leaving out its own changes; the first time, it starts 3 days back. Closing the list marks
+// it all seen. Follow-ups show only on the devices of the person they're for.
+const UP_KEY = "updatesSeen";
+const upUI = { all: false, first: false };
+function upSeen() {
+  let v = Number(remember(UP_KEY));
+  if (!v) { v = SERVER_NOW - 3 * 864e5; remember(UP_KEY, String(v)); upUI.first = true; }
+  return v;
+}
+const PULSE = (sz = 15) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>`;
+const UP_ICON = {
+  status: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 5 4.5 9-10"/></svg>`,
+  order: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  store: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/></svg>`,
+  next: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>`,
+  follow: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13"/></svg>`,
+};
+const SINCE = { ordered: "ordering", shipped: "shipping", delivered: "delivery", exchange: "the exchange", credited: "it was fulfilled", failed: "it failed" };
+
+// Everything this device should see, with stores added to someone's Up Next in one go folded into one line
+function updateList() {
+  const me = remember("me");
+  const ok = a => {
+    if (me && a.by === me) return false;
+    if (a.k === "follow") return a.for === me && !!orderById(a.order);
+    if (a.k === "order") return !!orderById(a.order);
+    if (a.k === "status") return !!orderById(a.order)?.steps?.some(x => x.id === a.step);
+    if (a.k === "store") return !!a.store;
+    if (a.k === "next") return !!a.planStore;
+    return false;
+  };
+  const out = [];
+  for (const a of activity.filter(ok)) {
+    const last = out[out.length - 1];
+    if (a.k === "next" && last?.k === "next" && last.by === a.by && last.planFor === a.planFor && last.at - a.at < 15 * 60e3) {
+      last.stores.unshift(a.planStore); last.plans.unshift(a.plan); last.ids.push(a.id);
+    } else out.push({ ...a, stores: a.k === "next" ? [a.planStore] : null, plans: a.k === "next" ? [a.plan] : null, ids: [a.id] });
+  }
+  return out;
+}
+
+function renderUpdates() {
+  const list = updateList(), seen = upSeen(), fresh = list.filter(u => u.at > seen);
+  $("#upPill").hidden = !fresh.length;
+  $("#upPillN").textContent = fresh.length;
+  $("#upPill").setAttribute("aria-label", `Updates: ${fresh.length} new`);
+  if ($("#upBackdrop").classList.contains("open")) renderUpList(list, seen, fresh);
+}
+
+const clock = t => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+function dayOf(t) {
+  const d = new Date(t); d.setHours(0, 0, 0, 0);
+  const n = Math.round((today - d) / 864e5);
+  return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n < 7 ? d.toLocaleDateString("en-US", { weekday: "long" }) : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+function whenOf(t) {
+  if (dayOf(t) !== "Today") return clock(t);
+  const m = Math.round((SERVER_NOW - t) / 60e3);
+  return m < 1 ? "Just now" : m < 60 ? `${m}m ago` : `${Math.round(m / 60)}h ago`;
+}
+function sinceWhen(t) {
+  const d = dayOf(t);
+  return d === "Today" ? `today at ${clock(t)}` : d === "Yesterday" ? `yesterday at ${clock(t)}` : `${d.split(",")[0].slice(0, 3)} at ${clock(t)}`;
+}
+const andList = l => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`;
+const upPill = st => `<span class="pill" data-s="${st}">${LABEL[st]}</span>`;
+
+function upRow(u, isNew) {
+  const who = u.by || "Someone", o = u.order && orderById(u.order);
+  let kind = `data-k="${u.k}"`, text = "", sub = "";
+  if (u.k === "status") {
+    const steps = stepsOf(o), i = steps.findIndex(x => x.id === u.step), x = steps[i], prev = steps[i - 1];
+    kind = `data-s="${x.s}"`;
+    text = `marked <b>${esc(o.store)}</b> ${upPill(x.s)}${x.r ? ` ${stars(x.r, 11)}` : ""}`;
+    const d = x.on && prev?.on ? days(prev.on, x.on) : null;
+    sub = [d === null ? "" : d === 0 ? `Same day as ${SINCE[prev.s]}` : `${dlabel(d)} after ${SINCE[prev.s]}`, money.format(o.amount)].filter(Boolean).join(" · ");
+  } else if (u.k === "order") {
+    // the status it was added with
+    const st = stepsOf(o).filter(x => !x.at || x.at <= u.at + 60e3).at(-1)?.s || o.status;
+    kind = `data-s="${st}"`;
+    text = `added an order from <b>${esc(o.store)}</b> ${upPill(st)}`;
+    sub = money.format(o.amount) + (o.by !== u.by ? ` · for ${esc(o.by)}` : "");
+  } else if (u.k === "store") {
+    text = `added <b>${esc(u.store)}</b> to the store list`; sub = esc(u.cat || "");
+  } else if (u.k === "next") {
+    const whose = u.planFor === u.by ? "their" : `${esc(u.planFor)}'s`;
+    text = `added ${andList(u.stores.map(x => `<b>${esc(x)}</b>`))} to ${whose} Up Next`;
+    sub = u.stores.length > 1 ? `${u.stores.length} stores` : "Up Next";
+  } else if (u.k === "follow") {
+    const f = fuFor(u.order);
+    text = `set a follow-up for <b>you</b> on <b>${esc(o.store)}</b>`;
+    sub = f ? `Reminds you ${longDate(f.due)}` : "Done";
+  }
+  return `<button type="button" class="up${isNew ? " up-new" : ""}" data-i="${u.ids[0]}">
+      <span class="up-who">${u.by && PEOPLE[u.by] ? avatar(u.by) : `<span class="av" style="--h:0;background:var(--fill)">?</span>`}<span class="up-k" ${kind}>${UP_ICON[u.k]}</span></span>
+      <span class="up-t"><b>${esc(who)}</b> ${text}${sub ? `<span class="up-sub">${sub}</span>` : ""}</span>
+      <span class="up-when">${whenOf(u.at)}</span></button>`;
+}
+
+function renderUpList(list = updateList(), seen = upSeen(), fresh = list.filter(u => u.at > seen)) {
+  const shown = upUI.all ? list : fresh;
+  $("#upSub").textContent = upUI.all ? `The last 30 days · ${list.length} change${list.length === 1 ? "" : "s"}`
+    : fresh.length ? `${fresh.length} change${fresh.length === 1 ? "" : "s"} ${upUI.first ? "in the last 3 days" : `since you were last here, ${sinceWhen(seen)}`}` : "Nothing new";
+  let day = "";
+  $("#upList").innerHTML = shown.length ? shown.map(u => {
+    const d = dayOf(u.at), h = d !== day ? `<div class="up-day">${d}</div>` : ""; day = d;
+    return h + upRow(u, u.at > seen);
+  }).join("") : `<div class="fu-empty">Nothing in the last 30 days.</div>`;
+  $("#upEarlier").hidden = upUI.all || list.length === fresh.length;
+}
+function openUpdates() {
+  upUI.all = false;
+  renderUpList();
+  $("#upBackdrop").classList.add("open");
+  $("#upList").scrollTop = 0;
+  setTimeout(() => $("#upClose").focus(), 50);
+}
+function closeUpdates() {
+  if (!$("#upBackdrop").classList.contains("open")) return;
+  $("#upBackdrop").classList.remove("open");
+  remember(UP_KEY, String(Math.max(upSeen(), SERVER_NOW))); upUI.first = false;
+  renderUpdates();
+}
+$("#upPill").addEventListener("click", openUpdates);
+$("#upClose").addEventListener("click", closeUpdates);
+$("#upBackdrop").addEventListener("mousedown", e => { if (e.target.id === "upBackdrop") closeUpdates(); });
+$("#upEarlier").addEventListener("click", () => { upUI.all = true; renderUpList(); });
+$("#upList").addEventListener("click", e => {
+  const b = e.target.closest(".up"); if (!b) return;
+  const u = updateList().find(x => x.ids.includes(+b.dataset.i)); if (!u) return;
+  closeUpdates();
+  if (u.k === "store") { setView("stores"); openStore(u.store); }
+  else if (u.k === "next") { setView("next"); if (u.plans.length === 1 && plans.some(p => p.id === u.plans[0])) openStoreSheet(u.plans[0]); }
+  else { setView("orders"); openSheet(u.order); }
+});
+
+/* ---------------- Who's using this device ---------------- */
+// Asked once, the first time a device with no name picked saves a change, so Updates can say who did it (and this
+// device stops being told about its own changes). The same name as in the logo's settings, where it can be changed.
+let whoWait = null, whoDone = null;
+function askWho() {
+  if (whoWait) return whoWait;
+  $("#whoPick").innerHTML = Object.keys(PEOPLE).map(p => `<button type="button" class="who-p" data-p="${esc(p)}">${avatar(p)}<span>${esc(p)}</span></button>`).join("");
+  $("#whoBg").classList.add("open");
+  setTimeout(() => $("#whoPick button")?.focus(), 50);
+  return whoWait = new Promise(res => { whoDone = res; });
+}
+$("#whoPick").addEventListener("click", e => {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  remember("me", b.dataset.p); push.me = b.dataset.p;
+  $("#whoBg").classList.remove("open");
+  const done = whoDone; whoWait = whoDone = null;
+  savePushPrefs(); renderPlans(); renderUpdates();
+  done();
+});
+
 /* ---------------- Push notifications ---------------- */
 // Each device chooses for itself. The server keeps the choices with the device's subscription.
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -1582,13 +1983,16 @@ async function pushCatalog() {
 // Find out whether this device is already subscribed, and with which choices.
 async function pushRefresh() {
   const cat = await pushCatalog();
-  push.me = remember("me") || defaultPerson();
+  push.me = remember("me") || null;
   push.on = false; push.sub = null;
   if (PUSH_OK && Notification.permission === "granted") {
     push.sub = await (await swReady).pushManager.getSubscription();
     if (push.sub) {
       const found = await api("POST", "/api/push/subscription/find", { endpoint: push.sub.endpoint });
-      if (found.on) { push.on = true; push.events = found.events; if (found.person) push.me = found.person; }
+      if (found.on) {
+        push.on = true; push.events = found.events;
+        if (found.person && PEOPLE[found.person]) { push.me = found.person; if (!remember("me")) { remember("me", found.person); renderPlans(); renderUpdates(); } }
+      }
     }
   }
   if (!push.events) push.events = [...cat.defaults];
@@ -1612,8 +2016,14 @@ function renderBell() { renderPushCard(); }
 
 function renderPush() {
   const body = $("#pushBody");
+  // Who this device belongs to: always here, since Updates uses it too (even where notifications can't work)
+  const who = `
+    <div class="flabel">This device belongs to<span class="by-name">${push.me ? `· ${esc(push.me)}` : ""}</span></div>
+    <div class="people" id="pushPeople">${Object.keys(PEOPLE).map(p =>
+      `<button type="button" class="person" data-p="${esc(p)}" aria-pressed="${push.me === p}" aria-label="${esc(p)}" title="${esc(p)}">${avatar(p)}</button>`).join("")}</div>
+    <p class="push-hint">Your own changes won't show in Updates or notify you.</p>`;
   if (!PUSH_OK) {
-    body.innerHTML = IS_IOS && !IS_STANDALONE
+    body.innerHTML = who + (IS_IOS && !IS_STANDALONE
       ? `<div class="push-note"><strong>First, add Store Lists to your Home Screen</strong>
            <p>iPhones only allow notifications from apps on the Home Screen.</p>
            <ol class="push-steps">
@@ -1622,21 +2032,17 @@ function renderPush() {
              <li>Open Store Lists from the new icon and tap the logo in the top-left</li>
            </ol></div>`
       : `<div class="push-note"><strong>This browser can't show notifications</strong>
-           <p>Try opening Store Lists in Chrome, Safari or Edge${IS_IOS ? ", or update your iPhone to the latest iOS" : ""}.</p></div>`;
+           <p>Try opening Store Lists in Chrome, Safari or Edge${IS_IOS ? ", or update your iPhone to the latest iOS" : ""}.</p></div>`);
     return;
   }
   if (Notification.permission === "denied") {
-    body.innerHTML = `<div class="push-note"><strong>Notifications are blocked</strong>
+    body.innerHTML = who + `<div class="push-note"><strong>Notifications are blocked</strong>
       <p>${IS_IOS ? "Open your iPhone's <b>Settings → Notifications → Store Lists</b> and turn on Allow Notifications."
         : "Allow notifications for this site in your browser's site settings, then come back here."}</p></div>`;
     return;
   }
   const cat = push.catalog;
-  body.innerHTML = `
-    <div class="flabel">This device belongs to<span class="by-name">· ${esc(push.me || "")}</span></div>
-    <div class="people" id="pushPeople">${Object.keys(PEOPLE).map(p =>
-      `<button type="button" class="person" data-p="${esc(p)}" aria-pressed="${push.me === p}" aria-label="${esc(p)}" title="${esc(p)}">${avatar(p)}</button>`).join("")}</div>
-    <p class="push-hint">Your own changes won't notify you.</p>
+  body.innerHTML = who + `
     <div class="flabel">Notify me about</div>
     <div class="fgroup" id="pushEvents">${PUSH_ORDER.filter(k => cat.events[k]).map(k => `
       <label class="frow push-row"><span><i class="push-dot" data-k="${k}"${STATUSES.includes(k) ? ` data-s="${k}"` : ""}></i>${esc(cat.events[k].label)}</span>
@@ -1668,6 +2074,7 @@ async function savePushPrefs() {
 
 async function pushTurnOn() {
   if (push.busy) return;
+  if (!push.me) { pushError("First, pick who this device belongs to."); return; }
   push.busy = true; $("#pushOn").disabled = true; pushError("");
   try {
     // Must be the first thing after the tap, or iPhones won't show the permission prompt.
@@ -1708,7 +2115,7 @@ $("#pushClose").addEventListener("click", closePush);
 $("#pushBackdrop").addEventListener("mousedown", e => { if (e.target.id === "pushBackdrop") closePush(); });
 $("#pushBody").addEventListener("click", e => {
   const person = e.target.closest("#pushPeople button");
-  if (person) { push.me = person.dataset.p; remember("me", push.me); renderPush(); savePushPrefs(); return; }
+  if (person) { push.me = person.dataset.p; remember("me", push.me); pushError(""); renderPush(); savePushPrefs(); renderPlans(); renderUpdates(); return; }
   if (e.target.closest("#pushOn")) pushTurnOn();
   else if (e.target.closest("#pushOff")) pushTurnOff();
   else if (e.target.closest("#pushTest")) pushTest();
@@ -1723,8 +2130,9 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#pushBa
 // Tapping a notification opens the order or store it's about (?order=12 or ?store=Nike).
 function openFromLink(href) {
   const u = new URL(href, location.href);
-  const orderId = Number(u.searchParams.get("order")), store = u.searchParams.get("store");
+  const orderId = Number(u.searchParams.get("order")), store = u.searchParams.get("store"), who = u.searchParams.get("person");
   if (orderId && orders.some(o => o.id === orderId)) { setView("orders"); openSheet(orderId); }
+  else if (who && PEOPLE[who]) openPerson(who);
   else if (store) { setView("stores"); openStore(store); }
   if (u.search && location.search) history.replaceState(null, "", location.pathname);
 }
