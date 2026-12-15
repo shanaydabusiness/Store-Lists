@@ -22,7 +22,7 @@
 .n-move { width: 100%; height: 0; }
 .n-move > svg, .n-turn > svg { display: block; overflow: visible; }
 .n-turn { width: 0; height: 0; }
-.xk-hots { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.xk-hots { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: clip; }
 .xk-hot { position: absolute; pointer-events: auto; cursor: pointer; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 .xk-hot:focus-visible { outline: 2px solid rgba(230, 207, 156, .7); outline-offset: 2px; }
 /* the art is measured once for its click targets; light and shadow do not count */
@@ -400,7 +400,7 @@
   .xk-npad-c #stats, .xk-npad-c #plans { margin-top: 26px; }
   .xk-npad-c .stores-hero { padding-top: 282px; }
   .xk-npad-c .stores-hero .cats { margin-top: 0; }
-  .xk-toast { right: -40px; }
+  .xk-toast { right: 0; }
 }
 
 /* ---------- sheets: frosted midnight glass with a champagne hairline ---------- */
@@ -415,3 +415,8 @@
   .n-flight, .n-lanes .n-walker, .n-shootmove { display: none; }
   .n-trainmove { transform: translateX(60%); }
 }
+
+/* nothing may make the page wider than the screen (a phone would then zoom out or wobble sideways):
+   the header's lights and toast stay inside its width, and the page clips any stray decoration */
+.xk-npad header.bar { overflow-x: clip; }
+html.xmas, html.xmas body { overflow-x: clip; }

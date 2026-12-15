@@ -392,12 +392,13 @@
 
   function wire(el, cam, state, fr) {
     const view = el.querySelector(".xv-view");
-    el.querySelector(".xv-back").addEventListener("click", close);
+    // through XK.village.close, so anything wrapped around it (opt.js brings the dashboard back) runs too
+    el.querySelector(".xv-back").addEventListener("click", () => XK.village.close());
     el.querySelector(".xv-x").addEventListener("click", () => hidePanel(el));
     el.querySelector(".xv-zin").addEventListener("click", () => cam.fly({ x: cam.x, y: cam.y, z: cam.z * 1.4 }, 450));
     el.querySelector(".xv-zout").addEventListener("click", () => cam.fly({ x: cam.x, y: cam.y, z: cam.z / 1.4 }, 450));
     el.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") { e.preventDefault(); if (!el.querySelector(".xv-panel").hidden) hidePanel(el); else close(); }
+      if (e.key === "Escape") { e.preventDefault(); if (!el.querySelector(".xv-panel").hidden) hidePanel(el); else XK.village.close(); }
       const k = { ArrowLeft: [-160, 0], ArrowRight: [160, 0], ArrowUp: [0, -120], ArrowDown: [0, 120] }[e.key];
       if (k && !e.target.closest(".xv-panel")) { e.preventDefault(); cam.fly({ x: cam.x + k[0] / cam.z, y: cam.y + k[1] / cam.z, z: cam.z }, 300); }
       if ((e.key === "+" || e.key === "=") && !e.target.closest("input")) cam.fly({ x: cam.x, y: cam.y, z: cam.z * 1.3 }, 300);

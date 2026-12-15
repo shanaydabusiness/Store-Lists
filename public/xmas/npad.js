@@ -480,7 +480,9 @@
     const lane = XK.deco(document.createElement("div"));
     lane.className = "n-flight";
     const lw2 = V.flightW;
-    lane.style.cssText = `left:${Math.round(moon.x - lw2 / 2)}px;top:${Math.round(moon.y - (phone ? 34 : 52))}px;width:${lw2}px`;
+    // kept inside the page's width: a box past the right edge makes a phone's page wider than the screen
+    const fl = Math.max(0, Math.round(moon.x - lw2 / 2)), fw = Math.min(lw2, Math.round(W) - fl);
+    lane.style.cssText = `left:${fl}px;top:${Math.round(moon.y - (phone ? 34 : 52))}px;width:${fw}px`;
     lane.innerHTML = `<div class="n-fl" style="animation-duration:${V.sleigh}s"><div class="n-arc" style="animation-duration:${V.sleigh}s">${XK.sleighTeam()}</div></div>`;
     root.insertBefore(lane, sc.nextSibling);
 
@@ -790,7 +792,6 @@
       XK.frost(el, o);
       if (bow) el.insertAdjacentHTML("beforeend", XK.bow2({ w: ctx.phone ? 30 : 36, cls: "n-bow n-plbow" }));
     });
-    root.querySelectorAll(".push-card").forEach((el) => el.remove());
   }
 
   function peekingElf(ctx) {
