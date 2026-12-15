@@ -613,11 +613,20 @@ app.get("/healthz", async (req, res) => {
 app.set("trust proxy", true);
 // The script and styles are linked with a version tag (?v=…) that changes whenever they do, so phones
 // never pair a new page with an old cached script after a deploy.
+// f is a path inside public/, e.g. "app.js" or "xmas/kit.js".
+const publicDir = path.join(here, "..", "public");
 const versions = new Map(); // worked out once per file (the files only change with a deploy, which restarts the server)
-const version = (f) => versions.get(f) || versions.set(f, crypto.createHash("sha1").update(fs.readFileSync(path.join(here, "..", "public", f))).digest("hex").slice(0, 10)).get(f);
-const indexHtml = fs.readFileSync(path.join(here, "..", "public", "index.html"), "utf8")
+const version = (f) => versions.get(f) || versions.set(f, crypto.createHash("sha1").update(fs.readFileSync(path.join(publicDir, f))).digest("hex").slice(0, 10)).get(f);
+// The seasonal theme's files, listed in the page with their versions so the small loader (season.js) can fetch them
+// only when the theme is on. Nothing in public/xmas/ is requested otherwise.
+const xmasDir = path.join(publicDir, "xmas");
+const xmasAssets = fs.existsSync(xmasDir)
+  ? Object.fromEntries(fs.readdirSync(xmasDir).filter((f) => /^[\w-]+\.(js|css)$/.test(f)).sort().map((f) => [f, version("xmas/" + f)]))
+  : {};
+const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
-  .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`);
+  .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`)
+  .replace("<!--XMAS_ASSETS-->", `<script type="application/json" id="xmasAssets">${JSON.stringify(xmasAssets)}</script>`);
 app.get(["/", "/index.html"], (req, res) => {
   const origin = `${req.protocol}://${req.get("host")}`.replace(/[<>"']/g, "");
   res.set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).send(indexHtml.replaceAll("__ORIGIN__", origin));
@@ -626,11 +635,11 @@ app.get(["/", "/index.html"], (req, res) => {
 app.get("/sw.js", (req, res) => res.set("cache-control", "no-cache").sendFile(path.join(here, "..", "public", "sw.js")));
 // Versioned links (?v=…) never change, so phones keep them a year without asking; anything else is checked after 5 minutes.
 // Only the current version is kept that long: an old or made-up ?v= gets the 5 minutes, so it can't pin stale content.
-app.use(express.static(path.join(here, "..", "public"), {
+app.use(express.static(publicDir, {
   maxAge: "5m",
   setHeaders: (res, file) => {
-    const v = res.req.query.v, f = path.basename(file);
-    let ok = false; try { ok = typeof v === "string" && /^[\w-]+\.(js|css)$/.test(f) && v === version(f); } catch (e) {}
+    const v = res.req.query.v, f = path.relative(publicDir, file).split(path.sep).join("/");
+    let ok = false; try { ok = typeof v === "string" && /^([\w-]+\/)?[\w-]+\.(js|css)$/.test(f) && v === version(f); } catch (e) {}
     if (ok) res.set("cache-control", "public, max-age=31536000, immutable");
   },
 }));
