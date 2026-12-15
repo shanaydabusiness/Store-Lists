@@ -37,8 +37,15 @@ async function api(method, url, body) {
   return data;
 }
 
+// Returns false (and leaves everything as it was) when nothing changed since the last load.
+let lastState = null;
 async function load() {
-  const st = await api("GET", "/api/state");
+  const res = await fetch("/api/state"); // the browser revalidates its copy (ETag), so an unchanged state is a tiny 304
+  const body = await res.text();
+  if (!res.ok) { let e; try { e = JSON.parse(body).error; } catch (x) {} throw new Error(e || "Couldn't reach the server. Check your connection and try again."); }
+  SERVER_NOW = Number(res.headers.get("x-server-now")) || Date.parse(res.headers.get("date")) || Date.now();
+  if (body === lastState) return false;
+  const st = JSON.parse(body);
   PEOPLE = Object.fromEntries(st.people.map(p => [p.name, [p.bg, p.fg]]));
   if (LAST_BY && !PEOPLE[LAST_BY]) LAST_BY = null;
   CATEGORIES = st.categories.map(c => [c.name, c.stores.map(x => x.name)]);
@@ -49,8 +56,9 @@ async function load() {
   budgets = st.budgets || {};
   followUps = st.followUps || [];
   activity = st.activity || [];
-  SERVER_NOW = st.now || Date.now();
   pruneFilters();
+  lastState = body;
+  return true;
 }
 async function refresh() { await load(); renderAll(); }
 const defaultPerson = () => LAST_BY || Object.keys(PEOPLE)[0];
@@ -1374,9 +1382,11 @@ function setView(v) {
   document.querySelectorAll(".bar nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
   ["orders", "stores", "next"].forEach(k => $("#view-" + k).hidden = v !== k);
   window.scrollTo({ top: 0 });
+  document.dispatchEvent(new CustomEvent("appview", { detail: v })); // a seasonal theme swaps its scenery
 }
 
-function renderAll() { renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); }
+let renderedAt = 0, renderedDay = ""; // when the screen was last drawn (poll() redraws stale "x min ago" text)
+function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -2209,8 +2219,15 @@ if (PUSH_OK) navigator.serviceWorker.addEventListener("message", e => {
 
 /* ---------------- Start-up and live updates ---------------- */
 const busy = () => document.querySelector(".backdrop.open, .confirm-bg.open") || document.activeElement?.matches?.(".pl-add input");
-setInterval(() => { if (document.visibilityState === "visible" && !busy()) refresh().catch(() => {}); }, 20000);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !busy()) refresh().catch(() => {}); });
+// Background check: redraw only when something changed, the times shown are 5+ minutes old, or it's a new day.
+async function poll() {
+  if (document.visibilityState !== "visible" || busy()) return;
+  if (await load() || Date.now() - renderedAt > 5 * 60e3 || iso(new Date()) !== renderedDay) renderAll();
+}
+setInterval(() => poll().catch(() => {}), 20000);
+document.addEventListener("visibilitychange", () => poll().catch(() => {}));
+addEventListener("pageshow", e => { if (e.persisted) poll().catch(() => {}); }); // back from the back/forward cache
+addEventListener("online", () => poll().catch(() => {}));
 
 (async function start() {
   try { await load(); }
