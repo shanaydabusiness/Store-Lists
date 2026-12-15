@@ -10,7 +10,9 @@
   "scripts": {
     "dev": "node --watch-path=server --watch-path=public server/index.js",
     "start": "node server/index.js",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "preview:phone": "node scripts/phone-preview.mjs",
+    "bench:christmas": "node bench/christmas.cjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.16",
