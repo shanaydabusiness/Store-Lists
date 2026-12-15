@@ -16,7 +16,11 @@
 
    Work is done in batches (measure everything, then build everything, then measure, then write), because mixing DOM
    reads and writes per shape made the browser restyle the whole page hundreds of times. Identical motions share one
-   keyframes rule, so the app's periodic redraws don't grow the style sheet. */
+   keyframes rule, so the app's periodic redraws don't grow the style sheet.
+
+   Plain spins (the train's wheels turn forty times a trip) are worked out from a few measured poses instead of being
+   sampled every 40 degrees. The explorer's world is converted only where it is seen: the parts near the screen when it
+   opens, more as the view pans, a batch at a time; parts still waiting stay paused (they are off-screen). */
 (function () {
   const SKIP = "defs, clipPath, mask, pattern, symbol, marker, linearGradient, radialGradient, filter";
   const GEOM = /^(transform|translate|rotate|scale|offset(Path|Distance|Rotate|Anchor|Position))$/;
@@ -65,7 +69,16 @@
   // (two at a time, which keeps alternating animations facing the same way): same pose, valid time.
   const fwd = (a, t) => { const g = a.effect.getTiming(), d = +g.duration || 0; if (t >= 0 || !d || g.iterations !== Infinity) return Math.max(0, t); return t + Math.ceil(-t / (2 * d)) * 2 * d; };
   const seek = (a, o) => { const g = a.effect.getTiming(); a.currentTime = fwd(a, (g.delay || 0) + o * (+g.duration || 0)); };
-  const rotOf = (k) => { const m = /rotate\((-?[\d.]+)deg\)/.exec(k.transform || ""); return m ? +m[1] : null; };
+  const rotOf = (k) => { const m = /rotate\((-?[\d.]+)(deg)?\)/.exec(k.transform || ""); return m && (m[2] || +m[1] === 0) ? +m[1] : null; };
+  // an easing as a function of progress (linear, the named ones and cubic-bezier; anything else: null)
+  const EASE = { linear: [0, 0, 1, 1], ease: [0.25, 0.1, 0.25, 1], "ease-in": [0.42, 0, 1, 1], "ease-out": [0, 0, 0.58, 1], "ease-in-out": [0.42, 0, 0.58, 1] };
+  function easeFn(e) {
+    const m = /^cubic-bezier\(([^)]+)\)$/.exec(e || "linear"), p = m ? m[1].split(",").map(Number) : EASE[e || "linear"];
+    if (!p || p.length !== 4 || p.some(isNaN)) return null;
+    if (p[0] === p[1] && p[2] === p[3]) return (t) => t;
+    const [x1, y1, x2, y2] = p, B = (a, b, t) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+    return (x) => { let lo = 0, hi = 1, t = x; for (let i = 0; i < 40; i++) { const v = B(x1, x2, t); if (Math.abs(v - x) < 1e-7) break; if (v < x) lo = t; else hi = t; t = (lo + hi) / 2; } return B(y1, y2, t); };
+  }
   function turns(ks, x0, x1) { // coarse check against the keyframes' own rotate() angles ([offset, degrees][])
     for (let i = 1; i < ks.length; i++) { const [o0, r0] = ks[i - 1], [o1, r1] = ks[i]; if (o1 <= o0) continue;
       const lo = Math.max(o0, x0), hi = Math.min(o1, x1); if (hi > lo && Math.abs(r1 - r0) * (hi - lo) / (o1 - o0) >= 90) return true; }
@@ -135,21 +148,62 @@
     });
     return { order, list };
   }
+  // A rotation that only turns (every keyframe a rotate(), linear easing, no fade) about a fixed point: once a few poses
+  // are measured, every other pose follows from them, M(θ) = M(θ0) · T(o) R(θ - θ0) T(-o). The pivot o comes from two
+  // measured poses; the result has to reproduce every measured pose, or the track is sampled as before.
+  function spin(tr) {
+    const fr = tr.out.fr, kf = tr.a.effect.getKeyframes().filter((k) => "transform" in k);
+    if (tr.out.fade || kf.length < 2 || fr.length < 3) return false;
+    if ((tr.a.effect.getTiming().easing || "linear") !== "linear") return false;
+    // each segment: [from offset, from angle, to offset, to angle, its easing]
+    const ks = kf.map((k) => [k.computedOffset, rotOf(k), easeFn(k.easing)]);
+    if (ks.some((k) => k[1] === null || !k[2])) return false;
+    const ang = (x) => { for (let i = 1; i < ks.length; i++) { const [o0, r0, e] = ks[i - 1], [o1, r1] = ks[i]; if (x <= o1 + 1e-9) return o1 > o0 ? r0 + (r1 - r0) * e(Math.max(0, (x - o0) / (o1 - o0))) : r1; } return ks[ks.length - 1][1]; };
+    const [x0, M0] = fr[0], t0 = ang(x0), inv = M0.inverse();
+    let o = null;
+    for (const [x, M] of fr) {
+      const d = ((ang(x) - t0) * Math.PI) / 180, c = Math.cos(d), sn = Math.sin(d), det = 2 - 2 * c;
+      if (det < 0.1) continue;
+      const N = inv.multiply(M);
+      o = { x: ((1 - c) * N.e - sn * N.f) / det, y: (sn * N.e + (1 - c) * N.f) / det };
+      break;
+    }
+    if (!o) return false;
+    const D0 = DOMMatrix.fromMatrix({ a: M0.a, b: M0.b, c: M0.c, d: M0.d, e: M0.e, f: M0.f });
+    const at = (x) => D0.multiply(new DOMMatrix().translate(o.x, o.y).rotate(ang(x) - t0).translate(-o.x, -o.y));
+    for (const [x, M] of fr) { const P = at(x); if (Math.abs(P.a - M.a) > 0.01 || Math.abs(P.b - M.b) > 0.01 || Math.abs(P.e - M.e) > 0.05 || Math.abs(P.f - M.f) > 0.05) return false; }
+    // frames at every keyframe and every 40° between them
+    const xs = new Set(fr.map((p) => p[0]));
+    // (eased segments: the steps are spaced by angle, so they stay < 40° where the turn is fastest)
+    for (let i = 1; i < ks.length; i++) { const [o0, r0] = ks[i - 1], [o1, r1] = ks[i], n = Math.ceil(Math.abs(r1 - r0) / 40) * 3; if (n < 2 || o1 <= o0) continue;
+      let last = r0; for (let j = 1; j < n; j++) { const x = o0 + ((o1 - o0) * j) / n, a = ang(x); if (Math.abs(a - last) >= 30) { xs.add(x); last = a; } }
+      xs.add(o1); }
+    tr.out.fr = [...xs].sort((p, q) => p - q).map((x) => [x, at(x)]);
+    return true;
+  }
+
   // A. read: the topmost moving shapes of each SVG, with their motion sampled.
   // All shapes are sampled together, one moment at a time (seek every shape, then measure every shape): seeking one
   // shape and measuring it straight away made the browser lay out the whole picture again for every single sample.
-  function planAll(svgs) {
+  // pick (optional): only these top-level moving shapes, for converting a big picture a batch at a time. The shapes drawn
+  // over the moving ones are then worked out once per picture, against every shape that will move.
+  const lvCache = new WeakMap();
+  // anims (optional): the animations to look at, when the caller already has them (document.getAnimations() works out
+  // every style in the page first, which in the explorer costs far more than the rest of a batch)
+  function planAll(svgs, pick, anims) {
     const byEl = new Map(); // one lookup for the whole page (each element.getAnimations() call scans every animation)
-    for (const a of document.getAnimations()) { const t = a.effect && a.effect.target; if (!(t instanceof SVGElement) || a.playState === "finished") continue; (byEl.get(t) || byEl.set(t, []).get(t)).push(a); }
+    for (const a of anims || document.getAnimations()) { const t = a.effect && a.effect.target; if (!(t instanceof SVGElement) || a.playState === "finished") continue; (byEl.get(t) || byEl.set(t, []).get(t)).push(a); }
     const svgSet = new Set(svgs);
     const bySvg = new Map(svgs.map((x) => [x, new Set()]));
     for (const t of byEl.keys()) { if (t.tagName === "svg" || t.closest(SKIP) || t.closest(".xo-src")) continue; let o = t.ownerSVGElement; while (o && !svgSet.has(o)) o = o.ownerSVGElement; if (o) bySvg.get(o).add(t); }
     const plans = svgs.map((svg) => {
       const set = bySvg.get(svg);
-      const items = [];
+      const items = [], tops = [];
       for (const el of set) {
         let nested = false; for (let p = el.parentNode; p && p !== svg; p = p.parentNode) if (set.has(p)) { nested = true; break; }
         if (nested) continue;
+        tops.push(el);
+        if (pick && !pick(el)) continue;
         const anims = byEl.get(el) || []; if (!anims.length) continue;
         const geo = anims.filter(geomOf), opa = anims.filter((a) => !geomOf(a) && opaOf(a));
         if (geo.length > 1 || opa.length > 1 || anims.length > geo.length + opa.length) continue; // can't replay exactly: leave it
@@ -157,7 +211,7 @@
         if ([...geo, ...opa].some((a) => !(+a.effect.getTiming().duration))) continue;
         items.push({ el, svg, anims, geo: geo[0], opa: opa[0] });
       }
-      return { svg, items };
+      return { svg, items, tops };
     });
     const all = plans.flatMap((p) => p.items);
     all.forEach((it) => { it.sig = sig(it.el); it.keep = it.anims.map((a) => [a, a.currentTime]); });
@@ -181,10 +235,12 @@
     try {
       sample(tracks.flatMap((tr) => offsets(tr.a).map((x) => [tr, x])));
       tracks.forEach((tr) => tr.out.fr.sort((p, q) => p[0] - q[0]));
-      // fast spins (train wheels): add frames until each step turns < 45°, or CSS would take the short way round
+      // plain spins (train wheels turn 40 times a trip): their in-between poses are worked out, not sampled
+      tracks.forEach((tr) => { if (tr.k === "g" && !tr.it.bad) tr.spun = spin(tr); });
+      // other fast turns: add frames until each step turns < 45°, or CSS would take the short way round
       for (let pass = 0; pass < 9; pass++) {
         const reqs = [];
-        for (const tr of tracks) { if (tr.k !== "g" || tr.it.bad) continue; const fr = tr.out.fr;
+        for (const tr of tracks) { if (tr.k !== "g" || tr.it.bad || tr.spun) continue; const fr = tr.out.fr;
           for (let i = 1; i < fr.length; i++) { const [x0, m0] = fr[i - 1], [x1, m1] = fr[i];
             let da = Math.abs(Math.atan2(m1.b, m1.a) - Math.atan2(m0.b, m0.a)); if (da > Math.PI) da = 2 * Math.PI - da;
             if ((da > Math.PI / 4 || turns(tr.rot, x0, x1)) && x1 - x0 > 1e-4) reqs.push([tr, (x0 + x1) / 2]); } }
@@ -192,10 +248,10 @@
         sample(reqs); tracks.forEach((tr) => tr.out.fr.sort((p, q) => p[0] - q[0]));
       }
     } finally { all.forEach((it) => it.keep.forEach(([a, t]) => { a.currentTime = t; })); }
-    return plans.map(({ svg, items }) => {
+    return plans.map(({ svg, items, tops }) => {
       const out = items.filter((it) => !it.bad);
       // the moving parts are drawn above the picture, so whatever the picture draws over them is copied on top of them
-      const lv = out.length ? leaves(svg, new Set(out.map((x) => x.el))) : null;
+      const lv = !out.length ? null : !pick ? leaves(svg, new Set(out.map((x) => x.el))) : lvCache.get(svg) || lvCache.set(svg, leaves(svg, new Set(tops))).get(svg);
       if (lv) for (const it of out) it.after = (lv.order.get(it.el) || 0) + it.el.getElementsByTagName("*").length;
       out.sort((a, b) => a.after - b.after);
       return { items: out, leaves: lv ? lv.list : [] };
@@ -203,10 +259,10 @@
   }
 
   // Lift a batch of SVGs, then the moving parts inside the new sprites, level by level
-  function run(job, list) {
+  function run(job, list, pick, anims) {
     flushRules(); // the layer styles must be in place before anything is measured
     while (list.length) {
-      const planned = planAll(list.map((x) => x.svg));
+      const planned = planAll(list.map((x) => x.svg), pick, anims); pick = null; // nested levels: everything inside the new sprites
       const plans = list.map(({ svg, host }, i) => ({ svg, host, ...planned[i] })).filter((p) => p.items.length);
       if (!plans.length) return;
       // B. write: layers, sprite boxes and frozen copies (in an SVG with the same view box, so units match)
@@ -218,7 +274,11 @@
         if (p.host) p.host.appendChild(layer); else p.svg.parentNode.insertBefore(layer, p.svg.nextSibling);
         p.L = { svg: p.svg, layer, space, probe, host: p.host }; job.layers.push(p.L);
         if (job.ro) job.ro.observe(p.svg);
-        if (job.io && !p.host) { job.io.observe(p.svg); layer.classList.add("xo-idle"); } // nested layers follow their parent's
+        // nested layers follow their parent's; a later batch over the same picture takes its sibling's state (watching the
+        // picture again would bring no new report, and the layer would stay idle)
+        const sib = !p.host && job.layers.find((L) => L.svg === p.svg && L !== p.L && !L.host);
+        if (sib) ["xo-idle", "xo-gone"].forEach((k) => layer.classList.toggle(k, sib.layer.classList.contains(k)));
+        else if (job.io && !p.host) { job.io.observe(p.svg); layer.classList.add("xo-idle"); }
         const vb = viewBoxOf(p.svg);
         for (const it of p.items) {
           const box = document.createElement("div"); box.className = "xo-spr";
@@ -277,9 +337,12 @@
         }
       }
       flushRules();
-      // moving parts inside the new sprites (one lookup, after all the writes)
-      const has = new Set(); for (const a of document.getAnimations()) { const t = a.effect && a.effect.target; if (t instanceof SVGElement && t.tagName !== "svg" && t.ownerSVGElement && inners.has(t.ownerSVGElement)) has.add(t.ownerSVGElement); }
-      for (const [inner, box] of inners) if (has.has(inner)) next.push({ svg: inner, host: box });
+      // moving parts inside the new sprites: wherever something inside the original shape was moving (its copy has the
+      // same classes, so it moves too); their animations are then looked up in those sprites alone
+      // (one page-wide lookup per level, used again for planning that level: each lookup sorts every animation in the page)
+      const docAnims = document.getAnimations(), mine = new Set();
+      anims = docAnims.filter((a) => { const t = a.effect && a.effect.target; const ok = t instanceof SVGElement && t.tagName !== "svg" && t.ownerSVGElement && inners.has(t.ownerSVGElement); if (ok) mine.add(t.ownerSVGElement); return ok; });
+      for (const [inner, box] of inners) if (mine.has(inner)) next.push({ svg: inner, host: box });
       list = next;
     }
   }
@@ -312,6 +375,48 @@
   const jobs = new Set();
   addEventListener("resize", () => { clearTimeout(XK.__xoR); XK.__xoR = setTimeout(() => jobs.forEach((j) => (j.root.isConnected ? placeAll(j) : XK.liftRelease(j.root))), 100); });
 
+  // A big picture (the explorer's world) a batch at a time, nearest the middle of the screen first, with a frame painted
+  // between batches: the parts not converted yet keep moving as they were, and nothing freezes while it happens.
+  // A big picture (the explorer's world) is converted only where it is seen: the moving shapes near the screen when it
+  // opens, then more as the view pans to them, nearest first, a batch at a time with a frame painted in between.
+  // held: the animations paused while the camera flew in. Shapes wait, paused (off-screen, so nobody sees them hold
+  // still), until their batch is done; each batch's style work then stays small. Every batch costs one restyle of the
+  // whole page (its new keyframes), so batches are few: what comes into view together goes together.
+  function batches(job, list, size, watch, held) {
+    const svgs = new Set(list.map((x) => x.svg));
+    const all = document.getAnimations(), targets = new Set(); for (const a of all) { const t = a.effect && a.effect.target; if (t instanceof SVGElement && t.tagName !== "svg" && !t.closest(SKIP) && svgs.has(t.ownerSVGElement)) targets.add(t); }
+    const tops = [...targets].filter((t) => { for (let p = t.parentNode; p && !svgs.has(p); p = p.parentNode) if (targets.has(p)) return false; return true; });
+    const topSet = new Set(tops), top = (t) => { for (let n = t; n && !svgs.has(n); n = n.parentNode) if (topSet.has(n)) return n; return null; };
+    // what is drawn over the moving shapes, worked out once against all of them (the batches only see their own)
+    svgs.forEach((svg) => { if (!lvCache.has(svg)) lvCache.set(svg, leaves(svg, new Set(tops.filter((t) => t.ownerSVGElement === svg)))); });
+    const waiting = new Set(tops), due = new Map(); let queued = 0;
+    const wake = (mine) => {
+      if (!held) return;
+      held = held.filter((a) => { const t = a.effect && a.effect.target; if (!t || !mine(t)) return true; if (!t.closest(".xo-src")) a.play(); return false; });
+    };
+    const later = () => { if (!queued) queued = requestAnimationFrame(() => (queued = setTimeout(step, 0))); };
+    const step = () => {
+      queued = 0;
+      if (!jobs.has(job) || !job.root.isConnected) return io.disconnect();
+      const batch = new Set([...due.keys()].sort((p, q) => due.get(p) - due.get(q)).slice(0, size));
+      batch.forEach((t) => { due.delete(t); waiting.delete(t); io.unobserve(t); });
+      if (!batch.size) return;
+      job.items = job.items.filter((it) => it.el.isConnected);
+      const n0 = job.items.length;
+      run(job, list.filter((x) => x.svg.isConnected), (el) => batch.has(el), all.filter((a) => a.effect && batch.has(top(a.effect.target)))); watch(n0);
+      wake((t) => batch.has(top(t)));
+      if (due.size) later();
+      if (!waiting.size) { io.disconnect(); wake(() => true); }
+    };
+    const io = new IntersectionObserver((es) => {
+      const vx = innerWidth / 2, vy = innerHeight / 2;
+      es.forEach((e) => { if (e.isIntersecting && waiting.has(e.target)) { const r = e.boundingClientRect; due.set(e.target, Math.hypot(r.left + r.width / 2 - vx, r.top + r.height / 2 - vy)); } else due.delete(e.target); });
+      if (due.size) later();
+    }, { rootMargin: "35%" });
+    job.bio = io;
+    tops.forEach((t) => io.observe(t));
+  }
+
   // opts.perPart: pause each moving part while it is off-screen (the explorer's world is much bigger than the screen)
   XK.lift = function (root, sel, opts = {}) {
     const job = root.__xo || (root.__xo = { root, items: [], layers: [], hosts: new WeakSet(), obs: [] });
@@ -320,10 +425,11 @@
     // and are taken out of rendering altogether (hundreds of idle layers still cost every scroll frame). Coming back,
     // their animations are restarted two frames later, so they go to the compositor again.
     if (!job.io && window.IntersectionObserver) job.io = new IntersectionObserver((es) => es.forEach((e) => {
-      const L = job.layers.find((x) => x.svg === e.target); if (!L) return;
-      const away = !e.isIntersecting, was = L.layer.classList.contains("xo-gone");
-      L.layer.classList.toggle("xo-idle", away); L.layer.classList.toggle("xo-gone", away);
-      if (was && !away) L.layer.querySelectorAll(".xo-spr").forEach((b) => { const a = b.style.animation; if (!a) return; b.style.animation = "none"; queue.push([b, a]); kick(); });
+      job.layers.filter((x) => x.svg === e.target).forEach((L) => {
+        const away = !e.isIntersecting, was = L.layer.classList.contains("xo-gone");
+        L.layer.classList.toggle("xo-idle", away); L.layer.classList.toggle("xo-gone", away);
+        if (was && !away) L.layer.querySelectorAll(".xo-spr").forEach((b) => { const a = b.style.animation; if (!a) return; b.style.animation = "none"; queue.push([b, a]); kick(); });
+      });
     }), { rootMargin: "200px" });
     if (opts.perPart && !job.ip && window.IntersectionObserver) job.ip = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("xo-zz", !e.isIntersecting)), { rootMargin: "160px" });
     if (!job.ro && window.ResizeObserver) job.ro = new ResizeObserver(() => { cancelAnimationFrame(job.rf); job.rf = requestAnimationFrame(() => placeAll(job)); });
@@ -333,10 +439,11 @@
       const xv = svg.closest(".xv"); if (xv && xv !== root) return; // the explorer converts its own pictures
       job.hosts.add(svg); list.push({ svg, host: null });
     });
-    if (list.length) {
+    const watch = (n0) => { if (job.ip) job.items.slice(n0).forEach((it) => { if (!it.box.parentNode.closest(".xo-spr")) { it.box.classList.add("xo-zz"); job.ip.observe(it.box); } }); };
+    if (list.length && opts.batch) batches(job, list, opts.batch, watch, opts.held);
+    else if (list.length) {
       job.items = job.items.filter((it) => it.el.isConnected);
-      const n0 = job.items.length; run(job, list);
-      if (job.ip) job.items.slice(n0).forEach((it) => { if (!it.box.parentNode.closest(".xo-spr")) { it.box.classList.add("xo-zz"); job.ip.observe(it.box); } });
+      const n0 = job.items.length; run(job, list); watch(n0);
     }
     if (!job.wired) {
       job.wired = true;
@@ -356,7 +463,7 @@
   // stop watching a converted picture (the explorer calls this when it closes; its elements are then removed)
   XK.liftRelease = function (root) {
     const job = root && root.__xo; if (!job) return;
-    job.obs.forEach((o) => o.disconnect()); [job.io, job.ip, job.ro].forEach((o) => o && o.disconnect());
+    job.obs.forEach((o) => o.disconnect()); [job.io, job.ip, job.ro, job.bio].forEach((o) => o && o.disconnect());
     clearTimeout(job.t); clearTimeout(job.m); cancelAnimationFrame(job.rf);
     jobs.delete(job); root.__xo = null;
   };
@@ -387,7 +494,7 @@
       const go = () => {
         wait.disconnect(); clearTimeout(timer); const el = document.querySelector(".xv");
         if (el) under(true);
-        if (el && !el.__xo && !XK.noLift) XK.lift(el, ".xv-world > svg, .xv-lanes svg, .xv-flight svg", { perPart: true });
+        if (el && !el.__xo && !XK.noLift) { XK.lift(el, ".xv-world > svg, .xv-lanes svg, .xv-flight svg", { perPart: true, batch: 120, held }); held = null; }
         if (held) held.forEach((a) => { if (!a.effect.target.closest(".xo-src")) a.play(); }); held = null; // the rest moves again
       };
       // the world holds still while the camera flies in (no scripts or styles to work out), then is converted:
