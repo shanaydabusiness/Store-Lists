@@ -176,11 +176,12 @@
     <div class="fgroup">
       <label class="frow"><span>Store</span><input id="fStore" placeholder="Where'd you order?" list="storeList"></label>
       <label class="frow"><span>Date</span><input id="fDate" type="date"></label>
+      <button type="button" class="frow by-row" id="byBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="byMenu">
+        <span>Ordered by</span><span class="by-val"><span id="byVal"></span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      </button>
+      <div class="by-menu" id="byMenu" role="listbox" aria-label="Ordered by" hidden></div>
     </div>
     <datalist id="storeList"></datalist>
-
-    <div class="flabel">Ordered by<span class="by-name" id="byName"></span></div>
-    <div class="people" id="people"></div>
 
     <div class="flabel">Status</div>
     <div class="status-pick" id="fStatus" role="group" aria-label="Status"></div>
@@ -195,13 +196,9 @@
     </div>
     <div id="trkWrap" hidden></div>
 
-    <button type="button" class="fu-add" id="fuAddBtn">
-      <span class="fu-ic big"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg></span>
-      <span class="fu-add-t"><b id="fuAddTitle">Follow up</b><small id="fuAddSub">Get a reminder to reach out about an issue or delay</small></span><svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-    </button>
-
     <div class="sheet-foot">
       <button type="button" class="btn btn-danger" id="deleteBtn" hidden>Delete</button>
+      <button type="button" class="fu-sq" id="fuAddBtn" aria-label="Follow up" title="Follow up"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg></button>
       <button type="submit" class="btn btn-primary" id="saveBtn">Add Order</button>
     </div>
   </form>

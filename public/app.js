@@ -1209,16 +1209,14 @@ function openSheet(id, presetStore, preset = {}) {
 
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
 
-  renderSheetControls(); sizeAmount(); renderFuAdd();
+  closeBy(false); renderSheetControls(); sizeAmount(); renderFuAdd();
   $("#backdrop").classList.add("open");
   setTimeout(() => (o ? $("#fStore") : $("#fAmount")).focus(), 60);
 }
 
 function renderSheetControls() {
-  $("#people").innerHTML = Object.keys(PEOPLE).map(p =>
-    `<button type="button" class="person" data-p="${p}" aria-pressed="${fBy === p}" aria-label="${p}" title="${p}">${avatar(p)}</button>`
-  ).join("");
-  $("#byName").textContent = "· " + fBy;
+  $("#byVal").innerHTML = `${avatar(fBy)}${esc(fBy)}`;
+  if (!$("#byMenu").hidden) renderByMenu();
   const step = TRACK.indexOf(fStatus);
   const btn = (s, cls) => `<button type="button" class="${cls}" data-st="${s}" aria-pressed="${fStatus === s}">${LABEL[s]}</button>`;
   $("#fStatus").innerHTML =
@@ -1258,7 +1256,6 @@ const stepDateFor = status => stepPicked(status)?.on || (editing && status === e
 const stepRatingFor = status => { const x = stepPicked(status); return x ? x.r || (status === editing.status ? editing.rating : 0) || 0 : 0; };
 // The step before this one: what the date and its hint count from
 const prevStep = () => { const p = stepsPreview(); return p.length > 1 ? p[p.length - 2] : null; };
-const sincePhrase = s => s === "ordered" ? "ordering" : LABEL[s];
 
 // Every status but Ordered asks when it happened (today unless changed), so the tracker can count each gap.
 // Exchange, Fulfilled and Failed take a rating (how the store handled it); Delivered doesn't.
@@ -1278,32 +1275,46 @@ function renderResolve() {
   const prev = prevStep(), base = prev?.on || from, d = days(base, to);
   if (days(from, to) < 0) { hint.className = "resolve-hint bad"; hint.textContent = "This date is before the order date"; return; }
   if (d < 0) { hint.className = "resolve-hint bad"; hint.textContent = `This date is before it was marked ${LABEL[prev.s]} (${short(prev.on)})`; return; }
-  hint.className = "resolve-hint";
-  const fromOrder = prev && prev.s !== "ordered" && prev.on ? ` · ${dlabel(days(from, to))} after ordering` : "";
-  hint.innerHTML = `<b class="dur" data-s="${fStatus}">${d}d</b>${d === 0 ? `Same day as ${sincePhrase(prev?.s || "ordered")}` : `${dlabel(d)} after ${sincePhrase(prev?.s || "ordered")}`}${fromOrder}`;
+  // A good date needs no line: the tracker below shows the days between each step
+  hint.className = "resolve-hint"; hint.textContent = "";
 }
 
-// The order's steps, with the days between them. Only for logged orders with more than one step; a step that
-// only exists once you save is marked New.
+// The order's steps side by side, with the days between them in bubbles. Only for logged orders with more than
+// one step; a step that only exists once you save gets a hollow dot. Long histories scroll sideways.
+const shortDay = d => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 function renderTracker() {
   const box = $("#trkWrap"), st = editing ? stepsPreview() : [];
   box.hidden = st.length < 2;
   if (box.hidden) { box.innerHTML = ""; return; }
-  const parts = st.map((x, i) => {
-    const prev = st[i - 1];
-    const gap = !i ? "" : prev.on && x.on
-      ? `<div class="trk-gap" data-s="${x.s}"><i class="trk-rail"></i><span class="dur">${dlabel(days(prev.on, x.on))}</span></div>`
-      : `<div class="trk-gap" data-s="${x.s}"><i class="trk-rail"></i></div>`;
-    return gap + `
-      <div class="trk-step${i === st.length - 1 ? " now" : ""}${x.pending ? " pending" : ""}" data-s="${x.s}">
-        <i class="trk-dot"></i>
-        <span class="trk-name">${LABEL[x.s]}${x.pending ? `<span class="trk-new">New</span>` : x.r ? stars(x.r, 11) : ""}</span>
-        <span class="trk-date">${x.on ? longDate(x.on) : "Date not recorded"}</span>
-      </div>`;
-  }).join("");
-  const dated = st.filter(x => x.on), last = st[st.length - 1];
+  const n = st.length, pct = i => `${(i / n) * 100}%`;
+  const steps = st.map((x, i) => `
+    <div class="ht-step${i === n - 1 ? " now" : ""}${x.pending ? " pending" : ""}" data-s="${x.s}"
+      aria-label="${LABEL[x.s]}${x.on ? ", " + longDate(x.on) : ", date not recorded"}${x.pending ? " (new)" : ""}${x.r ? `, ${x.r} star${x.r > 1 ? "s" : ""}` : ""}" role="listitem">
+      <i class="ht-dot"></i><b>${LABEL[x.s]}</b><small>${x.on ? shortDay(x.on) : "—"}</small>
+    </div>`).join("");
+  const gaps = st.slice(1).map((x, i) => st[i].on && x.on
+    ? `<span class="ht-gap dur" data-s="${x.s}" style="left:${pct(i + 1)}" aria-hidden="true">${days(st[i].on, x.on)}d</span>` : "").join("");
+  const dated = st.filter(x => x.on), last = st[n - 1];
   const foot = last.on && dated.length > 1 ? `<div class="trk-foot"><span>Ordered to ${LABEL[last.s]}</span><b class="num">${dlabel(days(st[0].on, last.on))}</b></div>` : "";
-  box.innerHTML = `<div class="flabel">Tracker</div><div class="trk">${parts}${foot}</div>`;
+  box.innerHTML = `<div class="flabel">Tracker</div><div class="htrk"><div class="htrk-sc"><div class="htrk-in${n > 4 ? " many" : ""}" role="list" style="--n:${n}">
+    <i class="ht-rail" style="left:${50 / n}%;right:${50 / n}%"></i>${steps}${gaps}</div></div>${foot}</div>`;
+}
+
+// "Ordered by": one row that drops down a list of everyone
+function renderByMenu() {
+  $("#byMenu").innerHTML = Object.keys(PEOPLE).map(p =>
+    `<button type="button" class="fitem${p === fBy ? " on" : ""}" role="option" aria-selected="${p === fBy}" data-p="${esc(p)}">
+      <span class="fcheck">${p === fBy ? FCHECK : ""}</span><span class="fi-label">${avatar(p)}${esc(p)}</span><span></span></button>`).join("");
+}
+function openBy() {
+  renderByMenu();
+  $("#byMenu").hidden = false; $("#byBtn").setAttribute("aria-expanded", "true");
+  ($("#byMenu .fitem.on") || $("#byMenu .fitem"))?.focus({ preventScroll: true });
+}
+function closeBy(focusBack = true) {
+  if ($("#byMenu").hidden) return;
+  $("#byMenu").hidden = true; $("#byBtn").setAttribute("aria-expanded", "false");
+  if (focusBack) $("#byBtn").focus({ preventScroll: true });
 }
 
 function sizeAmount() { const v = $("#fAmount").value; $("#fAmount").style.width = Math.max(4, v.length) + 0.3 + "ch"; }
@@ -1549,7 +1560,18 @@ $("#closeBtn").addEventListener("click", closeSheet);
 $("#backdrop").addEventListener("mousedown", e => { if (e.target.id === "backdrop") closeSheet(); });
 $("#sheet").addEventListener("submit", save);
 $("#fAmount").addEventListener("input", sizeAmount);
-$("#people").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { fBy = b.dataset.p; renderSheetControls(); } });
+$("#byBtn").addEventListener("click", () => $("#byMenu").hidden ? openBy() : closeBy());
+$("#byMenu").addEventListener("click", e => {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  fBy = b.dataset.p; closeBy(); renderSheetControls();
+});
+$("#byMenu").addEventListener("keydown", e => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  e.preventDefault();
+  const items = [...$("#byMenu").querySelectorAll(".fitem")], i = items.indexOf(document.activeElement);
+  items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+});
+document.addEventListener("mousedown", e => { if (!$("#byMenu").hidden && !e.target.closest("#byMenu, #byBtn")) closeBy(false); });
 $("#fStatus").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   fStatus = b.dataset.st;
@@ -1586,6 +1608,7 @@ document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if (e.key === "Escape" && $("#whoBg").classList.contains("open")) return;
   if (e.key === "Escape" && openMenuKey) closeMenu();
+  else if (e.key === "Escape" && !$("#byMenu").hidden) closeBy();
   else if (e.key === "Escape" && $("#confirmBg").classList.contains("open")) closeConfirm();
   else if (e.key === "Escape" && $("#pushBackdrop").classList.contains("open")) { /* the notifications sheet closes itself */ }
   else if (e.key === "Escape" && $("#fuBackdrop").classList.contains("open")) closeFollowUp();
@@ -1709,10 +1732,12 @@ function closeFuList() { $("#fuListBackdrop").classList.remove("open"); }
 // Follow-ups are only for orders already logged and still on the normal journey (Ordered, Shipped, Delivered):
 // not while adding a new order, and not for Exchange, Fulfilled or Failed (saving an order as one of those clears its follow-up).
 function renderFuAdd() {
-  $("#fuAddBtn").hidden = !editing || !TRACK.includes(fStatus);
+  const b = $("#fuAddBtn");
+  b.hidden = !editing || !TRACK.includes(fStatus);
   const f = editing && fuFor(editing.id);
-  $("#fuAddTitle").textContent = f ? `Follow up · ${longDate(f.due)}` : "Follow up";
-  $("#fuAddSub").textContent = f ? (f.note || `Reminds ${f.by}`) : "Get a reminder to reach out about an issue or delay";
+  const label = f ? `Follow up ${longDate(f.due)}${f.note ? ": " + f.note : ""}` : "Set a follow-up";
+  b.setAttribute("aria-label", label); b.title = label;
+  b.classList.toggle("set", !!f);
 }
 
 // ---- the follow-up sheet
