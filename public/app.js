@@ -1382,6 +1382,7 @@ function setView(v) {
   document.querySelectorAll(".bar nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
   ["orders", "stores", "next"].forEach(k => $("#view-" + k).hidden = v !== k);
   window.scrollTo({ top: 0 });
+  document.dispatchEvent(new CustomEvent("appview", { detail: v })); // a seasonal theme swaps its scenery
 }
 
 let renderedAt = 0, renderedDay = ""; // when the screen was last drawn (poll() redraws stale "x min ago" text)

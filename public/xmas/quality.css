@@ -1,0 +1,25 @@
+/* Quality levels (see quality.js). Off is not here: with Off the theme is never loaded. */
+/* hidden tab: everything, the explorer included; header scene scrolled away */
+.xq-paused *, .xq-paused *::before, .xq-paused *::after { animation-play-state: paused !important; }
+.xq-scene-off :is(.n-scene, .n-lanes, .n-front, .n-flight:not(.xv-flight)) * { animation-play-state: paused !important; }
+
+/* explorer open: the dashboard underneath holds still and its snow goes */
+.xv-lock body :not(.xv, .xv *), .xv-lock body :not(.xv, .xv *)::before, .xv-lock body :not(.xv, .xv *)::after { animation-play-state: paused !important; }
+.xv-lock .xk-snow:not(.xv *), .xv-lock .xk-snowcv { display: none !important; }
+
+/* balanced: about two thirds of the snow, no bokeh, no blurred smoke, still side margins */
+.xq-balanced .xk-snow .xk-l2 { display: none; }
+.xq-balanced .xk-snow .xk-fall:nth-child(3n) { display: none; }
+.xq-balanced .n-smoke, .xq-balanced .n-wisp { filter: none !important; }
+.xq-balanced .n-margin * { animation-play-state: paused !important; }
+
+/* low: a light, slow snowfall (quality.js slows the fall; the sway and the gusts stop) */
+.xq-low .xk-snow .xk-l2, .xq-low .xk-snow .xk-fall:nth-child(n+50) { display: none; }
+.xq-low .xk-snow .xk-fall:nth-child(2n) { display: none; }
+.xq-low > .xk-snow, .xq-low > .xk-snow .xk-sway { animation-play-state: paused !important; }
+.xq-low .n-smoke, .xq-low .n-wisp { filter: none !important; }
+/* low: all the artwork stays, but holds still until a tap wakes it (scene, margins, bank, garland, card sheens and glints) */
+.xq-low:not(.xq-wake) :is(.n-scene, .n-lanes, .n-front, .n-flight:not(.xv-flight), .n-margin, .n-bank, .n-barlights, .xk-cap, .n-candy, .n-peek, .xg-glint, .xp-elf) *,
+.xq-low:not(.xq-wake) :is(.n-flight:not(.xv-flight), .n-ribbon i, .gradtext, .n-peek, .n-hands, .xk-hub svg) { animation-play-state: paused !important; }
+
+
