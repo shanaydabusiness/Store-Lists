@@ -1675,6 +1675,8 @@ $("#bClear").addEventListener("click", () => { $("#bAmount").value = ""; saveBud
 const BD = globalThis.BusinessDays;
 const CLOCK = (sz = 14, sw = 2.6) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>`;
 const CHECK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>`;
+const XMARK = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+const REPEAT = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>`;
 const FU_DAYS = [1, 2, 3, 5, 10];
 const fuFor = id => followUps.find(f => f.order === id);
 const orderById = id => orders.find(o => o.id === id);
@@ -1708,14 +1710,14 @@ function renderFollowUps() {
 
 function fuRow(f) {
   const o = orderById(f.order), st = fuState(f);
-  const n = days(TODAY, f.due);
-  const when = st === "late" ? `Overdue · was due ${short(f.due)}` : st === "due" ? (f.due === TODAY ? "Due today" : `Due ${short(f.due)}`) : longDate(f.due);
-  const sub = st === "soon" ? `<span class="fu-sub">${n === 1 ? "tomorrow" : `in ${n} days`}</span>` : "";
+  const times = f.times || ["09:00"], at = `${fmtTime(times[0], true)}${times.length > 1 ? ` +${times.length - 1}` : ""}`;
+  const when = (st === "late" ? `Overdue · was due ${short(f.due)}` : st === "due" ? (f.due === TODAY ? `Due today · ${at}` : `Due ${short(f.due)}`) : `${longDate(f.due)} · ${at}`)
+    + (f.daily ? ` <span class="fu-rep-ic" title="Repeats every business day" aria-label="repeats every business day">${REPEAT}</span>` : "");
   return `
     <div class="fu" data-state="${st}" data-order="${f.order}">
       <button type="button" class="fu-main" data-act="edit" aria-label="Change the ${esc(o.store)} follow-up">${tile(o.store)}
         <span class="fu-info"><span class="fu-name">${esc(o.store)}</span>${f.note ? `<span class="fu-note">${esc(f.note)}</span>` : ""}
-          <span class="fu-meta"><span class="fu-when">${CLOCK(12)}${when}</span>${sub}${avatar(f.by)}</span></span>
+          <span class="fu-meta"><span class="fu-when">${CLOCK(12)}${when}</span>${avatar(f.by)}</span></span>
       </button>
       <button type="button" class="fu-done" data-act="done" aria-label="Done: followed up with ${esc(o.store)}" title="Done">${CHECK}</button>
     </div>`;
@@ -1749,13 +1751,14 @@ function openFollowUp(orderId) {
   let base = o.status === "delivered" && o.resolved ? o.resolved : TODAY;
   if (BD.addBusinessDays(base, 1) < TODAY) base = TODAY;
   const me = remember("me");
-  fuCtx = { order: o, f, base, by: f?.by || (me && PEOPLE[me] ? me : o.by) };
+  fuCtx = { order: o, f, base, by: f?.by || (me && PEOPLE[me] ? me : o.by), times: [...(f?.times || ["09:00"])], daily: !!f?.daily };
+  $("#fuDaily").checked = fuCtx.daily;
   $("#fuTitle").textContent = `Follow up with ${o.store}`;
   $("#fuSub").textContent = `${money.format(o.amount)} · ${o.status === "delivered" && o.resolved ? `delivered ${longDate(o.resolved)}` : `${LABEL[o.status].toLowerCase()} · ordered ${longDate(o.date)}`}`;
   $("#fuDate").value = f?.due || BD.addBusinessDays(base, 3);
   $("#fuNote").value = f?.note || "";
   $("#fuSave").textContent = f ? "Save" : "Set reminder";
-  $("#fuRemove").hidden = !f;
+  $("#fuRemove").hidden = $("#fuDoneBtn").hidden = !f;
   $("#fuError").textContent = "";
   renderFuSheet();
   $("#fuBackdrop").classList.add("open");
@@ -1767,12 +1770,12 @@ function renderFuSheet() {
   if (!fuCtx) return;
   const { base, by } = fuCtx, d = $("#fuDate").value;
   $("#fuDays").innerHTML = FU_DAYS.map(n => `<button type="button" data-n="${n}" aria-label="${n} business day${n === 1 ? "" : "s"}" aria-pressed="${d === BD.addBusinessDays(base, n)}"><b>${n}</b><small>biz day${n === 1 ? "" : "s"}</small></button>`).join("");
-  const from = base === TODAY ? "today" : "delivery";
+  // Only a line when something needs saying: the day buttons and time chips already say when it goes out
   const hint = $("#fuHint"); hint.className = "resolve-hint";
   if (!d) hint.textContent = "Pick the day to be reminded.";
   else if (d < TODAY) { hint.className = "resolve-hint bad"; hint.textContent = "That day has passed, so the reminder goes out right away."; }
-  else if (d === TODAY) hint.textContent = "Today: it goes out at 9:00 AM, or right away if that's passed.";
-  else { const n = BD.businessDaysBetween(base, d); hint.textContent = `${n} business day${n === 1 ? "" : "s"} after ${from}, skipping weekends and holidays. It goes out at 9:00 AM.`; }
+  else hint.textContent = "";
+  renderFuTimes();
   $("#fuPeople").innerHTML = Object.keys(PEOPLE).map(p =>
     `<button type="button" class="person" data-p="${esc(p)}" aria-pressed="${by === p}" aria-label="${esc(p)}" title="${esc(p)}">${avatar(p)}</button>`).join("");
   $("#fuByName").textContent = "· " + by;
@@ -1788,7 +1791,7 @@ async function saveFollowUp(e) {
   if (!due) { $("#fuError").textContent = "Pick the day to be reminded."; $("#fuDate").focus(); return; }
   let tz = "UTC"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (err) {}
   const btn = $("#fuSave"); btn.disabled = true;
-  try { await api("PUT", `/api/orders/${order.id}/follow-up`, { due, note: $("#fuNote").value.trim(), by, tz }); }
+  try { await api("PUT", `/api/orders/${order.id}/follow-up`, { due, note: $("#fuNote").value.trim(), by, tz, times: fuCtx.times, daily: fuCtx.daily }); }
   catch (err) { $("#fuError").textContent = err.message; return; }
   finally { btn.disabled = false; }
   closeFollowUp(); await refresh();
@@ -1825,6 +1828,40 @@ $("#fuDays").addEventListener("click", e => {
 $("#fuDate").addEventListener("input", () => { $("#fuError").textContent = ""; renderFuSheet(); });
 $("#fuPeople").addEventListener("click", e => { const b = e.target.closest("button"); if (b && fuCtx) { fuCtx.by = b.dataset.p; renderFuSheet(); } });
 $("#fuWho").addEventListener("click", e => { if (e.target.closest("#fuPushOn")) openPush(); });
+// Reminder times: 1 to 4 a day. "+ Add time" is the phone's own time picker; while it's open, turning the wheel
+// changes the one time being added rather than adding one per turn.
+const FU_MAX_TIMES = 4;
+const fmtTime = (t, brief) => {
+  const [h, m] = t.split(":").map(Number), h12 = h % 12 || 12, ap = h < 12 ? "AM" : "PM";
+  return brief && !m ? `${h12} ${ap}` : `${h12}:${String(m).padStart(2, "0")} ${ap}`;
+};
+let fuDraft = null;
+function renderFuTimes() {
+  if (!fuCtx) return;
+  const { times } = fuCtx;
+  $("#fuTimeChips").innerHTML = times.map(t => `<span class="fu-time">${fmtTime(t)}${times.length > 1
+    ? `<button type="button" class="fu-x" data-t="${t}" aria-label="Remove ${fmtTime(t)}">${XMARK}</button>` : ""}</span>`).join("");
+  if (document.activeElement !== $("#fuTimeIn")) $("#fuTimeAdd").hidden = times.length >= FU_MAX_TIMES;
+}
+$("#fuTimeChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-t]"); if (!b || !fuCtx || fuCtx.times.length < 2) return;
+  fuCtx.times = fuCtx.times.filter(t => t !== b.dataset.t); renderFuTimes();
+});
+$("#fuTimeAdd").addEventListener("click", () => { try { $("#fuTimeIn").showPicker?.(); } catch (e) {} });
+$("#fuTimeIn").addEventListener("focus", () => { fuDraft = null; });
+$("#fuTimeIn").addEventListener("change", e => {
+  const t = e.target.value; if (!fuCtx || !/^\d{2}:\d{2}$/.test(t)) return;
+  let list = fuCtx.times.filter(x => x !== fuDraft);
+  if (!list.includes(t)) { if (list.length >= FU_MAX_TIMES) return; list = [...list, t].sort(); fuDraft = t; }
+  else fuDraft = null;
+  fuCtx.times = list; renderFuTimes();
+});
+$("#fuTimeIn").addEventListener("blur", e => { fuDraft = null; e.target.value = ""; renderFuTimes(); });
+$("#fuDaily").addEventListener("change", e => { if (fuCtx) fuCtx.daily = e.target.checked; });
+$("#fuDoneBtn").addEventListener("click", () => {
+  const { order } = fuCtx || {}; if (!order) return;
+  closeFollowUp(); finishFollowUp(order.id).catch(() => {});
+});
 $("#fuRemove").addEventListener("click", () => {
   const { order } = fuCtx || {}; if (!order) return;
   askConfirm({ store: order.store, title: "Remove this follow-up?", html: `No reminder will be sent about ${esc(order.store)}.`, ok: "Remove",

@@ -154,7 +154,7 @@ app.get("/api/state", async (req, res) => {
     query(`select id, plan_id, name, details, price_cents, link, person, photo_id
            from plan_items order by created_at, id`),
     query("select store_key, cents from budgets"),
-    query("select order_id, person, note, due_on, reminded, reminded_on from follow_ups order by due_on, id"),
+    query("select order_id, person, note, due_on, times, daily, reminded, reminded_on from follow_ups order by due_on, id"),
     query("select id, order_id, status, on_date, rating, created_at from order_events order by order_id, id"),
     // the last 30 days of Updates (each device filters out its own and works out what's new to it)
     query(`select a.id, a.kind, a.actor, a.created_at, a.order_id, a.event_id, a.plan_id, a.person,
@@ -189,7 +189,8 @@ app.get("/api/state", async (req, res) => {
     })),
     budgets: Object.fromEntries(budgets.rows.map((b) => [b.store_key, b.cents / 100])),
     followUps: follow.rows.map((f) => ({
-      order: f.order_id, by: f.person, note: f.note, due: f.due_on, reminded: f.reminded, remindedOn: f.reminded_on || undefined,
+      order: f.order_id, by: f.person, note: f.note, due: f.due_on, times: followups.parseTimes(f.times) || ["09:00"], daily: f.daily,
+      reminded: f.reminded, remindedOn: f.reminded_on || undefined,
     })),
     activity: activity.rows.map((a) => ({
       id: a.id, k: a.kind, by: a.actor || undefined, at: new Date(a.created_at).getTime(), order: a.order_id || undefined,
@@ -261,16 +262,23 @@ app.put("/api/orders/:id/follow-up", async (req, res) => {
   const note = text(req.body.note, "Note", 200, { optional: true });
   const by = await person(req.body.by);
   const tz = followups.validTimeZone(req.body.tz);
+  const times = req.body.times === undefined ? ["09:00"] : followups.parseTimes(req.body.times);
+  if (!times) bad(`Pick 1 to ${followups.MAX_TIMES} reminder times.`);
+  const daily = req.body.daily === true;
   const { rows: [order] } = await query("select status from orders where id = $1", [orderId]);
   if (!order) throw new HttpError(404, "That order no longer exists.");
   if (!FOLLOW_UP_STATUSES.includes(order.status)) bad("Follow-ups are only for ordered, shipped and delivered orders.");
   const { rows: [prev] } = await query("select person from follow_ups where order_id = $1", [orderId]);
-  await query(`insert into follow_ups (order_id, person, note, due_on, tz) values ($1, $2, $3, $4, $5)
+  // A new day starts the reminders over. Otherwise what's been sent stands: a time added later today still goes out,
+  // and switching to repeat picks up again after the nudge.
+  await query(`insert into follow_ups (order_id, person, note, due_on, tz, times, daily) values ($1, $2, $3, $4, $5, $6, $7)
                on conflict (order_id) do update set person = excluded.person, note = excluded.note, tz = excluded.tz,
-                 due_on = excluded.due_on,
-                 reminded = case when follow_ups.due_on = excluded.due_on then follow_ups.reminded else 0 end,
-                 reminded_on = case when follow_ups.due_on = excluded.due_on then follow_ups.reminded_on else null end`,
-    [orderId, by, note, due, tz]);
+                 due_on = excluded.due_on, times = excluded.times, daily = excluded.daily,
+                 reminded = case when follow_ups.due_on <> excluded.due_on then 0
+                                 when follow_ups.reminded = 2 then 1 else follow_ups.reminded end,
+                 reminded_on = case when follow_ups.due_on = excluded.due_on then follow_ups.reminded_on else null end,
+                 last_slot = case when follow_ups.due_on = excluded.due_on then follow_ups.last_slot else null end`,
+    [orderId, by, note, due, tz, times.join(","), daily]);
   // An update for the person it's for (a new reminder, or one handed to someone else)
   if (!prev || prev.person !== by) {
     await query("delete from activity where kind = 'follow' and order_id = $1", [orderId]);
