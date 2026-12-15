@@ -1,0 +1,86 @@
+/* Store logo presents and month panel touches (mockup only). See gifts.js. */
+
+/* The decoration layer sits over the tile; the logo stays as it was. The tile keeps its size, so rows don't move. */
+.xg-on #list .row .mono.xg-host { position: relative; overflow: visible; }
+.xg-on #list .row .mono.logo > img { border-radius: inherit; }
+.xg { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.xg > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* ---- the unwrap (~1s) ---- */
+.xg .xg-rv, .xg .xg-rh, .xg-pop, .xg-sp, .xg-dot, .xg-ring, .xg-in, .xg-sheen { transform-box: fill-box; }
+.xg-pop { transform-origin: 50% 60%; animation: xg-pop .62s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes xg-pop {
+  0% { transform: none; opacity: 1; }
+  22% { transform: translate(-1px, -4px) rotate(-10deg) scale(1.16); opacity: 1; }
+  100% { transform: translate(9px, -16px) rotate(38deg) scale(.5); opacity: 0; }
+}
+.xg-go-v { transform-origin: 50% 100%; animation: xg-gov .5s cubic-bezier(.55, 0, .3, 1) both; }
+.xg-go-h { transform-origin: 0% 50%; animation: xg-goh .5s cubic-bezier(.55, 0, .3, 1) both; }
+@keyframes xg-gov { to { transform: scaleY(0); opacity: .4; } }
+@keyframes xg-goh { to { transform: scaleX(0); opacity: .4; } }
+.xg-sp { transform-origin: 50% 50%; animation: xg-sp .55s ease-out both; }
+@keyframes xg-sp { 0% { transform: scale(0) rotate(0); opacity: 0; } 35% { transform: scale(1.1) rotate(25deg); opacity: 1; } 100% { transform: scale(.2) rotate(60deg); opacity: 0; } }
+.xg-dot { animation: xg-dot .7s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes xg-dot { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.xg-ring { transform-origin: 50% 50%; animation: xg-ring .6s ease-out both; }
+@keyframes xg-ring { 0% { transform: scale(.92); opacity: 0; } 25% { opacity: .9; } 100% { transform: scale(1.32); opacity: 0; } }
+.xg-ring-still { animation: xg-still 1.2s ease-out both; }
+@keyframes xg-still { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+.xg-in { animation: xg-in .35s ease-out both; }
+@keyframes xg-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* the little present that floats up toward the village */
+.xg-float { position: fixed; z-index: 60; pointer-events: none; animation: xg-float 2s cubic-bezier(.3, .1, .3, 1) forwards; }
+@keyframes xg-float {
+  0% { transform: translateY(0) scale(.4); opacity: 0; }
+  15% { transform: translateY(-14px) scale(1); opacity: 1; }
+  100% { transform: translate(-18px, -170px) scale(.45) rotate(-12deg); opacity: 0; }
+}
+
+/* the occasional glint on a shipped present */
+.xg-glint .xg-sp { animation-duration: 1s; }
+.xg-sheen { opacity: 0; animation: xg-sheen 1s ease-in-out both; }
+@keyframes xg-sheen { 0% { transform: translateY(-6px); opacity: 0; } 30% { opacity: .85; } 100% { transform: translateY(40px); opacity: 0; } }
+
+/* ---- month panels ---- */
+.xp { position: absolute; pointer-events: none; }
+.xp-holly { top: -14px; z-index: 4; }
+.xp-holly.xp-l { left: -12px; transform: rotate(-16deg); }
+.xp-holly.xp-r { right: -12px; transform: scaleX(-1) rotate(-16deg); }
+.xp-holly svg { display: block; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
+
+.group-head h2 { position: relative; }
+.xp-orn { position: relative; display: inline-block; vertical-align: top; margin-left: 9px; top: -9px; transform-origin: 50% 0; }
+.xp-orn svg { display: block; }
+.group-head:hover .xp-orn, .group-head:focus-within .xp-orn { animation: xp-swing 2.4s ease-out; }
+@keyframes xp-swing { 0% { transform: rotate(0); } 15% { transform: rotate(11deg); } 35% { transform: rotate(-7deg); } 55% { transform: rotate(4deg); } 75% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
+
+/* champagne: a hairline along the top edge, the month totals in gold, a warmer hover */
+.xp-gold { left: 22px; right: 22px; top: 0; height: 1px; z-index: 4; background: linear-gradient(90deg, transparent, rgba(230, 207, 156, .55) 20%, rgba(247, 235, 204, .85) 50%, rgba(230, 207, 156, .55) 80%, transparent); }
+.xp-goldmode #list .group-head .num { color: #e6cf9c; }
+.xp-goldmode #list .group { transition: box-shadow .3s; }
+.xp-goldmode #list .group:hover { box-shadow: 0 0 0 1px rgba(230, 207, 156, .22), 0 18px 40px -18px rgba(0, 0, 0, .7); }
+
+.xp-crys { left: 0; bottom: 0; z-index: 3; }
+.xp-crys svg { display: block; }
+
+/* the elf, peeking over the panel's top edge in the gap between the month and its total (never over the numbers) */
+.xp-elf { left: calc(50% - 26px); top: -40px; width: 52px; height: 44px; overflow: hidden; z-index: 4; }
+.xp-elf-in { position: absolute; left: 2px; top: 44px; animation: xp-elf 5.2s cubic-bezier(.3, .8, .4, 1) both; }
+.xp-elf-in svg { width: 46px; height: auto; }
+@keyframes xp-elf { 0% { transform: translateY(0); } 14% { transform: translateY(-42px); } 30% { transform: translateY(-40px) rotate(-6deg); } 50% { transform: translateY(-42px) rotate(4deg); } 82% { transform: translateY(-41px); } 100% { transform: translateY(0); } }
+.xp-hands { position: absolute; left: 10px; bottom: 0; display: flex; gap: 14px; animation: xp-hands 5.2s ease both; }
+.xp-hands b { width: 8px; height: 5px; border-radius: 4px 4px 1px 1px; background: #f2c9a4; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .15); }
+@keyframes xp-hands { 0%, 8% { opacity: 0; } 14%, 86% { opacity: 1; } 100% { opacity: 0; } }
+.xp-elf.still .xp-elf-in { animation: none; transform: translateY(-42px); }
+.xp-elf.still .xp-hands { animation: none; }
+
+@media (max-width: 640px) {
+  .xp-holly svg { width: 36px; height: 26px; }
+  .xp-holly { top: -11px; }
+}
+
+/* motion off: nothing moves on its own; taps still give a visible (static) answer */
+@media (prefers-reduced-motion: reduce) {
+  .xg-pop, .xg-go-v, .xg-go-h, .xg-sp, .xg-dot, .xg-ring, .xg-sheen, .xg-float, .group-head:hover .xp-orn { animation: none !important; }
+}

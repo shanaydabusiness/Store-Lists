@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store logo presents · lab</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme/kit.css"><link rel="stylesheet" href="theme/npad.css"><link rel="stylesheet" href="theme/npad4.css"><link rel="stylesheet" href="theme/gifts.css">
+<style>
+  html { background: #060b17; } body.lab { background: radial-gradient(120% 60% at 50% 0%, #122042 0%, #0a1226 55%, #060b17 100%) no-repeat #060b17; min-height: 100vh; color: #f4f1ea; margin: 0; font-family: var(--font, -apple-system, system-ui, sans-serif); }
+  .lab main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 80px; }
+  .lab h1 { font-size: 22px; margin: 0 0 4px; }
+  .lab h2.sec { font-size: 15px; color: #e6cf9c; margin: 34px 0 10px; letter-spacing: .02em; }
+  .lab p.note { color: #aab4c8; font-size: 13px; margin: 0 0 12px; max-width: 760px; line-height: 1.5; }
+  .lab .strip { display: grid; grid-template-columns: 150px repeat(9, 1fr); align-items: center; gap: 0; padding: 6px 14px; border-radius: 16px; background: rgba(19, 30, 56, .82); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); margin-bottom: 8px; }
+  .lab .strip > b { font-size: 13px; font-weight: 600; color: #dfe5f1; }
+  .lab .strip > b small { display: block; font-weight: 400; color: #8f9ab2; font-size: 11.5px; margin-top: 2px; }
+  .lab .strip #list { display: contents; }
+  .lab .strip .row { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0 8px; width: auto; cursor: default; background: none !important; }
+  .lab .strip .row::before { display: none; }
+  .lab .strip .row .name, .lab .strip .row .pill { display: none; }
+  .lab .strip .row .cap { font-size: 10.5px; color: #8f9ab2; }
+  .lab .heads { display: grid; grid-template-columns: 150px repeat(9, 1fr); padding: 0 14px; font-size: 11px; color: #8f9ab2; text-align: center; }
+  .lab .big .strip { grid-template-columns: 150px repeat(5, 1fr); }
+  .lab .big .row .mono { zoom: 2.6; }
+  .lab .big .row { padding: 30px 0 18px; }
+  .lab .demo { display: flex; flex-wrap: wrap; gap: 18px; }
+  .lab .demo .card2 { background: rgba(19, 30, 56, .82); border-radius: 18px; padding: 20px 26px 16px; text-align: center; min-width: 200px; }
+  .lab .demo #list { display: block; }
+  .lab .demo .row { display: block; padding: 22px 0 8px; background: none !important; cursor: default; }
+  .lab .demo .row::before { display: none; }
+  .lab .demo .row .mono { zoom: 3; margin: 0 auto; }
+  .lab .demo .row .name { margin-top: 6px; font-weight: 600; }
+  .lab .demo .pill { display: inline-block; margin: 8px 0 12px; }
+  .lab button.lbtn { font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: linear-gradient(#c23549, #8e1a2e); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; box-shadow: 0 6px 16px -8px #b3263c; }
+  .lab button.lbtn.alt { background: rgba(255,255,255,.08); box-shadow: none; }
+  .lab label.opt { font-size: 13px; color: #c7cfdf; margin-right: 16px; }
+</style>
+</head>
+<body class="lab xk-npad xk-npad-b xk-v4">
+<main>
+  <h1>Store logo presents</h1>
+  <p class="note">Each row is one treatment, shown on real logos at the size they have in the order list (44px). The logo image is never changed; the decoration is a separate layer above it and keeps clear of the logo's middle. Letter tiles (stores with no logo) get the same treatment.</p>
+  <div class="heads"><span></span><span>Nike<br>white</span><span>J.Crew<br>black</span><span>Uniqlo<br>colour, full</span><span>Target<br>colour, full</span><span>North Face<br>text</span><span>Abercrombie<br>text</span><span>Lululemon<br>colour</span><span>Skims<br>letter tile</span><span>FragranceNet<br>letter tile</span></div>
+  <div id="rows"></div>
+
+  <h2 class="sec">Status presents follow the order</h2>
+  <p class="note">The app's own statuses, nothing new: Ordered is wrapped in gold; Shipped adds a sleigh tag and now and then a golden glint; Exchange is wrapped in cranberry with a swap tag; Delivered and Fulfilled are unwrapped (a loose gold curl is all that's left); Failed is plain. The app has no Processing or Out for delivery status, so those ideas are folded into Ordered and Shipped.</p>
+  <div id="status"></div>
+
+  <h2 class="sec">Enlarged</h2>
+  <div class="big" id="big"></div>
+
+  <h2 class="sec">Delivery: the unwrap</h2>
+  <p class="note">Plays once, about a second, when an order you saw open becomes Delivered or Fulfilled: the bow springs loose, the ribbons run back off the tile, gold sparkles bloom and fade, and a small present floats up toward the village. The logo stays in view throughout. What has been unwrapped is remembered, so a reload or the 20-second refresh never plays it again.</p>
+  <div style="margin-bottom:14px"><label class="opt"><input type="checkbox" id="fl" checked> Floating present</label><label class="opt"><input type="checkbox" id="rm"> Reduced motion</label></div>
+  <div class="demo" id="demo"></div>
+</main>
+<script src="theme/kit.js"></script><script src="theme/gifts.js"></script>
+<script>
+(() => {
+  // the lab keeps its own memory and replays freely: it forgets what it unwrapped each time it loads
+  XK.presentsKey = "xk-presents-lab"; XK.giftEvent(document.body, "reset");
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const hue = (s) => { let h = 0; for (const c of s.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const STORES = [["Nike"], ["J.Crew", 1], ["Uniqlo", 1], ["Target", 1], ["The North Face"], ["Abercrombie & Fitch"], ["Lululemon"], ["Skims", 0, 1], ["FragranceNet", 0, 1]];
+  const tile = ([n, full, letter]) => letter ? `<div class="mono" style="--h:${hue(n)}">${n[0]}</div>` : `<div class="mono logo${full ? " full" : ""}" style="--h:${hue(n)}"><img src="logos/${slug(n)}.png" alt=""></div>`;
+  const row = (st, i, s, cap = "") => `<div class="row" data-id="lab${i}">${tile(st)}<div class="name">${st[0]}</div><span class="pill" data-s="${s}">${s}</span>${cap ? `<span class="cap">${cap}</span>` : ""}</div>`;
+  const T = [["control", "Original", "no decoration"], ["bow", "1 · Gold bow", "upper-right corner"], ["wrap", "2 · Gift wrapped", "ribbons on two edges"], ["hat", "3 · Santa hat", "upper-left corner"], ["snow", "4 · Snow capped", "drift on the top edge"], ["mix", "5 · Assortment", "fixed per store"]];
+  const strip = (mode, label, sub, list, ids) => { const w = document.createElement("div"); w.className = "strip"; w.innerHTML = `<b>${label}<small>${sub}</small></b><div id="list">${list}</div>`; return w; };
+  const rows = document.getElementById("rows");
+  T.forEach(([m, l, s], k) => { const w = strip(m, l, s, STORES.map((st, i) => row(st, k * 100 + i, "ordered")).join("")); rows.appendChild(w); XK.gifts(w, m); });
+  // status row: one status per store
+  const ST = ["ordered", "shipped", "exchange", "delivered", "credited", "failed", "shipped", "ordered", "exchange"], NAME = { ordered: "Ordered", shipped: "Shipped", exchange: "Exchange", delivered: "Delivered", credited: "Fulfilled", failed: "Failed" };
+  const sw = strip("status", "6 · Status presents", "follows the order", STORES.map((st, i) => row(st, 900 + i, ST[i], NAME[ST[i]])).join(""));
+  document.getElementById("status").appendChild(sw); XK.gifts(sw, "status");
+  // enlarged: five stores, five treatments
+  const big = document.getElementById("big"), B = [0, 2, 4, 7, 1];
+  [["bow", "Gold bow"], ["wrap", "Gift wrapped"], ["hat", "Santa hat"], ["snow", "Snow capped"], ["status", "Status (Shipped)"]].forEach(([m, l], k) => {
+    const w = strip(m, l, "", B.map((b, i) => row(STORES[b], 500 + k * 10 + i, m === "status" ? "shipped" : "ordered")).join("")); big.appendChild(w); XK.gifts(w, m);
+  });
+  // the delivery demo
+  const demo = document.getElementById("demo");
+  const D = [[STORES[2], "shipped"], [STORES[0], "ordered"], [STORES[7], "exchange"]];
+  D.forEach(([st, s], i) => {
+    const c = document.createElement("div"); c.className = "card2";
+    c.innerHTML = `<div id="list">${row(st, "demo" + i, s)}</div><button class="lbtn" data-i="${i}">Mark Delivered</button>`;
+    demo.appendChild(c); XK.gifts(c, "status");
+    c.querySelector("button").onclick = (e) => {
+      const p = c.querySelector(".pill"), b = e.currentTarget;
+      if (p.dataset.s === "delivered") { p.dataset.s = s; p.textContent = NAME[s]; b.textContent = "Mark Delivered"; b.classList.remove("alt"); c.querySelector(".xg")?.remove(); XK.gifts(c, "status"); return; }
+      p.dataset.s = "delivered"; p.textContent = "Delivered"; b.textContent = "Wrap it again"; b.classList.add("alt");
+      c.querySelector(".xg")?.remove(); XK.gifts(c, "status");
+    };
+  });
+  document.querySelectorAll(".demo .pill").forEach((p) => p.textContent = NAME[p.dataset.s]);
+  document.getElementById("fl").onchange = (e) => XK.giftEvent(document.body, "float", e.target.checked);
+  document.getElementById("rm").onchange = (e) => { XK.reduceMotion = e.target.checked || null; };
+})();
+</script>
+</body>
+</html>

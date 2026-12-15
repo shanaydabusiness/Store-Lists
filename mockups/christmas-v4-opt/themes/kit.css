@@ -1,0 +1,53 @@
+/* Store Lists · Christmas kit (mockup only): the shared moving parts. */
+.xk { position: relative; overflow: hidden; background: var(--bg); color: var(--text); isolation: isolate; }
+.xk main { position: relative; z-index: 2; }
+.xk .bar { z-index: 40; }
+.xk-snow, .xk-snow *, .xk-cap, .xk-scene, .xk-scene * { pointer-events: none; }
+
+/* ---------- Snow ---------- */
+.xk-snow { position: absolute; inset: 0; overflow: hidden; z-index: 30; }
+.xk-snow.under { z-index: 1; }
+.xk-fall { position: absolute; top: 0; height: 100%; width: 0; animation: xk-fall linear infinite; will-change: transform; }
+.xk-sway { position: absolute; top: -24px; left: 0; display: block; border-radius: 50%; animation: xk-sway ease-in-out infinite alternate; }
+.xk-dot { background: radial-gradient(circle, #fff 0 38%, rgba(255,255,255,.75) 55%, rgba(255,255,255,0) 72%); }
+.xk-bokeh { background: radial-gradient(circle, rgba(255,255,255,.9) 0 30%, rgba(255,255,255,.35) 55%, rgba(255,255,255,0) 70%); }
+.xk-glintdust { border-radius: 0; background: none; }
+.xk-glintdust::before, .xk-glintdust::after { content: ""; position: absolute; left: 50%; top: 50%; width: 100%; height: 16%; min-height: 1px; background: #fff; transform: translate(-50%, -50%); border-radius: 2px; box-shadow: 0 0 4px #fff; }
+.xk-glintdust::after { transform: translate(-50%, -50%) rotate(90deg); }
+.xk-gold { background: radial-gradient(circle, #fff1c9 0 30%, rgba(255, 205, 120, .55) 52%, rgba(255, 190, 90, 0) 72%); }
+@keyframes xk-fall { from { transform: translateY(-2%); } to { transform: translateY(101%); } }
+@keyframes xk-sway { from { transform: translateX(calc(var(--a, 10px) * -1)) rotate(-12deg); } to { transform: translateX(var(--a, 10px)) rotate(12deg); } }
+.xk-sxp1 { --a: 4px; } .xk-sxp2 { --a: 8px; } .xk-sxp3 { --a: 12px; } .xk-sxp4 { --a: 17px; } .xk-sxp5 { --a: 23px; } .xk-sxp6 { --a: 30px; }
+.xk-sxn1 { --a: -4px; } .xk-sxn2 { --a: -8px; } .xk-sxn3 { --a: -12px; } .xk-sxn4 { --a: -17px; } .xk-sxn5 { --a: -23px; } .xk-sxn6 { --a: -30px; }
+
+/* ---------- Settled snow ---------- */
+.xk-capped { position: relative; overflow: visible !important; }
+.xk-cap { position: absolute; z-index: 3; overflow: visible; filter: drop-shadow(0 3px 3px rgba(0, 8, 24, .4)); }
+.xk-glint { fill: #fff; animation: xk-glint ease-in-out infinite; }
+@keyframes xk-glint { 0%, 100% { opacity: .1; } 46% { opacity: .15; } 52% { opacity: 1; } 60% { opacity: .2; } }
+
+/* ---------- Bulbs: irregular flicker, every bulb on its own clock ---------- */
+.xk-bulb { animation: xk-bulb ease-in-out infinite; }
+.xk-bulb .xk-halo { transform-box: fill-box; transform-origin: center; }
+@keyframes xk-bulb { 0%, 100% { opacity: 1; } 31% { opacity: .82; } 47% { opacity: .96; } 63% { opacity: .62; } 78% { opacity: .9; } }
+
+/* ---------- Smoke ---------- */
+.xk-puff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: xk-puff1 ease-out infinite; filter: blur(2.6px); }
+.xk-pf2 { animation-name: xk-puff2; } .xk-pf3 { animation-name: xk-puff3; } .xk-pf4 { animation-name: xk-puff4; }
+@keyframes xk-puff1 { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 12% { opacity: .3; } 100% { transform: translate(26px, -62px) scale(2.6); opacity: 0; } }
+@keyframes xk-puff2 { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 15% { opacity: .26; } 60% { transform: translate(14px, -40px) scale(1.8); } 100% { transform: translate(34px, -70px) scale(2.9); opacity: 0; } }
+@keyframes xk-puff3 { 0% { transform: translate(0, 0) scale(.55); opacity: 0; } 10% { opacity: .24; } 100% { transform: translate(18px, -54px) scale(2.3); opacity: 0; } }
+@keyframes xk-puff4 { 0% { transform: translate(0, 0) scale(.45); opacity: 0; } 18% { opacity: .3; } 55% { transform: translate(8px, -36px) scale(1.7); } 100% { transform: translate(28px, -66px) scale(2.7); opacity: 0; } }
+
+/* ---------- Gentle swing for anything hung from a string ---------- */
+.xk-swing { transform-box: fill-box; transform-origin: 50% 0; animation: xk-swing ease-in-out infinite alternate; }
+@keyframes xk-swing { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+
+/* ---------- The countdown in the date line ---------- */
+.xk-count { font-weight: 600; }
+
+/* ---------- Respect Reduce Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .xk *, .xk *::before, .xk *::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+  .xk-snow { display: none; }
+}
