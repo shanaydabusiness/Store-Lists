@@ -59,7 +59,10 @@
   const geomOf = (a) => a.effect.getKeyframes().some((k) => Object.keys(k).some((p) => GEOM.test(p)));
   const opaOf = (a) => a.effect.getKeyframes().some((k) => "opacity" in k);
   const ctmIn = (svg, el) => { const r = svg.getScreenCTM(), e = el.getScreenCTM(); return r && e ? r.inverse().multiply(e) : null; };
-  const timing = (a) => { const g = a.effect.getTiming(); return { dur: +g.duration || 0, delay: g.delay || 0, iter: g.iterations, dir: g.direction || "normal", fill: g.fill || "none", now: +a.currentTime || 0, at: performance.now() }; };
+  let hid = 0, hidAt = document.hidden ? performance.now() : 0;
+  document.addEventListener("visibilitychange", () => { if (document.hidden) hidAt = performance.now(); else if (hidAt) { hid += performance.now() - hidAt; hidAt = 0; } });
+  const clock = () => (hidAt || performance.now()) - hid;
+  const timing = (a) => { const g = a.effect.getTiming(); return { dur: +g.duration || 0, delay: g.delay || 0, iter: g.iterations, dir: g.direction || "normal", fill: g.fill || "none", now: +a.currentTime || 0, at: clock() }; };
   function offsets(a) {
     const s = new Set([0, 1]); a.effect.getKeyframes().forEach((k) => s.add(+(k.computedOffset ?? k.offset ?? 0).toFixed(4)));
     for (let i = 1; i < 32; i++) s.add(+(i / 32).toFixed(4));
@@ -87,7 +90,13 @@
   const frames = (list) => list.map(([o, v]) => `${f(o * 100)}%{${v}}`).join("");
   function animCSS(name, t) {
     const iter = t.iter === Infinity ? "infinite" : t.iter;
-    const now = t.now + (performance.now() - t.at); // start where the original is now, so nothing jumps
+    // start where the original is now, so nothing jumps; a part that runs with a moving box of the page (a wheel with its
+    // train) takes that box's own time, which pauses with it
+    let now = t.now + (clock() - t.at);
+    if (t.ref) {
+      if (t.ref.playState === "idle" || t.ref.currentTime == null) { const a = t.refEl.isConnected && t.refEl.getAnimations().find((x) => x.animationName === t.ref.animationName); if (a) t.ref = a; }
+      if (t.ref.currentTime != null) now = +t.ref.currentTime;
+    }
     return `${name} ${f(t.dur)}ms linear ${f(t.delay - now)}ms ${iter} ${t.dir} ${t.fill === "auto" ? "none" : t.fill}`;
   }
   // Start sprite animations two frames after the sprites are first painted: an animation that starts in the same frame
@@ -100,7 +109,9 @@
       queue.splice(0).forEach(([b, ps]) => { b.style.animation = typeof ps === "string" ? ps : ps.map(([n, t]) => animCSS(n, t)).join(","); });
     }));
   }
-  function startLater(box, parts) { queue.push([box, parts]); kick(); }
+  function startLater(box, parts) { box.__xp = parts; queue.push([box, parts]); kick(); }
+  // start again in step (a box that was off-screen or paused by itself has fallen behind the rest)
+  const restart = (b) => { if (!b.__xp) return; b.style.animation = "none"; queue.push([b, b.__xp]); kick(); };
   const depthIn = (svg, el) => { let d = -1; for (let c = el; c && c !== svg; c = c.parentNode) d++; return d; };
   const nth = (n, d) => { for (let i = 0; i < d; i++) n = n.firstElementChild; return n; };
   function chainClone(svg, el) {
@@ -190,9 +201,24 @@
   const lvCache = new WeakMap();
   // anims (optional): the animations to look at, when the caller already has them (document.getAnimations() works out
   // every style in the page first, which in the explorer costs far more than the rest of a batch)
+  // The point a shape turns (or scales) about: the fixed point of its most-turned pose, kept only if every pose leaves it
+  // in place (a pure turn about one point, like a wheel or a waving arm). Anything else gets its middle (null here).
+  function pivot(ks) {
+    let best = null, size = 0;
+    for (const k of ks) { const K = k[1], s = Math.abs(1 - K.a) + Math.abs(K.b) + Math.abs(K.c) + Math.abs(1 - K.d); if (s > size) { size = s; best = K; } }
+    if (!best || size < 0.02) return null; // it only moves: any point will do
+    const a = 1 - best.a, b = -best.c, c = -best.b, d = 1 - best.d, det = a * d - b * c;
+    if (Math.abs(det) < 1e-6) return null;
+    const p = { x: (best.e * d - b * best.f) / det, y: (a * best.f - c * best.e) / det };
+    for (const [, K] of ks) if (Math.hypot(K.a * p.x + K.c * p.y + K.e - p.x, K.b * p.x + K.d * p.y + K.f - p.y) > 0.5) return null;
+    return p;
+  }
   function planAll(svgs, pick, anims) {
     const byEl = new Map(); // one lookup for the whole page (each element.getAnimations() call scans every animation)
-    for (const a of anims || document.getAnimations()) { const t = a.effect && a.effect.target; if (!(t instanceof SVGElement) || a.playState === "finished") continue; (byEl.get(t) || byEl.set(t, []).get(t)).push(a); }
+    const boxes = new Map();
+    for (const a of anims || document.getAnimations()) { const t = a.effect && a.effect.target; if (a.playState === "finished" || !t) continue; if (t instanceof SVGElement) (byEl.get(t) || byEl.set(t, []).get(t)).push(a); else if (a.animationName) (boxes.get(t) || boxes.set(t, []).get(t)).push(a); }
+    // a part timed exactly like a moving box around its picture (same length and delay: a wheel and its train) runs on that box's time
+    const follow = (svg, t) => { if (t.iter !== Infinity) return; for (let e = svg.parentElement; e && e !== document.body; e = e.parentElement) { const a = (boxes.get(e) || []).find((x) => { const g = x.effect.getTiming(); return Math.abs(+g.duration - t.dur) < 1 && Math.abs((g.delay || 0) - t.delay) < 1 && g.iterations === Infinity; }); if (a) { t.ref = a; t.refEl = e; return; } } };
     const svgSet = new Set(svgs);
     const bySvg = new Map(svgs.map((x) => [x, new Set()]));
     for (const t of byEl.keys()) { if (t.tagName === "svg" || t.closest(SKIP) || t.closest(".xo-src")) continue; let o = t.ownerSVGElement; while (o && !svgSet.has(o)) o = o.ownerSVGElement; if (o) bySvg.get(o).add(t); }
@@ -220,6 +246,7 @@
       const rots = (a) => a.effect.getKeyframes().map((k) => [k.computedOffset, rotOf(k)]).filter(([, r]) => r !== null);
       if (it.geo) { it.g = { t: timing(it.geo), name: it.geo.animationName, fade: opaOf(it.geo), fr: [] }; tracks.push({ it, a: it.geo, k: "g", out: it.g, rot: rots(it.geo) }); }
       if (it.opa) { it.o = { t: timing(it.opa), name: it.opa.animationName, fr: [] }; tracks.push({ it, a: it.opa, k: "o", out: it.o }); }
+      if (it.g) follow(it.svg, it.g.t); if (it.o) follow(it.svg, it.o.t);
     }
     const sample = (reqs) => { // reqs: [track, offset][]; seek all, then read all
       for (let r = 0; reqs.length; r++) {
@@ -318,9 +345,18 @@
         for (const it of p.items) {
           if (it.bad) { it.box.remove(); continue; }
           it.inner.setAttribute("viewBox", `${f(it.x0)} ${f(it.y0)} ${f(it.w)} ${f(it.h)}`); it.inner.setAttribute("width", f(it.w)); it.inner.setAttribute("height", f(it.h));
-          it.box.style.cssText = `left:${f(it.x0)}px;top:${f(it.y0)}px;width:${f(it.w)}px;height:${f(it.h)}px;transform-origin:${f(-it.x0)}px ${f(-it.y0)}px`;
+          // Each pose is expressed about the shape's own pivot (a wheel's axle, an arm's shoulder). CSS blends two poses
+          // part by part (move, turn, scale): about the picture's corner, the blend between two turned poses cuts across
+          // the arc and the shape drifts off its axle between frames; about its own pivot, the blend is the turn itself.
           const parts = [];
-          if (it.g) parts.push([rule(frames(it.g.fr.map(([x, m, v]) => [x, "transform:" + mat(m.multiply(it.rinv)) + (it.g.fade ? ";opacity:" + f(Math.min(1, v / it.base)) : "")]))), it.g.t]);
+          let c = { x: it.x0 + it.w / 2, y: it.y0 + it.h / 2 };
+          if (it.g) {
+            const ks = it.g.fr.map(([x, m, v]) => [x, DOMMatrix.fromMatrix({ a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f }).multiply(it.rinv), v]);
+            c = pivot(ks) || c;
+            const T = new DOMMatrix().translate(c.x, c.y), Ti = new DOMMatrix().translate(-c.x, -c.y);
+            parts.push([rule(frames(ks.map(([x, K, v]) => [x, "transform:" + mat(Ti.multiply(K).multiply(T)) + (it.g.fade ? ";opacity:" + f(Math.min(1, v / it.base)) : "")]))), it.g.t]);
+          }
+          it.box.style.cssText = `left:${f(it.x0)}px;top:${f(it.y0)}px;width:${f(it.w)}px;height:${f(it.h)}px;transform-origin:${f(c.x - it.x0)}px ${f(c.y - it.y0)}px`;
           if (it.o) parts.push([rule(frames(it.o.fr.map(([x, v]) => [x, "opacity:" + f(Math.min(1, v / it.base))]))), it.o.t]);
           startLater(it.box, parts);
           if (it.over.length) {
@@ -341,7 +377,8 @@
       // same classes, so it moves too); their animations are then looked up in those sprites alone
       // (one page-wide lookup per level, used again for planning that level: each lookup sorts every animation in the page)
       const docAnims = document.getAnimations(), mine = new Set();
-      anims = docAnims.filter((a) => { const t = a.effect && a.effect.target; const ok = t instanceof SVGElement && t.tagName !== "svg" && t.ownerSVGElement && inners.has(t.ownerSVGElement); if (ok) mine.add(t.ownerSVGElement); return ok; });
+      anims = docAnims.filter((a) => { const t = a.effect && a.effect.target; if (t && !(t instanceof SVGElement)) return true; // the page's moving boxes, for parts that follow them
+        const ok = t instanceof SVGElement && t.tagName !== "svg" && t.ownerSVGElement && inners.has(t.ownerSVGElement); if (ok) mine.add(t.ownerSVGElement); return ok; });
       for (const [inner, box] of inners) if (mine.has(inner)) next.push({ svg: inner, host: box });
       list = next;
     }
@@ -398,12 +435,13 @@
     const step = () => {
       queued = 0;
       if (!jobs.has(job) || !job.root.isConnected) return io.disconnect();
+      if (XK.liftHold && XK.liftHold()) { queued = setTimeout(step, 150); return; } // the page asked to wait (the camera is moving)
       const batch = new Set([...due.keys()].sort((p, q) => due.get(p) - due.get(q)).slice(0, size));
       batch.forEach((t) => { due.delete(t); waiting.delete(t); io.unobserve(t); });
       if (!batch.size) return;
       job.items = job.items.filter((it) => it.el.isConnected);
       const n0 = job.items.length;
-      run(job, list.filter((x) => x.svg.isConnected), (el) => batch.has(el), all.filter((a) => a.effect && batch.has(top(a.effect.target)))); watch(n0);
+      run(job, list.filter((x) => x.svg.isConnected), (el) => batch.has(el), all.filter((a) => a.effect && (batch.has(top(a.effect.target)) || !(a.effect.target instanceof SVGElement)))); watch(n0);
       wake((t) => batch.has(top(t)));
       if (due.size) later();
       if (!waiting.size) { io.disconnect(); wake(() => true); }
@@ -428,10 +466,13 @@
       job.layers.filter((x) => x.svg === e.target).forEach((L) => {
         const away = !e.isIntersecting, was = L.layer.classList.contains("xo-gone");
         L.layer.classList.toggle("xo-idle", away); L.layer.classList.toggle("xo-gone", away);
-        if (was && !away) L.layer.querySelectorAll(".xo-spr").forEach((b) => { const a = b.style.animation; if (!a) return; b.style.animation = "none"; queue.push([b, a]); kick(); });
+        if (was && !away) L.layer.querySelectorAll(".xo-spr").forEach(restart);
       });
     }), { rootMargin: "200px" });
-    if (opts.perPart && !job.ip && window.IntersectionObserver) job.ip = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("xo-zz", !e.isIntersecting)), { rootMargin: "160px" });
+    if (opts.perPart && !job.ip && window.IntersectionObserver) job.ip = new IntersectionObserver((es) => es.forEach((e) => {
+      const b = e.target, was = b.classList.contains("xo-zz"); b.classList.toggle("xo-zz", !e.isIntersecting);
+      if (was && e.isIntersecting) { restart(b); b.querySelectorAll(".xo-spr").forEach(restart); } // it held still while away: catch up
+    }), { rootMargin: "160px" });
     if (!job.ro && window.ResizeObserver) job.ro = new ResizeObserver(() => { cancelAnimationFrame(job.rf); job.rf = requestAnimationFrame(() => placeAll(job)); });
     const list = [];
     root.querySelectorAll(sel || XK.liftHosts).forEach((svg) => {
