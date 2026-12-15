@@ -37,6 +37,7 @@
 - **Scrolling a very long list on a slow phone.** On a 600-order list at 4× slowdown, scrolling runs at about 10 fps, against about 43 for the plain app. It was the same in the approved prototype.
   - The cost is spread across the theme's styling (frosted panels, shadows, decorations). There is no single cause, and Low doesn't change it.
   - Without a GPU this can't be measured reliably here. Check it on a real iPhone.
+- **Village panning on a slow phone:** about 12 fps at 4× slowdown (it was about 6 before the last pass). Desktop is smooth.
 - **First village open on a slow phone:** about 3.6 s, with one pause of up to about 2 s. Reopening takes about 2 s.
 - **Unmeasured here:** real frame rates and battery use. Those need a real phone.
 
@@ -61,11 +62,16 @@
 
 There's no new service, worker or database table. Each device downloads the 140 KB once per version. The incremental Railway cost rounds to $0, well under $0.10 a month even at 50 users. Your existing bill is almost all the app's memory, which the theme doesn't change.
 
+## Animation accuracy (last pass)
+
+- Wheels and waving arms turn about their own axle or shoulder: measured drift is 0 px for wheels and under 1 px for arms (it was up to 18 px and 41 px).
+- Wheels follow the train's own clock, so they stop when it stops, also after scrolling, tab switches, a hidden tab, resizing and village panning (within about 0.1 s of a 44 s run).
+
 ## Rollback
 
 - **One device:** logo menu → Christmas → Off.
 - **Everyone:** revert the theme commits (newest first), then redeploy:
   ```bash
-  git revert 6052a4e a7e9a15 62265f4 6e448a2 ba7c89a
+  git revert 6402bc4 8770abf 6052a4e a7e9a15 62265f4 6e448a2 ba7c89a
   ```
   Server efficiency (`fc2bea6`) and asset versioning (`4652b29`) are separate and can stay, or be reverted on their own.
