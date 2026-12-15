@@ -266,8 +266,13 @@
 
   function Camera(o) {
     const view = o.el.querySelector(".xv-view"), worldEl = o.el.querySelector(".xv-world");
-    const c = { x: 2000, y: 560, z: 1, anim: 0 };
-    const size = () => ({ w: view.clientWidth, h: view.clientHeight });
+    const c = { x: 2000, y: 560, z: 1, anim: 0, moved: 0 };
+    // the view's size is read once and again only after a resize: reading it on every move made the browser
+    // restyle the whole village for each finger movement (the main cause of lag while panning on a phone)
+    let sz = null;
+    const size = () => sz || (sz = { w: view.clientWidth, h: view.clientHeight });
+    c.resized = () => { sz = null; };
+    let tagZ = NaN;
     c.zMin = () => { const { w, h } = size(); return Math.max(h / WH, w / WW); };
     c.zMax = () => (size().w < 640 ? 2.3 : 2.4);
     c.padB = 0; // room for a phone's bottom sheet: the camera may look past the foot of the world while the sheet covers it
@@ -277,7 +282,9 @@
       c.x = q.x; c.y = q.y; c.z = q.z;
       const { w, h } = size();
       worldEl.style.transform = `translate3d(${f2(w / 2 - q.x * q.z)}px, ${f2(h / 2 - q.y * q.z)}px, 0) scale(${f2(q.z)})`;
-      o.el.querySelectorAll(".xv-tag").forEach((t) => (t.style.transform = `translate(-50%, -100%) scale(${f2(1 / q.z)})`));
+      // the name tags keep their size on screen: they only need changing when the zoom does
+      if (q.z !== tagZ) { tagZ = q.z; o.el.querySelectorAll(".xv-tag").forEach((t) => (t.style.transform = `translate(-50%, -100%) scale(${f2(1 / q.z)})`)); }
+      if (!c.anim) c.moved = performance.now(); // moved by a finger, the wheel or a flick (not a camera flight)
     };
     c.stop = () => { cancelAnimationFrame(c.anim); c.anim = 0; };
     c.fly = (to, ms = 900, free = false, done) => {
@@ -317,13 +324,17 @@
       // the station's presents and signals keep the train's time; clocks show the real time
       worldEl.querySelectorAll(".n-load1, .n-load2, .n-tglow, .n-sigR, .n-sigG").forEach((e) => { e.style.animationDuration = w.trainDur + "s"; e.style.animationDelay = -w.trainDur * 0.2 + "s"; });
       clock(el);
+      // a phone gets about the desktop's density of flakes, not 2-3 times it (the desktop count is unchanged)
+      const nf = (n) => (innerWidth < 640 ? Math.round(n * 0.45) : n);
       XK.snow(el.querySelector(".xv-view"), { seed: 808, cls: "xv-snow", layers: [
-        { n: 120, size: [1.4, 2.4], speed: [24, 38], opacity: [0.3, 0.6], sway: [4, 12] }, { n: 60, size: [2.6, 4.4], speed: [42, 64], opacity: [0.5, 0.85], sway: [10, 24] },
-        { n: 10, size: [10, 16], speed: [90, 130], blur: 3.4, opacity: [0.18, 0.36], sway: [18, 34], kind: "bokeh" }] });
+        { n: nf(120), size: [1.4, 2.4], speed: [24, 38], opacity: [0.3, 0.6], sway: [4, 12] }, { n: nf(60), size: [2.6, 4.4], speed: [42, 64], opacity: [0.5, 0.85], sway: [10, 24] },
+        { n: nf(10), size: [10, 16], speed: [90, 130], blur: 3.4, opacity: [0.18, 0.36], sway: [18, 34], kind: "bokeh" }] });
       // places strip
       el.querySelector(".xv-places-in").innerHTML = LOC_ORDER.map((id) => `<button type="button" data-go="${id}">${ic(LOCS[id].icon, 15)}<span>${LOCS[id].name}</span></button>`).join("") + fr.map((f) => `<button type="button" data-go="friend:${f.key}">${av(f, 18)}<span>${esc(f.name)}</span></button>`).join("");
       document.documentElement.classList.add("xv-lock");
       const cam = (ov.cam = Camera({ el }));
+      // parts coming into view are made cheap to animate in batches; that waits while a finger is moving the camera
+      XK.liftHold = () => !!ov && performance.now() - cam.moved < 300;
       wire(el, cam, state, fr);
       // start exactly over the header's workshop, then move in
       const ws = root.querySelector(".n-scene:not([data-xkoff]) .n-workshop");
@@ -350,7 +361,7 @@
     el.classList.remove("ready", "in");
     el.classList.add("out");
     const ws = root.querySelector(".n-scene:not([data-xkoff]) .n-workshop"), wsb = ws && ws.getBoundingClientRect(), vb = cam.size();
-    const finish = () => { if (ov && ov.unwire) ov.unwire(); el.remove(); document.documentElement.classList.remove("xv-lock"); window.scrollTo(0, scrollY); if (trigger && trigger.focus) trigger.focus({ preventScroll: true }); ov = null; };
+    const finish = () => { if (ov && ov.unwire) ov.unwire(); XK.liftHold = null; el.remove(); document.documentElement.classList.remove("xv-lock"); window.scrollTo(0, scrollY); if (trigger && trigger.focus) trigger.focus({ preventScroll: true }); ov = null; };
     if (wsb && wsb.width > 20 && wsb.bottom > 0 && wsb.top < innerHeight) {
       const z0 = wsb.width / (168 * 0.92 * Z), cx = wsb.left + wsb.width / 2, cy = wsb.bottom - 6;
       cam.fly({ x: 2000 + (vb.w / 2 - cx) / z0, y: G + (vb.h / 2 - cy) / z0, z: z0 }, 950, true, finish);
@@ -461,7 +472,7 @@
       }
     }, { passive: false });
     // removed on close: left behind, it kept every closed explorer alive (about 13k elements each time)
-    const onResize = () => ov && cam.apply({ x: cam.x, y: cam.y, z: cam.z });
+    const onResize = () => { if (!ov) return; cam.resized(); cam.apply({ x: cam.x, y: cam.y, z: cam.z }); };
     addEventListener("resize", onResize); if (ov) ov.unwire = () => removeEventListener("resize", onResize);
     // names on hover (a pointer only); touch gets the places strip and the floating name tags
     const tip = el.querySelector(".xv-tip");
