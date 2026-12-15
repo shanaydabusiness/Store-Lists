@@ -894,6 +894,22 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .fu-sq:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sheet-foot .fu-sq:not([hidden]) + .btn-primary { margin-left: 0; }
 /* follow-up sheet */
+.fu-times { display: flex; flex-wrap: wrap; gap: 8px; }
+.fu-chips { display: contents; }
+.fu-time { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--fill-2)); font-size: 15px; font-weight: 600; }
+.fu-time:has(.fu-x) { padding-right: 8px; }
+.fu-x { width: 22px; height: 22px; border: 0; border-radius: 50%; display: grid; place-items: center; color: var(--text-2); background: rgba(255,255,255,.08); }
+.fu-x:hover { color: var(--text); }
+.fu-time.add { position: relative; background: var(--fill-2); color: var(--accent); font-weight: 500; cursor: pointer; }
+.fu-time.add[hidden] { display: none; }
+.fu-time.add:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.fu-time.add input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; border: 0; padding: 0; }
+.fu-rep { margin-top: 10px; }
+.fu-done-btn { margin-left: auto; background: var(--fill-2); color: var(--text); }
+.fu-done-btn:hover { background: var(--fill); }
+.fu-done-btn:not([hidden]) + .btn-primary { margin-left: 8px; }
+.fu-rep-ic { display: inline-flex; margin-left: 2px; vertical-align: -1px; }
 .fu-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .fu-days button { border: 0; background: var(--fill-2); border-radius: 12px; padding: 8px 2px 9px; color: var(--text-2); display: grid; justify-items: center; gap: 1px; }
 .fu-days button:hover { background: var(--fill); }

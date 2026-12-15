@@ -339,6 +339,12 @@
       <label class="frow"><span>Remind on</span><input id="fuDate" type="date"></label>
     </div>
     <p class="resolve-hint" id="fuHint"></p>
+    <div class="flabel">At</div>
+    <div class="fu-times" id="fuTimes">
+      <span class="fu-chips" id="fuTimeChips"></span>
+      <label class="fu-time add" id="fuTimeAdd">+ Add time<input type="time" id="fuTimeIn" aria-label="Add a reminder time"></label>
+    </div>
+    <div class="fgroup fu-rep"><label class="frow"><span>Repeat every business day</span><input type="checkbox" class="switch" role="switch" id="fuDaily"></label></div>
     <div class="flabel">What's it about?</div>
     <div class="fgroup"><textarea class="fu-text" id="fuNote" rows="2" maxlength="200" placeholder="E.g. wrong size, ask for an exchange"></textarea></div>
     <div class="flabel">Remind<span class="by-name" id="fuByName"></span></div>
@@ -347,6 +353,7 @@
     <p class="add-error" id="fuError" role="alert"></p>
     <div class="sheet-foot" style="margin-top:8px">
       <button type="button" class="btn btn-danger" id="fuRemove" hidden>Remove</button>
+      <button type="button" class="btn fu-done-btn" id="fuDoneBtn" hidden>Done</button>
       <button type="submit" class="btn btn-primary" id="fuSave">Set reminder</button>
     </div>
   </form>

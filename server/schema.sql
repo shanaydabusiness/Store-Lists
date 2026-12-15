@@ -118,8 +118,10 @@ create table if not exists push_subs (
 );
 
 -- Follow-ups: "remind me to reach out about this order". One per order; gone when it's marked done or the order is deleted.
--- due_on is the reminder day; it goes out at 9am in tz (the time zone of the phone that set it), only to person's devices.
--- reminded: 0 = not yet, 1 = reminder sent (on reminded_on), 2 = the next-business-day nudge sent too.
+-- due_on is the reminder day; it goes out at each of times ("HH:MM", 1 to 4, 9am unless changed) in tz (the time zone
+-- of the phone that set it), only to person's devices. daily: keep reminding every business day until it's done;
+-- otherwise one nudge the next business day. reminded: 0 = not yet, 1 = reminding (first on reminded_on),
+-- 2 = finished (the nudge went out). last_slot: the last reminder time handled, "YYYY-MM-DD HH:MM" in tz.
 create table if not exists follow_ups (
   id          serial primary key,
   order_id    int  not null unique references orders(id) on delete cascade,
@@ -131,6 +133,11 @@ create table if not exists follow_ups (
   reminded_on text,
   created_at  timestamptz not null default now()
 );
+alter table follow_ups add column if not exists times text not null default '09:00';
+alter table follow_ups add column if not exists daily boolean not null default false;
+alter table follow_ups add column if not exists last_slot text;
+-- Reminders sent before times existed went out at 9am: mark that slot handled so it isn't sent again
+update follow_ups set last_slot = reminded_on || ' 09:00' where reminded >= 1 and last_slot is null and reminded_on is not null;
 
 -- Order history: one row per status an order reached, with the date it happened (the tracker).
 -- The first step is always Ordered, on the order date. on_date is null only for steps from before history was kept
