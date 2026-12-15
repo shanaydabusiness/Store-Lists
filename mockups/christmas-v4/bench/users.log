@@ -1,0 +1,7 @@
+{"serverIdle":{"rssMB":328,"cpuMsPerMinuteIdle":0}}
+{"users":1,"requests":10,"p50ms":10,"p95ms":21,"cpuMsPerRequest":11,"rssMB":328,"bytes":20547}
+{"users":5,"requests":50,"p50ms":25,"p95ms":46,"cpuMsPerRequest":8.6,"rssMB":328,"bytes":20547}
+{"users":10,"requests":100,"p50ms":37,"p95ms":77,"cpuMsPerRequest":7.7,"rssMB":335,"bytes":20547}
+{"users":25,"requests":250,"p50ms":77,"p95ms":149,"cpuMsPerRequest":6.5,"rssMB":360,"bytes":20547}
+{"users":50,"requests":500,"p50ms":176,"p95ms":353,"cpuMsPerRequest":7.4,"rssMB":362,"bytes":20547}
+{"appJsBytes":135672,"appJsBytesWhenGzipAsked":135672}

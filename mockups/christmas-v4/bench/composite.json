@@ -1,0 +1,10 @@
+{
+  "desktop": {
+    "as built: header scene moving, rest still": 11.1,
+    "proposed: scene as one image + 60 moving sprites": 0
+  },
+  "phone 4x": {
+    "as built: header scene moving, rest still": 63.3,
+    "proposed: scene as one image + 60 moving sprites": 10.8
+  }
+}

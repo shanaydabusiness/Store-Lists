@@ -1,0 +1,170 @@
+/* North Pole After Dark · V4 (mockup only). Loaded after npad.css; everything here is scoped to .xk-v4. */
+
+/* ---------- tunnels: the headlamp warms the mouth before the train comes out, and after it goes in ---------- */
+.xk-v4 .n-tglow { animation: n-tglow-l linear infinite; }
+.xk-v4 .n-tglow-right { animation-name: n-tglow-r; }
+@keyframes n-tglow-l { 0% { opacity: .95; } 3% { opacity: .5; } 6%, 86% { opacity: 0; } 94% { opacity: .45; } 100% { opacity: .95; } }
+@keyframes n-tglow-r { 0%, 66% { opacity: 0; } 72% { opacity: .8; } 78% { opacity: .35; } 84%, 100% { opacity: 0; } }
+/* signals: the exit turns green as the train comes, then back to red; the far one clears for its arrival */
+.xk-v4 .n-sigR, .xk-v4 .n-sigG { animation: n-sig-l-r steps(1) infinite; }
+.xk-v4 .n-sigG-left { animation-name: n-sig-l-g; }
+.xk-v4 .n-sigR-right { animation-name: n-sig-r-r; }
+.xk-v4 .n-sigG-right { animation-name: n-sig-r-g; }
+@keyframes n-sig-l-r { 0%, 7% { opacity: 0; } 7.1%, 89.9% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes n-sig-l-g { 0%, 7% { opacity: 1; } 7.1%, 89.9% { opacity: 0; } 90%, 100% { opacity: 1; } }
+@keyframes n-sig-r-r { 0%, 54.9% { opacity: 1; } 55%, 76% { opacity: 0; } 76.1%, 100% { opacity: 1; } }
+@keyframes n-sig-r-g { 0%, 54.9% { opacity: 0; } 55%, 76% { opacity: 1; } 76.1%, 100% { opacity: 0; } }
+
+/* ---------- characters ---------- */
+.xk-v4 .n-walker { overflow: visible; }
+/* the hauler: small steps, stops twice to get a better grip, the box wobbling */
+.n-haul .n-move { animation: n-haul linear infinite; }
+@keyframes n-haul { 0% { transform: translateX(0); opacity: 0; } 3% { opacity: 1; } 30%, 38% { transform: translateX(38%); } 64%, 70% { transform: translateX(66%); } 97% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+.n-hauler .n-legL, .n-hauler .n-legR { animation-duration: .3s; }
+.n-bigbox { transform-box: fill-box; transform-origin: 0 100%; animation: n-wobble 1.3s ease-in-out infinite alternate; }
+@keyframes n-wobble { from { transform: rotate(-3deg); } to { transform: rotate(2.5deg) translateY(-.5px); } }
+.n-strain { animation: n-strain .3s ease-in-out infinite alternate; }
+@keyframes n-strain { from { transform: translateY(0); } to { transform: translateY(-.8px); } }
+.n-sweat { opacity: 0; animation: n-sweat 3.7s ease-in infinite; }
+@keyframes n-sweat { 0%, 60% { opacity: 0; transform: none; } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(1px, 6px); } }
+
+/* the one who slips on the ice: walking, a slide, down with a bump, stars, up again */
+.n-slip .n-move { animation: n-slipwalk linear infinite; }
+@keyframes n-slipwalk { 0% { transform: translateX(0); opacity: 0; } 3% { opacity: 1; } 46% { transform: translateX(46%); animation-timing-function: ease-out; } 49%, 61% { transform: translateX(53%); } 97% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+.n-slipper { transform-box: view-box; transform-origin: 0 0; animation: n-slipfall ease-in-out infinite; }
+@keyframes n-slipfall { 0%, 46% { transform: none; } 47.5% { transform: rotate(-24deg) translate(2px, -2px); } 49% { transform: rotate(-78deg) translate(10px, 8px); } 50%, 57% { transform: rotate(-70deg) translate(12px, 9px); } 59% { transform: rotate(-30deg) translate(4px, 3px); } 61%, 100% { transform: none; } }
+.n-slipper .n-stars { opacity: 0; transform-box: fill-box; transform-origin: center; animation: n-dizzy linear infinite; }
+@keyframes n-dizzy { 0%, 49.5% { opacity: 0; transform: rotate(0); } 50.5% { opacity: 1; } 56% { opacity: 1; transform: rotate(240deg); } 57.5%, 100% { opacity: 0; transform: rotate(280deg); } }
+
+/* cocoa on the bench: feet swinging, a sip every so often, steam curling */
+.n-swing { transform-box: view-box; transform-origin: -2px -1px; animation: n-swing 1.9s ease-in-out infinite alternate; }
+.n-swing2 { transform-box: view-box; transform-origin: 3px -1px; animation: n-swing 2.4s ease-in-out infinite alternate-reverse; }
+@keyframes n-swing { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+.n-sip { transform-box: view-box; animation: n-sip 9.7s ease-in-out infinite; animation-delay: -3s; }
+@keyframes n-sip { 0%, 68% { transform: none; } 74%, 86% { transform: rotate(-50deg); } 92%, 100% { transform: none; } }
+.n-wisp { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: n-wisp 3.2s ease-out infinite; }
+.n-wisp1 { animation-delay: -1.1s; animation-duration: 3.7s; } .n-wisp2 { animation-delay: -2.3s; animation-duration: 2.9s; }
+@keyframes n-wisp { 0% { opacity: 0; transform: translateY(1px) scaleY(.6); } 25% { opacity: .7; } 100% { opacity: 0; transform: translate(1.5px, -5px) scaleY(1.2); } }
+
+/* Santa at the door: out, a look at his watch, a nod, a wave, back in (on the same clock as his visit) */
+.xk-v4 .n-watcharm { animation: n-watcharm ease-in-out infinite; }
+@keyframes n-watcharm { 0%, 43.5% { transform: none; } 45%, 49.5% { transform: rotate(78deg) translate(-1px, -2px); } 51%, 100% { transform: none; } }
+.xk-v4 .n-watch { opacity: 0; animation: n-watch steps(1) infinite; }
+@keyframes n-watch { 0%, 45% { opacity: 0; } 45.1%, 49.5% { opacity: 1; } 49.6%, 100% { opacity: 0; } }
+.xk-v4 .n-santa4 .n-wave { animation: n-wave 6.4s ease-in-out infinite; animation-delay: -1s; }
+
+/* the margin reindeer leans out from the branches now and then */
+.n-deerpeek { animation: n-deerpeek 43s ease-in-out infinite; animation-delay: -17s; }
+@keyframes n-deerpeek { 0%, 72% { transform: translateX(-14px); } 76%, 88% { transform: translateX(6px); } 92%, 100% { transform: translateX(-14px); } }
+
+/* ---------- wind: every so often a gust moves the snow sideways, bends the smoke and lifts the scarf ---------- */
+.xk-v4 { overflow-x: clip; }
+.xk-v4 .xk-snow { left: -90px; animation: n-gust 53s ease-in-out infinite; animation-delay: -30s; }
+@keyframes n-gust { 0%, 68% { translate: 0 0; } 76% { translate: 70px 0; } 84% { translate: 46px 0; } 92%, 100% { translate: 0 0; } }
+.xk-v4 .n-smoke { transform-box: fill-box; transform-origin: 50% 100%; animation: n-gustsmoke 53s ease-in-out infinite; animation-delay: -30s; }
+@keyframes n-gustsmoke { 0%, 68% { transform: none; } 76% { transform: skewX(-34deg); } 84% { transform: skewX(-20deg); } 92%, 100% { transform: none; } }
+.xk-v4 .n-scarf { animation: n-scarf 1.6s ease-in-out infinite alternate, n-gustscarf 53s ease-in-out infinite; animation-delay: 0s, -30s; }
+@keyframes n-gustscarf { 0%, 68%, 92%, 100% { translate: 0 0; } 76% { translate: 1px -1px; } }
+/* the snowman's hat goes in the third gust: lifted, tumbling, onto the snow; a wiggle and it's back */
+.n-hatfly { transform-box: view-box; transform-origin: 0 -46px; animation: n-hatfly 159s linear infinite; animation-delay: -83s; }
+@keyframes n-hatfly {
+  0%, 90.4% { transform: none; }
+  91.2% { transform: translate(6px, -10px) rotate(30deg); }
+  92.2% { transform: translate(16px, 6px) rotate(120deg); }
+  93% { transform: translate(20px, 42px) rotate(170deg); }
+  93.4% { transform: translate(21px, 40px) rotate(165deg); }
+  97.6% { transform: translate(21px, 42px) rotate(170deg); opacity: 1; }
+  98.2% { transform: translate(21px, 42px) rotate(170deg); opacity: 0; }
+  98.6% { transform: translateY(-6px); opacity: 0; }
+  99.4%, 100% { transform: none; opacity: 1; }
+}
+.xk-v4 .n-sm { animation: n-smwiggle 159s ease-in-out infinite; animation-delay: -83s; transform-box: view-box; transform-origin: 0 0; }
+@keyframes n-smwiggle { 0%, 98.2%, 100% { transform: none; } 98.5% { transform: rotate(-3deg); } 98.8% { transform: rotate(3deg); } 99.1% { transform: rotate(-2deg); } }
+
+/* ---------- rare events, on demand (the developer panel adds ev-* to the root for a few seconds) ---------- */
+.ev-gust .xk-snow { animation: n-gust1 6s ease-in-out 1; }
+@keyframes n-gust1 { 0%, 100% { translate: 0 0; } 35% { translate: 80px 0; } 60% { translate: 50px 0; } }
+.ev-gust .n-smoke { animation: n-gustsmoke1 6s ease-in-out 1; }
+@keyframes n-gustsmoke1 { 0%, 100% { transform: none; } 35% { transform: skewX(-36deg); } 60% { transform: skewX(-22deg); } }
+.ev-hat .n-hatfly { animation: n-hatfly1 7s linear 1; }
+@keyframes n-hatfly1 { 0% { transform: none; } 8% { transform: translate(6px, -10px) rotate(30deg); } 20% { transform: translate(16px, 6px) rotate(120deg); } 30% { transform: translate(20px, 42px) rotate(170deg); } 34% { transform: translate(21px, 40px) rotate(165deg); } 80% { transform: translate(21px, 42px) rotate(170deg); opacity: 1; } 86% { opacity: 0; transform: translate(21px, 42px) rotate(170deg); } 90% { opacity: 0; transform: translateY(-6px); } 100% { transform: none; opacity: 1; } }
+.ev-hat .n-sm { animation: n-smwiggle1 7s ease-in-out 1; }
+@keyframes n-smwiggle1 { 0%, 84%, 100% { transform: none; } 87% { transform: rotate(-3deg); } 90% { transform: rotate(3deg); } 93% { transform: rotate(-2deg); } }
+.ev-sleigh .n-fl { animation: n-fl 18s linear 1 !important; animation-delay: 0s !important; }
+.ev-sleigh .n-arc { animation: n-arc 18s ease-in-out 1 !important; animation-delay: 0s !important; }
+.ev-star .n-shoot1 .n-shootmove, .ev-star .n-shoot2 .n-shootmove { animation: n-shot-a 1.6s ease-out 1; }
+.ev-santa .n-santadoor { animation: n-santadoor 12s ease-in-out 1 !important; animation-delay: -4.6s !important; }
+.ev-santa .n-watcharm { animation: n-watcharm 12s ease-in-out 1 !important; animation-delay: -4.6s !important; }
+.ev-santa .n-watch { animation: n-watch 12s steps(1) 1 !important; animation-delay: -4.6s !important; }
+.ev-window .n-santawin { animation: n-santawin 10s ease-in-out 1 !important; animation-delay: -6.6s !important; }
+.ev-wake .n-wake .n-pane, .ev-wake .n-wake .n-winglow { animation: n-wake 8s linear 1 !important; animation-delay: -4.6s !important; }
+.ev-deer .n-deerbody { animation: n-shake-a 1.2s linear 1 !important; }
+.ev-deer .n-shake-snow circle { animation: n-flakes-a 1.4s ease-out 1 !important; }
+.ev-peek .n-peekin { animation: n-peekin 7s ease-in-out 1 !important; animation-delay: -5.4s !important; }
+.ev-peek .n-deerpeek { animation: n-deerpeek 8s ease-in-out 1 !important; animation-delay: -5.8s !important; }
+.ev-peek .n-peek { animation: n-peekcard 4s ease-in-out 1 !important; }
+.ev-slip .n-slip .n-move { animation-play-state: paused; }
+.ev-slip .n-slipper { animation: n-slipfall1 4s ease-in-out 1 !important; }
+@keyframes n-slipfall1 { 0% { transform: none; } 12% { transform: rotate(-24deg) translate(2px, -2px); } 24% { transform: rotate(-78deg) translate(10px, 8px); } 32%, 70% { transform: rotate(-70deg) translate(12px, 9px); } 84% { transform: rotate(-30deg) translate(4px, 3px); } 100% { transform: none; } }
+.ev-slip .n-slipper .n-stars { animation: n-dizzy1 4s linear 1 !important; }
+@keyframes n-dizzy1 { 0%, 28% { opacity: 0; transform: rotate(0); } 34% { opacity: 1; } 70% { opacity: 1; transform: rotate(300deg); } 80%, 100% { opacity: 0; transform: rotate(340deg); } }
+.ev-cocoa .n-sip { animation: n-sip1 3.2s ease-in-out 1 !important; }
+@keyframes n-sip1 { 0%, 100% { transform: none; } 25%, 70% { transform: rotate(-50deg); } }
+.ev-train .n-tglow-left { animation: n-tglow1 3s ease-in-out 1 !important; }
+@keyframes n-tglow1 { 0%, 100% { opacity: 0; } 50% { opacity: .9; } }
+
+/* ---------- Reduce Motion: still taps work; a word on what happened stands in for the movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .xk-v4 .n-hatfly, .xk-v4 .n-sm, .xk-v4 .n-smoke, .xk-v4 .n-sip, .xk-v4 .n-swing, .xk-v4 .n-swing2, .xk-v4 .n-bigbox, .xk-v4 .n-strain, .n-deerpeek { animation: none !important; }
+  .xk-v4 .n-tglow { animation: none; opacity: 0; }
+  .xk-v4 .n-sigR, .xk-v4 .n-sigG { animation: none; }
+  .xk-v4 .n-sigG { opacity: 0; }
+}
+.xk-v4 .xk-note { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%); padding: 10px 14px; border-radius: 12px; font: 600 13px/1.2 Inter, system-ui, sans-serif; color: #f4f1ea; background: rgba(14, 22, 40, .96); box-shadow: inset 0 0 0 1px rgba(230, 207, 156, .25), 0 10px 30px rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.xk-v4 .xk-note.show { opacity: 1; }
+
+/* ---------- candy-cane headings ---------- */
+[data-candy] { position: relative; }
+.n-candy { position: absolute; pointer-events: none; overflow: visible; }
+[data-candy="snow"] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.n-glint { opacity: 0; animation: n-glint 13s ease-in-out infinite; animation-delay: -4s; }
+.n-glint1 { animation-duration: 17s; animation-delay: -9s; }
+.n-glint2 { animation-duration: 15s; animation-delay: -2s; }
+@keyframes n-glint { 0%, 84% { opacity: 0; transform: translateX(0) skewX(-20deg); } 85% { opacity: .9; } 96% { opacity: .9; transform: translateX(560px) skewX(-20deg); } 97%, 100% { opacity: 0; transform: translateX(560px) skewX(-20deg); } }
+.n-cgl { animation: n-cgl 7s ease-in-out infinite; }
+@keyframes n-cgl { 0%, 80%, 100% { opacity: 0; } 88% { opacity: .95; } }
+.n-hsfall { transform-box: fill-box; transform-origin: 50% 100%; }
+.n-hsnow.fall .n-hsfall { animation: n-hsfall 1.3s cubic-bezier(.5, 0, .85, .5) forwards; animation-delay: inherit; }
+@keyframes n-hsfall { 0% { transform: none; opacity: 1; } 18% { transform: translate(1px, -1.5px) rotate(-2deg); } 100% { transform: translate(5px, 46px) rotate(9deg); opacity: 0; } }
+.n-hsnow.fall.regrow .n-hsfall { animation: n-hsgrow 1.8s ease forwards; }
+@keyframes n-hsgrow { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .n-glint, .n-cgl { animation: none; opacity: 0; }
+  .n-hsnow.fall .n-hsfall { animation: none; opacity: .15; transition: opacity .3s; }
+  .n-hsnow.fall.regrow .n-hsfall { opacity: 1; }
+}
+
+/* ---------- dashboard polish ---------- */
+/* secondary text a step brighter against the midnight glass */
+.xk-v4 { --text-2: #b8c1d3; --text-3: #9ca7bc; }
+.xk-v4 .stat-sub, .xk-v4 .row .sub, .xk-v4 .row small { color: #a9b3c7; }
+/* one family of controls: filters, sort and search share the same frosted glass and hairline */
+.xk-v4 .fbtn, .xk-v4 .search { background: rgba(26, 39, 67, .72); box-shadow: inset 0 0 0 1px rgba(214, 225, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .05); border: 0; }
+.xk-v4 .search input { background: transparent; color: var(--text); }
+.xk-v4 .search { border-radius: 12px; }
+.xk-v4 .fbtn:hover, .xk-v4 .search:focus-within { background: rgba(34, 50, 84, .82); box-shadow: inset 0 0 0 1px rgba(230, 207, 156, .22), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.xk-v4 .fbtn.on { background: rgba(40, 32, 30, .6); box-shadow: inset 0 0 0 1.5px rgba(230, 207, 156, .55); }
+/* the satin ribbon: woven, darker at its edges, a soft fold where it meets the bow, a shadow on the card */
+.xk-v4 .n-ribbon { opacity: .9; width: 11px; border-radius: 1px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, #5a3f1b 0%, #93712f 10%, #d9bd82 30%, #f5e7c6 45%, #e3c88f 58%, #a98843 80%, #5d421d 100%);
+  box-shadow: -2px 0 4px rgba(0, 0, 0, .35), 2px 0 3px rgba(0, 0, 0, .25), 0 0 0 .5px rgba(60, 40, 10, .4); }
+.xk-v4 .n-ribbon::before { border: 0; background: linear-gradient(180deg, rgba(40, 24, 6, .45), transparent 26px); }
+.xk-v4 .n-ribbon::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(0deg, rgba(0, 0, 0, .3), transparent); }
+.xk-v4 .stat:hover .n-ribbon i { animation-duration: 2.4s; }
+/* the scenery settles into the page: a mist where the village meets the cards */
+.xk-v4 .n-scene::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(180deg, transparent, rgba(6, 11, 23, .55) 60%, #060b17); pointer-events: none; }
+/* snow falls thinner over the content column so it never sits on top of numbers */
+.xk-v4:not(.xk-phone) .xk-snow { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - 520px), rgba(0, 0, 0, .3) calc(50% - 460px), rgba(0, 0, 0, .3) calc(50% + 540px), #000 calc(50% + 600px)), linear-gradient(180deg, #000 0, #000 380px, transparent 470px); -webkit-mask-composite: source-over; mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - 520px), rgba(0, 0, 0, .3) calc(50% - 460px), rgba(0, 0, 0, .3) calc(50% + 540px), #000 calc(50% + 600px)), linear-gradient(180deg, #000 0, #000 380px, transparent 470px); mask-composite: add; }
+.xk-v4.xk-phone .xk-snow { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 300px, rgba(0, 0, 0, .35) 380px); mask-image: linear-gradient(180deg, #000 0, #000 300px, rgba(0, 0, 0, .35) 380px); }

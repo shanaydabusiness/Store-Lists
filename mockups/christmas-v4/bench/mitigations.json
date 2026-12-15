@@ -1,0 +1,16 @@
+{
+  "desktop": {
+    "as built": 29.5,
+    "contain: strict on scene, margins, cards": 25.5,
+    "no SVG filters (blur, glow)": 22.5,
+    "both": 20.5,
+    "both, scene only moving": 11.2
+  },
+  "phone 4x": {
+    "as built": 80.2,
+    "contain: strict on scene, margins, cards": 87.4,
+    "no SVG filters (blur, glow)": 81.7,
+    "both": 76.5,
+    "both, scene only moving": 71
+  }
+}

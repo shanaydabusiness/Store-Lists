@@ -1,0 +1,38 @@
+{
+  "desktop": {
+    "everything on": 27.6,
+    "snow off": 17.7,
+    "header scene paused": 15.1,
+    "margins + snowbank paused": 25.4,
+    "lights paused": 28.1,
+    "cards, ribbons, headings paused": 18.4,
+    "all paused (static Christmas)": 0,
+    "snow only (rest paused)": 2.8,
+    "only the header scene moves": 10.8,
+    "only the margins + snowbank move": 8.8,
+    "only cards, ribbons, headings move": 3.9,
+    "only the garland lights move": 0,
+    "canvas snow (full), everything else on": 21.1,
+    "canvas snow (balanced), everything else on": 15.5,
+    "canvas snow (low), everything else on": 16.7,
+    "scrolled to the list (scene off screen)": 16.7
+  },
+  "phone 4x": {
+    "everything on": 79.6,
+    "snow off": 85.2,
+    "header scene paused": 75.3,
+    "margins + snowbank paused": 85.2,
+    "lights paused": 83.9,
+    "cards, ribbons, headings paused": 78,
+    "all paused (static Christmas)": 0.1,
+    "snow only (rest paused)": 1.1,
+    "only the header scene moves": 69.8,
+    "only the margins + snowbank move": 87.3,
+    "only cards, ribbons, headings move": 33.4,
+    "only the garland lights move": 5.5,
+    "canvas snow (full), everything else on": 78.1,
+    "canvas snow (balanced), everything else on": 82,
+    "canvas snow (low), everything else on": 81.7,
+    "scrolled to the list (scene off screen)": 75.6
+  }
+}

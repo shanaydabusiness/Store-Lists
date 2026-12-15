@@ -1,0 +1,16 @@
+/* Quality levels (see quality.js). Off is not here: with Off the theme is never loaded. */
+.xq-paused *, .xq-paused *::before, .xq-paused *::after { animation-play-state: paused !important; }
+.xq-scene-off .n-scene *, .xq-scene-off .n-lanes *, .xq-scene-off .n-front * { animation-play-state: paused !important; }
+
+.xq-balanced .xk-snow .xk-l2 { display: none; }
+.xq-balanced .xk-snow .xk-fall:nth-child(3n) { display: none; }
+.xq-balanced .n-smoke, .xq-balanced .n-wisp { filter: none !important; }
+
+.xq-low .xk-snow .xk-l2, .xq-low .xk-snow .xk-fall:nth-child(n+50) { display: none; }
+.xq-low .xk-snow .xk-fall:nth-child(2n) { display: none; }
+.xq-low .n-smoke, .xq-low .n-wisp { filter: none !important; }
+.xq-low:not(.xq-wake) .n-scene *, .xq-low:not(.xq-wake) .n-lanes *, .xq-low:not(.xq-wake) .n-front *,
+.xq-low:not(.xq-wake) .n-margin *, .xq-low:not(.xq-wake) .n-bank * { animation-play-state: paused !important; }
+
+/* snow drawn on one canvas (snowcanvas.js), the optimisation candidate */
+.xk-snowcv { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 30; pointer-events: none; }
