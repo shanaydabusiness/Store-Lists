@@ -78,9 +78,9 @@
   // ---------- Snow that has settled on top of something ----------
   // Irregular drift with rounded lumps, ends that droop over the edges, small drips on the face,
   // a shaded underside and a few icy glints.
-  XK.snowcap = function (el, { seed = 1, depth = 14, overhang = 7, drips = 3, radius = 18, glints = 6, tone = "cool", cls = "" } = {}) {
+  XK.snowcap = function (el, { seed = 1, depth = 14, overhang = 7, drips = 3, radius = 18, glints = 6, tone = "cool", cls = "", width } = {}) {
     const r = XK.rng(seed);
-    const w = Math.round(el.getBoundingClientRect().width);
+    const w = Math.round(width ?? el.getBoundingClientRect().width);
     if (w < 40) return null;
     const W = w + overhang * 2, base = Math.round(depth * 1.25 + 6), H = Math.round(base + 22);
     const id = XK.id("cap");

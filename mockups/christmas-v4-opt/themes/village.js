@@ -364,7 +364,7 @@
     el.classList.remove("ready", "in");
     el.classList.add("out");
     const ws = root.querySelector(".n-scene .n-workshop"), wsb = ws && ws.getBoundingClientRect(), vb = cam.size();
-    const finish = () => { el.remove(); document.documentElement.classList.remove("xv-lock"); window.scrollTo(0, scrollY); if (trigger && trigger.focus) trigger.focus({ preventScroll: true }); ov = null; };
+    const finish = () => { if (ov && ov.unwire) ov.unwire(); el.remove(); document.documentElement.classList.remove("xv-lock"); window.scrollTo(0, scrollY); if (trigger && trigger.focus) trigger.focus({ preventScroll: true }); ov = null; };
     if (wsb && wsb.width > 20 && wsb.bottom > 0 && wsb.top < innerHeight) {
       const z0 = wsb.width / (168 * 0.92 * Z), cx = wsb.left + wsb.width / 2, cy = wsb.bottom - 6;
       cam.fly({ x: 2000 + (vb.w / 2 - cx) / z0, y: G + (vb.h / 2 - cy) / z0, z: z0 }, 950, true, finish);
@@ -473,7 +473,9 @@
         cam.apply({ x: wx - (e.clientX - w / 2) / z, y: wy - (e.clientY - h / 2) / z, z });
       }
     }, { passive: false });
-    addEventListener("resize", () => ov && cam.apply({ x: cam.x, y: cam.y, z: cam.z }));
+    // removed on close: left behind, it kept every closed explorer alive (about 13k elements each time)
+    const onResize = () => ov && cam.apply({ x: cam.x, y: cam.y, z: cam.z });
+    addEventListener("resize", onResize); if (ov) ov.unwire = () => removeEventListener("resize", onResize);
     // names on hover (a pointer only); touch gets the places strip and the floating name tags
     const tip = el.querySelector(".xv-tip");
     function hover(e) {

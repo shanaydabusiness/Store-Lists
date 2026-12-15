@@ -12,6 +12,9 @@ interactions; far less work for the browser. Not wired into the production app.
 | `themes/npad.css` | Ribbon sheen animates `transform` instead of `background-position`; the scarf drops a second 1 px nudge. |
 | `themes/npad.js` | The workshop clock doesn't update in hidden tabs. |
 | `themes/gifts.js` | The logo glint and the panel elf don't start while the explorer is open or motion is held (Low, paused). |
+| `themes/npad.js`, `kit.js` | Frost and snow caps measure every card first, then draw: a long list re-renders 4–5× faster. |
+| `themes/village.js` | The explorer's resize listener is removed on close (it kept every closed explorer in memory). |
+| `themes/opt.js` (explorer) | The dashboard underneath isn't drawn while the explorer covers it; conversion starts once the camera lands. |
 | `preview.mjs`, `tools/build-app.py`, `bench/lib.cjs` | `snowcanvas.js` is not used (measured: no gain over the DOM snow); `opt.js` is loaded instead. |
 
 ### How `opt.js` works

@@ -27,7 +27,7 @@ Auto picks Balanced in headless. Per-quality idle on the phone: Full 3%, Balance
 | Open, phone | ~100%, never settles | settles to 0–15% after ~8 s |
 | Dashboard after closing | stays 70–98% | back to ~0% |
 
-**Extended checks:** see "Extended run" below.
+**Extended checks:** see "Long lists, refreshes and the explorer" below.
 
 **Download**
 - **Theme:** 134 KB gzip, against 125 KB for V4. Of that, 31 KB is the village and can load on first Explore, leaving about 103 KB initial. The original app is about 100 KB.
@@ -43,6 +43,7 @@ Auto picks Balanced in headless. Per-quality idle on the phone: Full 3%, Balance
 | No work in hidden tabs | Met (quality.js pauses all; polling and clock stop) |
 | < 1 MB initial / < 3 MB village | Met (≈0.1 MB / ≈0.03 MB) |
 | No layout shift from decorations | Met (decorations are absolutely positioned) |
+| No memory growth from repeated village visits | Met after a fix (see below) |
 | 60 fps scrolling | Not proven. See limitation 1. |
 | < $2/month extra on Railway | Met (≈$0) |
 
@@ -80,7 +81,10 @@ All 12 rare events, every tap target, the tree patterns and the delivery unwrap 
 
    - **Cause:** painting the decorated dashboard (the logo presents are about 12 points of it), not the animations. Skipping off-screen month panels (`content-visibility`) made no difference.
    - **Caveat:** headless scripted scrolling forces main-thread frames that a real phone's compositor scroll mostly avoids. Only a real phone can tell whether this matters.
-2. **Opening the village on a slow phone:** about 8 s of heavy work, the same as V4. Most of it is building the explorer's artwork, not the optimization.
+2. **Opening the village on a slow phone:**
+   - The camera lands at 3.5 s, the same as V4.
+   - Then the world holds still for about 5 s while its moving parts are converted; panning is sluggish meanwhile.
+   - After that it settles. V4 never does.
 3. **More DOM nodes:** about 2.5–5k extra from the sprite copies and covers. Memory is still small (9–13 MB heap).
 4. **Small glow differences**, as above. One reindeer ear in the side margin is about 19 px off its head while it twitches.
 5. **Not finished in automation:** the full-page desktop screenshot timed out in automation. That's a tooling issue, not the page.
@@ -137,7 +141,8 @@ Egress is the only cost that scales with users.
    - Auto by default, saved per device.
    - Reduced motion means Low.
    - Hidden tabs and the explorer pause the dashboard.
-6. **Out of scope for now:** multiplayer, saved Christmas features and new tables, as agreed.
+6. **Tabs:** Orders, Stores and Up Next switch in place, as today. The mockup's reload-per-tab is harness-only.
+7. **Out of scope for now:** multiplayer, saved Christmas features and new tables, as agreed.
 
 ## Verdict
 
@@ -145,6 +150,44 @@ Egress is the only cost that scales with users.
 
 The one open question is real-phone scroll smoothness on a long Orders list (test 1 above). If it falls short, the planned fallback is to use Low on phones. Low keeps all the artwork and holds the scene still, and the decorations stay.
 
-## Extended run
+## Long lists, refreshes and the explorer
 
-(filled in below from `bench/run.cjs --long --village --deliver --hidden --nav --idle 60`)
+Measured on a 600-order list (the real orders repeated back over years, rewritten in the test browser only). The simulated phone is 4× throttled.
+
+**Fixed in this pass**
+
+1. **Re-rendering the list:**
+   - **Before:** frosting each card measured that card straight after writing the previous one, which forced one layout per card. A full re-render cost 3.4 s on the phone; the original app takes 0.2 s.
+   - **Fix:** all cards are measured first, then frosted.
+   - **Now:** 0.75 s. The look is identical (Up Next and Stores compared at 2×).
+2. **Dashboard under the explorer:**
+   - **Fix:** once the camera has landed, the dashboard under the explorer is no longer drawn or laid out. Each section keeps its height, so the scroll position comes back exactly.
+   - **Result:** inside the village on the phone, busy dropped from 42% to 0.1%.
+3. **Memory leak, inherited from V4:**
+   - **Cause:** every open added a window `resize` listener that was never removed, and it kept the entire closed explorer alive (about 13,000 elements per visit). The sprite keyframes also added one `<style>` per visit.
+   - **Fix:** the listener is removed on close, and the keyframes now go into one shared sheet.
+   - **Result:** zero elements are kept after closing.
+
+**Results**
+
+| Phone, 600 orders | Original app | Optimized, before fixes | Optimized, now |
+|---|---|---|---|
+| Idle busy | 0% | 3.4% | 0.3% |
+| A change arrives (4 s after) | 1.7% | 86% | 68% |
+| 60 s idle with a change every 20 s* | 5.4% | 36% | 21% |
+| Hidden tab | n/a | 1.9% | 0.7%, no polling, no animations |
+| Inside the village | n/a | 42% | 0.1% |
+| Heap after 6 village visits | n/a | +2.5 MB | +0.5 MB (levels off) |
+
+\* This is a worst case. The test browser rewrites the data, so every 20 s poll counts as a change. In real use, an unchanged poll gets "304 Not Modified" and nothing re-renders.
+
+**Page switching:** the mockup harness reloads the whole page on every tab change, so its numbers aren't meaningful:
+
+| | Per switch |
+|---|---|
+| Original app | 0.5 s |
+| Mockup | 4.6 s |
+
+In production the tabs must switch without a reload, as they do today. The header scene can stay, or swap without re-converting.
+
+All 12 rare events, all 15 taps and a friend-house visit in the explorer were re-checked on desktop and phone after these fixes, with no page errors.

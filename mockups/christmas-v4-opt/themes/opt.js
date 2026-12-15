@@ -42,7 +42,12 @@
   function flushRules() {
     if (!document.getElementById("xo-base")) { const b = document.createElement("style"); b.id = "xo-base"; b.textContent = BASE; document.head.appendChild(b); }
     if (!pending.length) return;
-    const s = document.createElement("style"); s.className = "xo-rules"; s.textContent = pending.join("\n"); document.head.appendChild(s); pending = [];
+    // one shared sheet: new keyframes are appended to it, so opening the explorer again doesn't add another <style>
+    let s = document.getElementById("xo-rules");
+    if (!s) { s = document.createElement("style"); s.id = "xo-rules"; document.head.appendChild(s); }
+    const sh = s.sheet;
+    pending.forEach((r) => { try { sh.insertRule(r, sh.cssRules.length); } catch (e) { const x = document.createElement("style"); x.textContent = r; document.head.appendChild(x); } });
+    pending = [];
   }
   const f = (n) => +n.toFixed(4);
   const mat = (m) => `matrix(${f(m.a)},${f(m.b)},${f(m.c)},${f(m.d)},${f(m.e)},${f(m.f)})`;
@@ -361,6 +366,18 @@
   XK.liftAlign = (root) => root.__xo && root.__xo.items.forEach((it) => sync(it, false));
 
   // The explorer: convert its world once the camera has flown in (so the flight isn't slowed), release it on close
+  // While the explorer covers the screen, the dashboard underneath isn't drawn or laid out at all: with a long order list,
+  // every measurement the explorer makes would otherwise lay out the whole list again (600 orders on a phone: 16 s -> see READINESS).
+  // Sections in the page flow keep their height, so the scroll position is still there on the way back.
+  let hidden = [];
+  function under(on) {
+    if (!on) { hidden.forEach(([e, h]) => { e.style.contentVisibility = ""; e.style.height = h; }); hidden = []; return; }
+    if (hidden.length) return;
+    const list = [...document.body.children].filter((e) => !e.classList.contains("xv") && !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName));
+    const sizes = list.map((e) => { const cs = getComputedStyle(e); return cs.position === "fixed" || cs.position === "absolute" ? null : e.offsetHeight; });
+    list.forEach((e, i) => { hidden.push([e, e.style.height]); if (sizes[i] != null) e.style.height = sizes[i] + "px"; e.style.contentVisibility = "hidden"; });
+  }
+
   XK.liftExplorer = function () {
     if (!XK.village || XK.village.__xo) return;
     const v = XK.village, open = v.open, close = v.close; v.__xo = true;
@@ -369,20 +386,21 @@
       let timer = 0, held = null;
       const go = () => {
         wait.disconnect(); clearTimeout(timer); const el = document.querySelector(".xv");
+        if (el) under(true);
         if (el && !el.__xo && !XK.noLift) XK.lift(el, ".xv-world > svg, .xv-lanes svg, .xv-flight svg", { perPart: true });
         if (held) held.forEach((a) => { if (!a.effect.target.closest(".xo-src")) a.play(); }); held = null; // the rest moves again
       };
       // the world holds still while the camera flies in (no scripts or styles to work out), then is converted:
-      // when the camera arrives, or 1.5 s after the world appears, whichever is first
+      // when the camera arrives (5 s fallback), so converting it never stalls the fly-in
       const wait = new MutationObserver(() => {
         const el = document.querySelector(".xv"); if (!el) return;
         const w = el.querySelector(".xv-world > svg"); if (w && !held && !XK.noLift) { held = el.querySelector(".xv-world").getAnimations({ subtree: true }).filter((a) => a.effect.target instanceof SVGElement && a.effect.target.tagName !== "svg"); held.forEach((a) => a.pause()); }
-        if (el.classList.contains("ready")) go(); else if (!timer) timer = setTimeout(go, 1500);
+        if (el.classList.contains("ready")) go(); else if (!timer) timer = setTimeout(go, 5000);
       });
       wait.observe(document.body, { attributes: true, childList: true, subtree: true, attributeFilter: ["class"] });
       return r;
     };
-    v.close = function () { const el = document.querySelector(".xv"); if (el) XK.liftRelease(el); return close.apply(this, arguments); };
+    v.close = function () { const el = document.querySelector(".xv"); if (el) XK.liftRelease(el); under(false); return close.apply(this, arguments); };
   };
 
   // Run after the theme has drawn its scenes (they need a layout pass before they can be measured)
