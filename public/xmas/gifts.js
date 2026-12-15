@@ -227,12 +227,11 @@
       if (was && was.dataset.sig === sig) return;
       if (was) was.remove();
       let keys = pick(mode, name, status), anim = "";
-      if (mode === "status" || true) {
-        if (OPEN.includes(status) && !m.open.has(id)) { m.open.add(id); m.done.delete(id); dirty = true; }
-        if (DONE.includes(status) && !m.done.has(id)) {
-          if (m.open.has(id) && !m.first) { playing.set(id, performance.now()); }
-          m.done.add(id); m.open.delete(id); dirty = true;
-        }
+      // remembered in every mode, so switching to Status presents later doesn't unwrap old deliveries
+      if (OPEN.includes(status) && !m.open.has(id)) { m.open.add(id); m.done.delete(id); dirty = true; }
+      if (DONE.includes(status) && !m.done.has(id)) {
+        if (m.open.has(id) && !m.first) { playing.set(id, performance.now()); }
+        m.done.add(id); m.open.delete(id); dirty = true;
       }
       if (mode === "status" && playing.has(id)) {
         const t = performance.now() - playing.get(id);

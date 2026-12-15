@@ -78,6 +78,8 @@ async function open(browser, c) {
   const net = { reqs: { theme: 0, app: 0 }, gz: { theme: 0, app: 0 }, raw: { theme: 0, app: 0 }, state: 0, all: 0 };
   const st = { deliverId: null };
   await ctx.addInitScript(INIT);
+  // BENCH_CSS: extra CSS added to the page, for trying out a style change before making it
+  if (process.env.BENCH_CSS) await ctx.addInitScript((css) => addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = css; document.head.append(st); }), process.env.BENCH_CSS);
   // the app's own switches: the tab's preview (sessionStorage) and this device's animation quality (localStorage)
   await ctx.addInitScript(([on, q]) => { try { sessionStorage.setItem("season-xmas", on ? "on" : "off"); if (q && q !== "auto") localStorage.setItem("xk-quality", q); else localStorage.removeItem("xk-quality"); } catch (e) {} }, [!!c.theme, c.quality]);
   // /api/state rewrites, in this browser only (never the server): the long list and the delivery demo
