@@ -1,4 +1,5 @@
 import express from "express";
+import compression from "compression";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import path from "node:path";
@@ -15,6 +16,8 @@ const { plan: planSteps } = globalThis.Tracker;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.disable("x-powered-by");
+// Compress text responses (scripts, styles, the page, JSON): about 80% less to download. Photos and logos are already compressed.
+app.use(compression());
 app.use(express.json({ limit: "6mb" }));
 
 /* ---------------- validation helpers ---------------- */
@@ -168,7 +171,9 @@ app.get("/api/state", async (req, res) => {
     if (!stepsOf.has(e.order_id)) stepsOf.set(e.order_id, []);
     stepsOf.get(e.order_id).push({ id: e.id, s: e.status, on: e.on_date || undefined, r: e.rating || undefined, at: new Date(e.created_at).getTime() });
   }
-  res.set("cache-control", "no-store").json({
+  // Every device revalidates this each time (no-cache) and nobody else may store it (private). The body has no clock in
+  // it, so when nothing changed Express answers 304 with no body (from its ETag) and the browser reuses its copy.
+  res.set({ "cache-control": "no-cache, private", "x-server-now": String(Date.now()) }).json({
     people: people.rows,
     categories: categories.rows.map((c) => ({
       id: c.id, name: c.name,
@@ -197,7 +202,6 @@ app.get("/api/state", async (req, res) => {
       step: a.event_id || undefined, plan: a.plan_id || undefined, for: a.person || undefined,
       store: a.store_name || undefined, cat: a.category || undefined, planStore: a.plan_store || undefined, planFor: a.plan_person || undefined,
     })),
-    now: Date.now(),
   });
 });
 
@@ -609,7 +613,8 @@ app.get("/healthz", async (req, res) => {
 app.set("trust proxy", true);
 // The script and styles are linked with a version tag (?v=…) that changes whenever they do, so phones
 // never pair a new page with an old cached script after a deploy.
-const version = (f) => crypto.createHash("sha1").update(fs.readFileSync(path.join(here, "..", "public", f))).digest("hex").slice(0, 10);
+const versions = new Map(); // worked out once per file (the files only change with a deploy, which restarts the server)
+const version = (f) => versions.get(f) || versions.set(f, crypto.createHash("sha1").update(fs.readFileSync(path.join(here, "..", "public", f))).digest("hex").slice(0, 10)).get(f);
 const indexHtml = fs.readFileSync(path.join(here, "..", "public", "index.html"), "utf8")
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
   .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`);
@@ -619,7 +624,16 @@ app.get(["/", "/index.html"], (req, res) => {
 });
 // The service worker must always be checked for updates, or phones keep running an old copy.
 app.get("/sw.js", (req, res) => res.set("cache-control", "no-cache").sendFile(path.join(here, "..", "public", "sw.js")));
-app.use(express.static(path.join(here, "..", "public"), { maxAge: "5m" }));
+// Versioned links (?v=…) never change, so phones keep them a year without asking; anything else is checked after 5 minutes.
+// Only the current version is kept that long: an old or made-up ?v= gets the 5 minutes, so it can't pin stale content.
+app.use(express.static(path.join(here, "..", "public"), {
+  maxAge: "5m",
+  setHeaders: (res, file) => {
+    const v = res.req.query.v, f = path.basename(file);
+    let ok = false; try { ok = typeof v === "string" && /^[\w-]+\.(js|css)$/.test(f) && v === version(f); } catch (e) {}
+    if (ok) res.set("cache-control", "public, max-age=31536000, immutable");
+  },
+}));
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
 
 app.use((err, req, res, next) => {
