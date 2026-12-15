@@ -1,0 +1,118 @@
+/* Concept 1 · Christmas After Dark: midnight navy, cranberry and champagne. */
+.xk-after-dark {
+  --bg: #060b17; --surface: #101a2e; --surface-hover: #15223b;
+  --line: rgba(214, 225, 255, .085); --fill: rgba(150, 170, 215, .16); --fill-2: rgba(150, 170, 215, .1);
+  --text: #f4f1ea; --text-2: #a8b2c6; --text-3: #8e99b0;
+  --accent: #b8283f; --accent-hover: #cc3650;
+  --champagne: #e6cf9c; --champagne-2: #c9a964; --cranberry: #b8283f;
+  --grad: linear-gradient(90deg, #f6e6bf 0%, #e0c084 45%, #c99b52 100%);
+  --star: #e6cf9c;
+  background: radial-gradient(1200px 500px at 70% 0, #0c1730 0, transparent 70%), #060b17;
+}
+/* scene behind the header and title */
+.xk-after-dark .xk-scene { position: absolute; left: 0; right: 0; top: 0; z-index: 0; overflow: hidden; }
+.xk-after-dark .xk-scene-svg { display: block; width: 100%; height: 100%; }
+.xk-after-dark .xk-scene::after { content: ""; position: absolute; inset: auto 0 0; height: 70px; background: linear-gradient(transparent, var(--bg)); }
+.xk-after-dark .xk-star { animation: xk-star ease-in-out infinite; }
+@keyframes xk-star { 0%, 100% { opacity: .25; } 40% { opacity: .95; } 55% { opacity: .5; } 70% { opacity: .85; } }
+.xk-after-dark .xk-cloud { animation: xk-cloud linear infinite; }
+@keyframes xk-cloud { from { transform: translateX(-12%); } to { transform: translateX(42%); } }
+/* windows: a slow, uneven firelight flicker on about half of them */
+.xk-after-dark .xk-flicker { animation: xk-fire ease-in-out infinite; }
+@keyframes xk-fire { 0%, 100% { opacity: 1; } 18% { opacity: .86; } 22% { opacity: .97; } 47% { opacity: .9; } 63% { opacity: .78; } 66% { opacity: .95; } 84% { opacity: .88; } }
+
+/* Santa crossing the moon: rare, so it feels like a moment */
+.xk-flight { position: absolute; z-index: 1; height: 120px; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.xk-lane { position: absolute; inset: 0; animation: xk-cross 38s linear infinite; animation-delay: -15.2s; }
+.xk-arc { position: absolute; left: 0; top: 30px; width: 190px; animation: xk-arc 38s ease-in-out infinite; animation-delay: -15.2s; }
+.xk-phone .xk-arc { width: 116px; top: 22px; }
+.xk-team { display: block; width: 100%; height: auto; overflow: visible; }
+.xk-team .xk-sil { fill: #050914; }
+.xk-team .xk-ant, .xk-team .xk-leg-b path, .xk-team .xk-leg-f path { fill: none; stroke: #050914; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.xk-team .xk-ant { stroke-width: 1.7; }
+.xk-team .xk-rein { fill: none; stroke: #050914; stroke-width: 1.1; }
+.xk-team .xk-rail { fill: none; stroke: #050914; stroke-width: 2.2; stroke-linecap: round; }
+.xk-deer { animation: xk-bound .62s ease-in-out infinite alternate; }
+.xk-leg-f, .xk-leg-b { transform-box: fill-box; transform-origin: 50% 0; animation: xk-gallop .62s ease-in-out infinite alternate; }
+.xk-leg-b { animation-direction: alternate-reverse; }
+.xk-sleigh { animation: xk-bound 1.1s ease-in-out infinite alternate; animation-delay: -.4s; }
+@keyframes xk-cross { 0% { transform: translateX(-200px); } 30% { transform: translateX(calc(100% + 40px)); } 100% { transform: translateX(calc(100% + 40px)); } }
+@keyframes xk-arc { 0% { transform: translateY(26px) rotate(-5deg); } 15% { transform: translateY(-4px) rotate(-1deg); } 30% { transform: translateY(8px) rotate(3deg); } 100% { transform: translateY(8px); } }
+@keyframes xk-bound { from { transform: translateY(-1.5px); } to { transform: translateY(1.5px); } }
+@keyframes xk-gallop { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+/* (the lane width differs per screen; the keyframes use % of it) */
+.xk-after-dark .xk-lane { width: 100%; }
+
+/* ---------- header ---------- */
+.xk-after-dark .bar { background: rgba(4, 8, 18, .55); border-bottom-color: rgba(230, 207, 156, .12); -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%); }
+.xk-after-dark .brand-mark { background: linear-gradient(140deg, #d2475d, #8e1a2e); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 0 0 1px rgba(230,207,156,.35); }
+.xk-after-dark .seg { background: rgba(150, 170, 215, .12); }
+.xk-after-dark .seg button[aria-pressed="true"] { background: #1b2742; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(230,207,156,.18); }
+.xk-after-dark .btn-primary { background: linear-gradient(180deg, #c8344c, #a21f35); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 6px 18px rgba(184, 40, 63, .35); }
+.xk-after-dark .btn-primary:hover { background: linear-gradient(180deg, #d63f58, #b0263c); }
+.xk-barlights { position: absolute; left: 0; bottom: -20px; width: 100%; height: 22px; pointer-events: none; }
+
+/* ---------- hero ---------- */
+.xk-after-dark #view-orders .hero, .xk-after-dark #view-next .hero { padding-top: 150px; }
+.xk-after-dark .stores-hero { padding-top: 120px; }
+.xk-after-dark .eyebrow { color: #b9c3d6; }
+.xk-after-dark .xk-count { color: var(--champagne); }
+.xk-after-dark h1 { text-shadow: 0 2px 24px rgba(4, 8, 18, .8); }
+.xk-after-dark .stores-hero .eyebrow { color: var(--champagne); letter-spacing: .02em; }
+.xk-after-dark .gradtext { background-image: linear-gradient(100deg, #f7e9c6 10%, #ddb978 45%, #f3e3bd 60%, #c99b52 90%); background-size: 200% 100%; animation: xk-foil 9s ease-in-out infinite; }
+/* the title's shadow would show through the clipped gradient; shadow the letters instead */
+.xk-after-dark .gradtext { text-shadow: none; filter: drop-shadow(0 2px 12px rgba(4, 8, 18, .7)); }
+@keyframes xk-foil { 0%, 100% { background-position: 0 0; } 50% { background-position: 100% 0; } }
+.xk-after-dark .stores-hero .sub { color: #b9c3d6; }
+.xk-after-dark .fu-pill { background: rgba(16, 26, 46, .7); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+/* ---------- frosted cards ---------- */
+.xk-after-dark .stat, .xk-after-dark .group, .xk-after-dark .card, .xk-after-dark .pl {
+  background: linear-gradient(180deg, rgba(22, 34, 60, .82), rgba(13, 21, 39, .88));
+  -webkit-backdrop-filter: blur(14px) saturate(130%); backdrop-filter: blur(14px) saturate(130%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 0 0 1px rgba(214, 225, 255, .06), 0 18px 40px -12px rgba(0, 0, 0, .55);
+}
+.xk-after-dark .stat { position: relative; transition: transform .25s ease, box-shadow .25s ease; }
+.xk-after-dark .stat:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 0 0 1px rgba(230,207,156,.22), 0 22px 46px -12px rgba(0,0,0,.6), 0 0 30px -8px rgba(230,207,156,.25); }
+.xk-after-dark .stat > :not(.xk-ribbon):not(.xk-bow):not(.xk-cap) { position: relative; z-index: 2; }
+.xk-after-dark .xk-ribbon { position: absolute; top: 0; bottom: 0; right: 30px; width: 8px; z-index: 1; background: linear-gradient(90deg, #8f6f3a, #e9d3a1 38%, #c9a964 62%, #7c5e2f); opacity: .55; }
+.xk-after-dark .xk-ribbon::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0 30%, rgba(255, 250, 235, .7) 42%, transparent 54%); background-size: 100% 300%; animation: xk-sheen 7s ease-in-out infinite; mix-blend-mode: screen; }
+.xk-after-dark .stat:nth-child(2) .xk-ribbon::after { animation-duration: 8.6s; animation-delay: -3s; }
+.xk-after-dark .stat:nth-child(3) .xk-ribbon::after { animation-duration: 6.4s; animation-delay: -1.2s; }
+.xk-after-dark .stat:nth-child(4) .xk-ribbon::after { animation-duration: 9.3s; animation-delay: -5s; }
+@keyframes xk-sheen { from { background-position: 0 100%; } to { background-position: 0 -100%; } }
+.xk-after-dark .xk-bow { position: absolute; right: 13px; top: -14px; z-index: 4; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
+.xk-after-dark .pl .xk-bow { right: auto; left: 18px; top: -15px; }
+/* a soft pool of dark behind the centred Stores title, so it reads over the snow */
+.xk-after-dark .stores-hero { position: relative; }
+.xk-after-dark .stores-hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 40%; width: min(980px, 110%); height: 120%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(5, 10, 22, .78), rgba(5, 10, 22, .45) 55%, transparent); pointer-events: none; }
+.xk-after-dark .stat-value.grad { background-image: var(--grad); }
+.xk-after-dark .stat-label { color: #b4bdd0; }
+.xk-after-dark .group { overflow: visible; }
+.xk-after-dark .group > :first-child { border-radius: 18px 18px 0 0; }
+.xk-after-dark .group > :last-child { border-radius: 0 0 18px 18px; }
+.xk-after-dark .row:hover { background: rgba(230, 207, 156, .05); }
+.xk-after-dark .group-head h2, .xk-after-dark .month { color: #f4f1ea; }
+.xk-after-dark .card h2 { color: #f4f1ea; }
+
+/* chips, search, links */
+.xk-after-dark .fbtn, .xk-after-dark .search, .xk-after-dark .chip, .xk-after-dark .cat { background-color: rgba(28, 41, 70, .7); }
+.xk-after-dark .pl-add, .xk-after-dark .pl-add input::placeholder, .xk-after-dark .linkbtn { color: var(--champagne); }
+.xk-after-dark .pl-stores { background: rgba(150, 170, 215, .08); }
+.xk-after-dark .foot { color: #8e99b0; }
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+  .xk-after-dark #view-orders .hero, .xk-after-dark #view-next .hero { padding-top: 176px; }
+  .xk-after-dark .stores-hero { padding-top: 170px; }
+  .xk-after-dark .stat .xk-ribbon { display: none; }
+  .xk-after-dark .xk-bow { right: 4px; top: -13px; }
+  .xk-after-dark #view-orders .hero, .xk-after-dark #view-next .hero { padding-top: 184px; }
+}
+
+/* ---------- sheets: frosted midnight glass with a champagne hairline ---------- */
+.xk-after-dark .backdrop { background: rgba(3, 6, 14, .55); }
+.xk-after-dark .sheet { background: linear-gradient(180deg, rgba(24, 36, 62, .97), rgba(14, 22, 40, .98)); box-shadow: inset 0 0 0 1px rgba(230, 207, 156, .16), inset 0 1px 0 rgba(255, 255, 255, .08), 0 30px 80px rgba(0, 0, 0, .6); position: relative; }
+.xk-after-dark .sheet::before { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #e6cf9c 30%, #f6e6bf 50%, #e6cf9c 70%, transparent); opacity: .8; }
+.xk-after-dark .sheet-head h3 { color: #f6e6bf; letter-spacing: .01em; }
+.xk-after-dark .fgroup { background: rgba(150, 170, 215, .07); box-shadow: inset 0 0 0 1px rgba(214, 225, 255, .06); }

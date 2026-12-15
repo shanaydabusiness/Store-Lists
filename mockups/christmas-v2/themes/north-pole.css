@@ -1,0 +1,146 @@
+/* Concept 3 · North Pole Village: a storybook village at dusk; indigo night, candy red, warm windows. */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap");
+
+.xk-north-pole {
+  --bg: #1b1b42; --surface: #262857; --surface-hover: #2d2f63;
+  --line: rgba(205, 208, 244, .1); --fill: rgba(170, 172, 236, .16); --fill-2: rgba(170, 172, 236, .1);
+  --text: #fbf7ef; --text-2: #c3c2e6; --text-3: #a7a6d2;
+  --accent: #c9483f; --accent-hover: #d9564c;
+  --grad: linear-gradient(90deg, #ffe28a 0%, #ffb76b 50%, #ff8a7a 100%);
+  --star: #ffd56e;
+  --round: "Fredoka", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  background: #1b1b42;
+}
+
+/* ---------- scene and lanes ---------- */
+.np-scene { position: absolute; left: 0; right: 0; top: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.np-scene svg { display: block; }
+.np-lanes { position: absolute; left: 0; right: 0; top: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.np-lane { position: absolute; height: 0; }
+.np-move { width: 100%; height: 0; animation: np-cross linear infinite; }
+.np-rtl .np-move { animation-direction: reverse; }
+.np-move > svg { display: block; overflow: visible; }
+@keyframes np-cross { from { transform: translateX(0); } to { transform: translateX(100%); } }
+.np-trainmove { animation: np-train 34s linear infinite; animation-delay: -7s; }
+@keyframes np-train { 0% { transform: translateX(0); } 58% { transform: translateX(100%); } 100% { transform: translateX(100%); } }
+.np-face-l { transform: scaleX(-1); }
+
+/* elves walking */
+.np-legL, .np-legR { transform-box: fill-box; transform-origin: 50% 0; animation: np-step .46s ease-in-out infinite alternate; }
+.np-legR { animation-direction: alternate-reverse; }
+@keyframes np-step { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+.np-bodyb { animation: np-bob .23s ease-in-out infinite alternate; }
+@keyframes np-bob { from { transform: translateY(0); } to { transform: translateY(-1.2px); } }
+.np-hat { transform-box: fill-box; transform-origin: 0% 100%; animation: np-hat .92s ease-in-out infinite alternate; }
+@keyframes np-hat { from { transform: rotate(-4deg); } to { transform: rotate(6deg); } }
+.np-blink { transform-box: fill-box; transform-origin: center; animation: np-blink 4.3s infinite; }
+@keyframes np-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+
+/* train */
+.np-wheel { animation: np-spin .9s linear infinite; }
+@keyframes np-spin { to { transform: rotate(360deg); } }
+.np-train { animation: np-chug .3s ease-in-out infinite alternate; }
+@keyframes np-chug { from { transform: translateY(0); } to { transform: translateY(-.6px); } }
+.np-rod { animation: np-rod .45s ease-in-out infinite alternate; }
+@keyframes np-rod { from { transform: translate(0, 0); } to { transform: translate(1.5px, -1.5px); } }
+.np-steam { opacity: 0; animation: np-steam 1.8s ease-out infinite; }
+@keyframes np-steam { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 15% { opacity: .9; } 100% { transform: translate(-34px, -20px) scale(2.4); opacity: 0; } }
+
+/* village life */
+.np-twinkle { animation: np-twinkle ease-in-out infinite; }
+@keyframes np-twinkle { 0%, 100% { opacity: .25; } 45% { opacity: 1; } 60% { opacity: .55; } }
+.np-flicker { animation: np-flicker ease-in-out infinite; }
+@keyframes np-flicker { 0%, 100% { opacity: 1; } 21% { opacity: .82; } 25% { opacity: .96; } 58% { opacity: .86; } 74% { opacity: .98; } }
+.np-lantern { animation: np-flicker ease-in-out infinite; }
+.np-graze { animation: np-graze ease-in-out infinite; }
+@keyframes np-graze { 0%, 48% { transform: rotate(0); } 56%, 80% { transform: rotate(40deg); } 83% { transform: rotate(34deg); } 86%, 88% { transform: rotate(40deg); } 96%, 100% { transform: rotate(0); } }
+.np-ear { animation: np-ear ease-in-out infinite; }
+@keyframes np-ear { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-28deg); } 94% { transform: rotate(6deg); } }
+.np-tail { transform-box: fill-box; transform-origin: 100% 50%; animation: np-tail ease-in-out infinite; }
+@keyframes np-tail { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-24deg); } 82% { transform: rotate(16deg); } 88% { transform: rotate(-10deg); } }
+.np-wave { animation: np-wave 7.4s ease-in-out infinite; animation-delay: -2s; }
+@keyframes np-wave { 0%, 52%, 100% { transform: rotate(0); } 58% { transform: rotate(-22deg); } 64% { transform: rotate(10deg); } 70% { transform: rotate(-22deg); } 76% { transform: rotate(10deg); } 82% { transform: rotate(0); } }
+.np-hand-m { animation: np-spin 60s linear infinite; }
+.np-hand-h { animation: np-spin 720s linear infinite; animation-delay: -250s; }
+.np-star { animation: np-star 3.6s ease-in-out infinite; }
+@keyframes np-star { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+.np-scarf { animation: np-scarf 2.3s ease-in-out infinite alternate; }
+@keyframes np-scarf { from { transform: rotate(-4deg); } to { transform: rotate(10deg); } }
+
+/* small rewards for poking around: hover the snowman, the tree, the mailbox */
+.xk-north-pole main, .xk-north-pole main > section, .xk-north-pole .hero, .xk-north-pole .hero > *, .xk-north-pole .stores-hero, .xk-north-pole .stores-hero > * { pointer-events: none; }
+.xk-north-pole main button, .xk-north-pole main input, .xk-north-pole main a, .xk-north-pole .stats, .xk-north-pole .toolbar, .xk-north-pole #list, .xk-north-pole .cats, .xk-north-pole #cards, .xk-north-pole #plans, .xk-north-pole .stores-tools, .xk-north-pole .hero-pills { pointer-events: auto; }
+.np-scene .np-hot { pointer-events: auto; cursor: default; }
+.np-tophat { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: 50% 100%; }
+.np-snowman:hover .np-tophat { transform: translateY(-7px) rotate(-14deg); }
+.np-flag { transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+.np-mail:hover .np-flag { transform: rotate(-90deg); }
+.np-tree:hover .np-star { animation: np-starhop .9s ease-in-out infinite; }
+@keyframes np-starhop { 0%, 100% { transform: scale(1.1) rotate(0); } 50% { transform: scale(1.35) rotate(36deg); } }
+
+/* ---------- header ---------- */
+.xk-north-pole .bar { background: rgba(21, 22, 61, .72); border-bottom-color: rgba(205, 208, 244, .12); -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%); }
+.xk-north-pole .brand { font-family: var(--round); font-weight: 600; font-size: 19px; }
+.xk-north-pole .brand-mark { background: repeating-linear-gradient(135deg, #d4544a 0 5px, #f6ecd8 5px 10px); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5); color: #8c2a24; }
+.xk-north-pole .seg button { font-family: var(--round); font-weight: 600; }
+.xk-north-pole .seg button[aria-pressed="true"] { background: #34367a; }
+.xk-north-pole .btn-primary { font-family: var(--round); font-weight: 600; background: linear-gradient(180deg, #d4544a, #b23a32); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 3px 0 #7d2620, 0 8px 18px rgba(201, 72, 63, .35); }
+.xk-north-pole .btn-primary:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 0 #7d2620; }
+
+/* ---------- hero: title in the quiet sky, room for the village strip below ---------- */
+.xk-north-pole #view-orders .hero, .xk-north-pole #view-next .hero { padding-top: 96px; }
+.xk-north-pole #stats, .xk-north-pole #plans { margin-top: 116px; }
+.xk-north-pole .stores-hero { padding-top: 80px; }
+.xk-north-pole .stores-hero .cats { margin-top: 150px; }
+.xk-north-pole h1 { font-family: var(--round); font-weight: 600; letter-spacing: -.01em; text-shadow: 0 2px 0 rgba(20, 18, 50, .35), 0 6px 24px rgba(15, 14, 40, .6); }
+.xk-north-pole .eyebrow { color: #d6d3f4; }
+.xk-north-pole .xk-count { color: #ffd56e; }
+.xk-north-pole .stores-hero .eyebrow { color: #ffd56e; font-family: var(--round); font-weight: 600; }
+.xk-north-pole .gradtext { background-image: repeating-linear-gradient(120deg, #ff5a4e 0 .42em, #fff6ea .42em .84em); background-size: 200% 100%; animation: np-candy 14s linear infinite; }
+@keyframes np-candy { to { background-position: -200% 0; } }
+.xk-north-pole .stores-hero .sub { color: #d6d3f4; }
+.xk-north-pole .gradtext { text-shadow: none; filter: drop-shadow(0 2px 0 rgba(20, 18, 50, .4)); }
+
+/* ---------- cards: night-blue boxes, candy ribbons, round snow ---------- */
+.xk-north-pole .stat, .xk-north-pole .group, .xk-north-pole .card, .xk-north-pole .pl {
+  background: linear-gradient(180deg, #2b2d62, #222453);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 0 0 1px rgba(205, 208, 244, .07), 0 14px 30px -12px rgba(8, 6, 30, .6);
+}
+.xk-north-pole .stat { transition: box-shadow .25s; }
+.xk-north-pole .stat:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 0 0 1px rgba(255, 213, 110, .35), 0 16px 34px -12px rgba(8, 6, 30, .7), 0 0 26px -6px rgba(255, 213, 110, .3); }
+.xk-north-pole .stat > :not(.np-ribbon):not(.np-bow):not(.xk-cap):not(.np-peek):not(.np-hands) { position: relative; z-index: 2; }
+.xk-north-pole .stat-value { font-family: var(--round); font-weight: 600; letter-spacing: 0; }
+.xk-north-pole .stat-value.grad { background-image: var(--grad); }
+.np-ribbon { position: absolute; top: 0; bottom: 0; right: 30px; width: 13px; z-index: 1; opacity: .8; background: repeating-linear-gradient(160deg, #c9483f 0 6px, #f4e7cb 6px 11px); box-shadow: inset 2px 0 0 rgba(0, 0, 0, .15), inset -2px 0 0 rgba(255, 255, 255, .15); }
+.np-bow { position: absolute; right: 13px; top: -16px; z-index: 4; filter: drop-shadow(0 3px 2px rgba(10, 6, 30, .45)); }
+/* the elf peeking over the On the way card */
+.np-peek { position: absolute; z-index: -1; left: 55%; top: -66px; line-height: 0; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.np-hands { position: absolute; z-index: 5; left: calc(55% + 4px); top: -20px; width: 48px; display: flex; justify-content: space-between; pointer-events: none; }
+.np-hands i { width: 7px; height: 5px; border-radius: 50% 50% 40% 40%; background: #f3c6a3; box-shadow: 0 1px 0 rgba(0, 0, 0, .2); }
+.xk-north-pole .stat:hover .np-peek { transform: translateY(-7px); }
+.xk-phone .np-peek { top: -44px; } .xk-phone .np-hands { width: 31px; top: -15px; left: calc(56% + 2px); }
+
+.xk-north-pole .group { overflow: visible; }
+.xk-north-pole .group > :first-child { border-radius: 18px 18px 0 0; }
+.xk-north-pole .group > :last-child { border-radius: 0 0 18px 18px; }
+.xk-north-pole .group-head h2, .xk-north-pole .card h2, .xk-north-pole .pl-head h2 { font-family: var(--round); font-weight: 600; letter-spacing: 0; }
+.xk-north-pole .row:hover { background: rgba(255, 213, 110, .05); }
+.xk-north-pole .fbtn, .xk-north-pole .search, .xk-north-pole .chip, .xk-north-pole .cat { background-color: rgba(52, 54, 122, .75); }
+.xk-north-pole .pl-add, .xk-north-pole .pl-add input::placeholder, .xk-north-pole .linkbtn { color: #ffd56e; }
+.xk-north-pole .pl-stores { background: rgba(170, 172, 236, .08); }
+
+/* ---------- phones: the village on top, title below it ---------- */
+@media (max-width: 640px) {
+  .xk-north-pole #view-orders .hero, .xk-north-pole #view-next .hero { padding-top: 196px; }
+  .xk-north-pole #stats, .xk-north-pole #plans { margin-top: 26px; }
+  .xk-north-pole .stores-hero { padding-top: 190px; }
+  .xk-north-pole .stores-hero .cats { margin-top: 0; }
+  .xk-north-pole .stat .np-ribbon { display: none; }
+  .np-bow { right: 4px; top: -14px; }
+}
+
+/* ---------- sheets: indigo storybook card with a candy-stripe top ---------- */
+.xk-north-pole .backdrop { background: rgba(14, 12, 40, .5); }
+.xk-north-pole .sheet { position: relative; background: linear-gradient(180deg, #2c2e62, #22244d); box-shadow: inset 0 0 0 1px rgba(205, 208, 244, .14), 0 30px 80px rgba(8, 6, 30, .6); padding-top: 28px; }
+.xk-north-pole .sheet::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px; background: repeating-linear-gradient(-45deg, #c9483f 0 10px, #fbf7ef 10px 20px); box-shadow: 0 2px 0 rgba(0, 0, 0, .15); }
+.xk-north-pole .sheet-head h3 { font-family: var(--round); font-size: 20px; font-weight: 600; }
