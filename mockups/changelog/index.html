@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's new in Store Lists</title>
+<meta name="claude:search" content="A short, dark release notes page for the Store Lists shopping app. Newest first: a tidier order sheet and follow-up reminder times (December 15), then Updates, an order tracker and profiles (December 14). Also called a changelog or what's new page.">
+<style>
+  :root { color-scheme: dark; --bg: #111113; --surface: #1c1c1f; --line: rgba(255,255,255,.08); --text: #f5f5f7; --text-2: #a1a1a8; --text-3: #6e6e75; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  main { max-width: 1080px; margin: 0 auto; padding: 56px 24px 64px; }
+  .eyebrow { color: var(--text-2); font-size: 15px; margin: 0 0 6px; }
+  h1 { font-size: clamp(36px, 7vw, 52px); line-height: 1.05; letter-spacing: -.035em; margin: 0; }
+  .lede { color: var(--text-2); font-size: 18px; margin: 12px 0 0; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 36px; align-items: start; }
+  article { background: var(--surface); border-radius: 24px; padding: 22px 22px 22px; display: grid; gap: 14px; }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff; }
+  h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  p { margin: 0; color: var(--text-2); }
+  p b { color: var(--text); font-weight: 600; }
+  .shot { border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--line); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .swap { color: #ffb340; font-weight: 700; }
+  .one { margin-top: 16px; background: var(--surface); border-radius: 20px; padding: 16px 20px; color: var(--text-2); }
+  .one b { color: var(--text); }
+  .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 720px; }
+  .earlier { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 20px; }
+  .earlier > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 17px; font-weight: 600; padding: 6px 0; width: fit-content; }
+  .earlier > summary::-webkit-details-marker { display: none; }
+  .earlier > summary::before { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; }
+  .earlier[open] > summary::before { transform: rotate(45deg); }
+  .earlier > summary:hover, .earlier > summary:focus-visible { color: var(--text); }
+  .release { margin-top: 28px; }
+  .release h3 { margin: 0; font-size: 24px; letter-spacing: -.025em; }
+  .release .when { color: var(--text-2); font-size: 15px; margin: 0 0 4px; }
+  .release .cards { margin-top: 18px; }
+  @media (max-width: 860px) { .cards, .cards.two { grid-template-columns: minmax(0, 1fr); max-width: 460px; } main { padding: 36px 16px 48px; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Store Lists · December 15, 2026</p>
+  <h1>What's new</h1>
+  <p class="lede">Two updates. Refresh the app to get them.</p>
+
+  <div class="cards two">
+    <article>
+      <div class="head">
+        <div class="icon" style="background:linear-gradient(135deg,#0a84ff,#30d158)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></div>
+        <h2>Order sheet</h2>
+      </div>
+      <p>Tidier and shorter. Tap <b>Ordered by</b> to pick a name, the tracker runs sideways, and the <b>clock</b> next to Save sets a follow-up.</p>
+      <div class="shot"><img src="s-sheet.png" alt="The Nike order: Ordered by opened as a dropdown with Jaxon ticked, a sideways tracker from Ordered Nov 24 to Delivered Dec 2 taking 8 days, and a clock button next to Save" width="780" height="1476"></div>
+    </article>
+
+    <article>
+      <div class="head">
+        <div class="icon" style="background:linear-gradient(135deg,#ff375f,#ff9f0a)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/></svg></div>
+        <h2>Follow-up times</h2>
+      </div>
+      <p>Pick <b>up to 4 times</b> a day (it starts at 9 AM). Turn on <b>Repeat</b> to get reminded every business day until you tap <b>Done</b>.</p>
+      <div class="shot"><img src="s-fu.png" alt="Follow up with Nike: reminders at 9:00 AM, 1:30 PM and 6:00 PM, Repeat every business day turned on, and a Done button next to Save" width="780" height="1492"></div>
+    </article>
+  </div>
+
+  <details class="earlier">
+  <summary>Earlier updates</summary>
+  <section class="release">
+  <p class="when">December 14, 2026</p>
+  <h3>Updates, tracker and profiles</h3>
+
+  <div class="cards">
+    <article>
+      <div class="head">
+        <div class="icon" style="background:linear-gradient(135deg,#0a84ff,#5e5ce6)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div>
+        <h2>Updates</h2>
+      </div>
+      <p>See what everyone else did since you last opened the app. Tap the <b>new button next to Follow up</b>.</p>
+      <div class="shot"><img src="s-updates.png" alt="The Updates list: Alex added an order from Oasis, Jaxon marked Skims Fulfilled, Jaxon set a follow-up for you on J.Crew, Isaac added stores to his Up Next, Preston added Scheels to the store list" width="780" height="1160"></div>
+    </article>
+
+    <article>
+      <div class="head">
+        <div class="icon" style="background:linear-gradient(135deg,#30d158,#0a84ff)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h3M14 12h3"/></svg></div>
+        <h2>Tracker</h2>
+      </div>
+      <p>Each order shows <b>how many days each step took</b>. <span class="swap">⇄</span> means it was exchanged at some point.</p>
+      <div class="shot"><img src="s-rows.png" alt="Orders with day bubbles: FragranceNet 3d 4d 2d, Uniqlo 3d 4d 5d, Nike 3d 5d, and Bombas 2d 4d 3d 7d with an exchange mark" width="780" height="695"></div>
+    </article>
+
+    <article>
+      <div class="head">
+        <div class="icon" style="background:linear-gradient(135deg,#bf5af2,#ff375f)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg></div>
+        <h2>Profiles</h2>
+      </div>
+      <p>Everyone's spending, speeds and month-by-month history. Open <b>Top shopper</b>, then <b>View profile</b>.</p>
+      <div class="shot"><img src="s-profile.png" alt="Preston's profile: $8,524.74 spent over 27 orders, average 8.6 days to fulfill, 4 failed" width="780" height="1030"></div>
+    </article>
+  </div>
+
+  <p class="one"><b>One quick thing:</b> the first time you save something, tap your name when it asks who's using the phone.</p>
+  </section>
+  </details>
+</main>
+</body>
+</html>

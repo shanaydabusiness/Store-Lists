@@ -1,0 +1,22 @@
+# Store Lists
+
+Live site: thesquiggas.store. Railway deploys `main` automatically.
+
+## Changelogs
+
+There is one changelog page for friends, and every new changelog goes into it.
+Don't make a new artifact for each one.
+
+- Artifact: https://claude.ai/artifact/9mLZkTaL1DJCMs4NrJztEJ
+  (slug `46f9e46d-bba8-4c91-9475-efaf2a38e687`). It's public, so a republish
+  needs `shared_live: "public"` and the artifact's current title.
+- Source: `mockups/changelog/` (`index.html` plus its `s-*.png` screenshots).
+  Edit it there, then publish those files to the artifact with
+  `publish_files` (mode `replace`).
+- Layout: the newest update is the main feature at the top, with its date in
+  the eyebrow line, a one-line lede and one card per feature (one sentence of
+  text and one phone screenshot each). Every earlier update sits inside the
+  collapsed "Earlier updates" section, newest first, each as its own
+  `section.release` with its date and a heading.
+- Keep it short; people skim it. Screenshots are phone size (390 wide at 2x)
+  from a local demo server with made-up data, never real orders.
