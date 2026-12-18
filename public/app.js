@@ -17,6 +17,7 @@ let budgets = {};         // lower-case store name -> budget in dollars
 let followUps = [];       // [{ order: id, by, note, due, reminded, remindedOn }]: one per order at most
 let activity = [];        // Updates: the last 30 days of what people did, newest first
 let SERVER_NOW = Date.now(); // the server's clock at the last load (Updates "seen" times use it, not this device's)
+let SERVER_SKEW = 0;         // the server's clock minus this device's (Store Wrapped ends on the server's clock)
 
 // No sign-in: this device remembers the last person picked.
 const remember = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k)) : localStorage.setItem(k, v); } catch (e) {} return v; };
@@ -44,6 +45,7 @@ async function load() {
   const body = await res.text();
   if (!res.ok) { let e; try { e = JSON.parse(body).error; } catch (x) {} throw new Error(e || "Couldn't reach the server. Check your connection and try again."); }
   SERVER_NOW = Number(res.headers.get("x-server-now")) || Date.parse(res.headers.get("date")) || Date.now();
+  SERVER_SKEW = SERVER_NOW - Date.now();
   if (body === lastState) return false;
   const st = JSON.parse(body);
   PEOPLE = Object.fromEntries(st.people.map(p => [p.name, [p.bg, p.fg]]));
@@ -652,7 +654,7 @@ function renderPerson() {
     <div class="d-head pf-head">${avatar(name).replace('class="av"', 'class="av pf-av"')}
       <div><h2 id="pfTitle">${esc(name)}</h2><p>${list.length ? `${nOrders(list.length)} since ${monthName(list[list.length - 1].date.slice(0, 7), true)}` : "No orders yet"}</p></div>
       <button type="button" class="icon-btn" id="pfClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
-  if (!list.length) { $("#pf").innerHTML = head + `<div class="d-empty">${esc(name)} hasn't ordered anything yet.</div>`; return; }
+  if (!list.length) { $("#pf").innerHTML = head + wrProfileRow(name) + `<div class="d-empty">${esc(name)} hasn't ordered anything yet.</div>`; return; }
 
   // Badges: rank this month and all time, and their most-ordered store
   const monthKey = TODAY.slice(0, 7);
@@ -731,7 +733,7 @@ function renderPerson() {
         <span class="amount num">${money.format(t.amt)}</span>
       </button>`).join("");
 
-  $("#pf").innerHTML = head + (badges ? `<div class="pf-badges">${badges}</div>` : "") + `
+  $("#pf").innerHTML = head + wrProfileRow(name) + (badges ? `<div class="pf-badges">${badges}</div>` : "") + `
     <div class="d-stats pf-tiles">${tiles}</div>
     ${mixHtml}
     <h3 class="d-title">Month by month</h3>
@@ -1386,7 +1388,7 @@ function setView(v) {
 }
 
 let renderedAt = 0, renderedDay = ""; // when the screen was last drawn (poll() redraws stale "x min ago" text)
-function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); }
+function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); wrRender(); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -2210,7 +2212,9 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#pushBa
 function openFromLink(href) {
   const u = new URL(href, location.href);
   const orderId = Number(u.searchParams.get("order")), store = u.searchParams.get("store"), who = u.searchParams.get("person");
-  if (orderId && orders.some(o => o.id === orderId)) { setView("orders"); openSheet(orderId); }
+  // a Wrapped link (its notification) opens it while it's on; after it ends it's just the site
+  if (u.searchParams.has("wrapped")) wrFromLink(u.searchParams.get("wrapped"), u.searchParams.get("person"));
+  else if (orderId && orders.some(o => o.id === orderId)) { setView("orders"); openSheet(orderId); }
   else if (who && PEOPLE[who]) openPerson(who);
   else if (store) { setView("stores"); openStore(store); }
   else if (u.searchParams.get("view") === "stores") setView("stores");
@@ -2220,16 +2224,192 @@ if (PUSH_OK) navigator.serviceWorker.addEventListener("message", e => {
   if (e.data?.type === "open") refresh().catch(() => {}).then(() => openFromLink(e.data.url));
 });
 
+/* ---------------- Store Wrapped (a limited-time event: see WRAPPED.md) ----------------
+   While it's on, the server puts its settings in the page (#wrappedConfig): the year, when it ends, its files.
+   Without that there is no Wrapped anywhere: nothing below draws or loads anything.
+   On: a banner on Orders until this device first opens Wrapped (from the banner, a notification or a profile),
+   then a small icon in the bar instead; a one-time card on the first visit; a row in everyone's profile.
+   At the moment it ends (on the server's clock, so a wrong phone clock can't keep it), every trace is removed,
+   in open pages too: an open Wrapped closes, its styles, scripts and fonts go, and its links just open the site.
+   Saved on this device, per edition: wrapped-viewed-YEAR (opened it once), wrapped-intro-YEAR (saw the card). */
+let WR = (() => { try { return JSON.parse($("#wrappedConfig")?.textContent || "null"); } catch (e) { return null; } })();
+let WR_SIM = null; // developer preview: a pretend "now" (ms)
+const wrNow = () => WR_SIM ?? Date.now() + SERVER_SKEW;
+// on: inside its dates (the preview ignores them unless it's pretending a date)
+const wrOn = () => !!WR && (WR.preview && WR_SIM == null || (wrNow() >= WR.activates && wrNow() < WR.expires));
+const wrKey = k => `wrapped-${k}-${WR.year}`;
+const wrViewed = () => !!remember(wrKey("viewed"));
+const wrToday = () => { const d = new Date(wrNow()); return iso(d); };
+const WR_ICON = `<svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><path d="M5 27.5 L9.5 26 L8 30.5 Z" fill="#ff639b"/><path d="M6.5 9 H12 L13.2 19.5 L16.6 9 H20.4 L21.6 19.5 L25 9 H30.5 L23.6 27 H18.6 L17.6 18 L14.6 27 H9.6 Z" fill="#121212" transform="translate(1.6 1.6)"/><path d="M6.5 9 H12 L13.2 19.5 L16.6 9 H20.4 L21.6 19.5 L25 9 H30.5 L23.6 27 H18.6 L17.6 18 L14.6 27 H9.6 Z" fill="#e3ff17"/></svg>`;
+
+// Ends Wrapped on this page: called the moment it expires, and on every check after.
+function wrCheck() {
+  if (WR && (WR.preview ? WR_SIM != null && WR_SIM >= WR.expires : wrNow() >= WR.expires)) wrEnd();
+}
+function wrEnd() {
+  if (!WR) return;
+  try { window.Wrapped?.close(true); } catch (e) {}
+  document.querySelectorAll("#wrBanner, #wrIcon, #wrIntro, .wr-pf, #wr, #wr-css, #wr-fonts, #wr-host-fonts, script[data-wr], #wrappedConfig, #wrDev").forEach(e => e.remove());
+  document.documentElement.classList.remove("wr-lock");
+  ["Wrapped", "WrappedStats", "KIT", "SCENES", "WR_ART", "WR_CFG"].forEach(k => { try { delete window[k]; } catch (e) { window[k] = undefined; } });
+  try { Object.keys(localStorage).filter(k => k.startsWith("wrapped-") && k.endsWith("-" + WR.year)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  clearTimeout(wrTimer); wrLoading = null; WR = null;
+}
+let wrTimer = 0;
+function wrArm() { // a timer for the exact moment (re-armed on each render, so sleep and clock changes are caught too)
+  clearTimeout(wrTimer);
+  if (!WR || WR.preview) return;
+  const left = WR.expires - wrNow();
+  if (left <= 0) return wrEnd();
+  wrTimer = setTimeout(wrCheck, Math.min(left + 50, 2 ** 31 - 1));
+}
+
+// The banner's two fonts, only while it's on (the same files Wrapped itself uses).
+function wrFonts() {
+  if ($("#wr-host-fonts")) return;
+  const u = f => `/wrapped/fonts/${f}.woff2?a=${encodeURIComponent(WR.art || "")}`;
+  document.head.insertAdjacentHTML("beforeend", `<style id="wr-host-fonts">@font-face{font-family:"WR Fx";src:url(${u("wr-fx")}) format("woff2");font-display:swap}@font-face{font-family:"WR Mono Bold";src:url(${u("wr-mono-bold")}) format("woff2");font-display:swap}</style>`);
+}
+function wrRender() {
+  wrCheck();
+  if (!wrOn()) return;
+  wrArm(); wrFonts();
+  const viewed = wrViewed();
+  // the banner, above the stats, until this device has opened Wrapped once
+  let b = $("#wrBanner");
+  if (!viewed && !b) {
+    $("#stats").insertAdjacentHTML("beforebegin", `<div class="wr-banner-wrap" id="wrBanner"><button type="button" class="wr-banner" aria-label="Open your Store Wrapped ${WR.year}">
+      ${WR_ICON.replace('width="36" height="36"', 'width="56" height="56" class="wr-banner-w"')}
+      <span class="wr-bt"><span class="wr-t">Your ${WR.year} Wrapped<br>is here<span class="wr-dot"></span></span><span class="wr-s">YOUR YEAR ON THE TRACKER · 2 MIN</span></span>
+      <span class="wr-ring" aria-hidden="true">${WR.year}</span></button></div>`);
+  } else if (viewed && b && !b.classList.contains("going")) b.remove();
+  // then the icon in the bar, left of everything else there (the Christmas present included)
+  if (viewed && !$("#wrIcon")) {
+    $(".bar-end").insertAdjacentHTML("afterbegin", `<button type="button" class="wr-hicon" id="wrIcon" aria-label="Store Wrapped ${WR.year}" title="Store Wrapped ${WR.year}">${WR_ICON}</button>`);
+  }
+}
+// the profile row: anyone's Wrapped, from their profile
+function wrProfileRow(name) {
+  if (!wrOn()) return "";
+  const n = orders.filter(o => o.by === name && o.date.startsWith(WR.year + "-")).length;
+  return `<button type="button" class="wr-pf" data-wr-person="${esc(name)}"><span class="wr-pf-tile" aria-hidden="true">${WR_ICON}</span><span class="wr-pf-t"><b>${esc(name)}'s ${WR.year} Wrapped</b><small>${n ? `${n} ORDER${n === 1 ? "" : "S"} IN ${WR.year}` : "THE GROUP EDITION"}</small></span><span class="wr-pf-chev" aria-hidden="true">›</span></button>`;
+}
+// the one-time card on the first visit
+function wrIntro() {
+  if (!wrOn() || wrViewed() || remember(wrKey("intro")) || $("#wrIntro") || window.Wrapped?.isOpen()) return;
+  remember(wrKey("intro"), "1");
+  const me = remember("me");
+  document.body.insertAdjacentHTML("beforeend", `<div class="wr-intro-bg" id="wrIntro"><div class="wr-intro" role="dialog" aria-modal="true" aria-labelledby="wrIntroT">
+    <img class="art1" src="/wrapped/art/star.webp" alt=""><img class="art2" src="/wrapped/art/boxes.webp" alt="">
+    <h2 id="wrIntroT">${me && PEOPLE[me] ? `<b>${esc(me)},</b>` : ""}your ${WR.year}<br><i>Wrapped</i><br>is here.</h2>
+    <p>Your year on the tracker so far: favorite stores, your shopping personality and the group awards. About two minutes.</p>
+    <div class="wr-btns"><button type="button" class="wr-go">Watch now</button><button type="button" class="wr-later">Later</button></div></div></div>`);
+  requestAnimationFrame(() => $("#wrIntro")?.classList.add("open"));
+  setTimeout(() => $("#wrIntro .wr-go")?.focus(), 80);
+}
+function wrIntroClose() { const el = $("#wrIntro"); if (!el) return; el.classList.remove("open"); setTimeout(() => el.remove(), 250); }
+
+// loading Wrapped's own files the first time it opens
+let wrLoading = null;
+function wrLoad() {
+  if (window.Wrapped) return Promise.resolve();
+  return wrLoading ||= new Promise((ok, fail) => {
+    window.WR_CFG = WR;
+    const v = f => `/wrapped/${f}?v=${WR.assets[f] || ""}`;
+    document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" id="wr-css" href="${v("wrapped.css")}">`);
+    const files = ["stats.js", "kit.js", "art.js", "scenes.js", "player.js"];
+    let n = 0;
+    files.forEach(f => {
+      const s = document.createElement("script"); s.src = v(f); s.async = false; s.dataset.wr = "";
+      s.onload = () => { if (++n === files.length) ok(); };
+      s.onerror = () => { wrLoading = null; document.querySelectorAll("script[data-wr], #wr-css").forEach(e => e.remove()); fail(new Error("Wrapped didn't load. Check your connection and try again.")); };
+      document.head.appendChild(s);
+    });
+  });
+}
+function wrData() {
+  const categories = {};
+  CATEGORIES.forEach(([c, list]) => list.forEach(st => categories[st.toLowerCase()] = c));
+  const upNext = {};
+  plans.forEach(p => { if (p.person) (upNext[p.person] ||= []).includes(p.store) || upNext[p.person].push(p.store); });
+  return { people: Object.entries(PEOPLE).map(([name, [bg, fg]]) => ({ name, bg, fg })), orders, categories, upNext };
+}
+// Open someone's Wrapped (default: this device's person). Counts as "viewed" for this device once it's showing.
+let wrOpening = false;
+async function wrOpen(person, opt = {}) {
+  if (!wrOn() || wrOpening || window.Wrapped?.isOpen()) return;
+  wrIntroClose();
+  let me = remember("me");
+  if (!person && !(me && PEOPLE[me])) { await askWho(); me = remember("me"); }
+  person = person && PEOPLE[person] ? person : me;
+  if (!person || !wrOn()) return;
+  wrOpening = true;
+  document.body.classList.add("wr-loading");
+  try {
+    await wrLoad();
+    if (!wrOn()) return;
+    const first = !wrViewed();
+    const s = await window.Wrapped.open({ cfg: WR, data: opt.data || wrData(), person, device: me && PEOPLE[me] ? me : person, today: opt.today || wrToday(),
+      mark: personMark, slide: opt.slide, reducedMotion: opt.reducedMotion, onShow: opt.onShow,
+      onClose: () => { if (first) wrSwap(); else wrRender(); } });
+    if (s) remember(wrKey("viewed"), String(Date.now()));
+  } catch (e) { toast(e.message || "Wrapped didn't open.", "error"); }
+  finally { wrOpening = false; document.body.classList.remove("wr-loading"); }
+}
+// back from the first Wrapped: the banner folds away and the bar icon appears
+function wrSwap() {
+  const b = $("#wrBanner");
+  const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (b && !rm) { b.classList.add("going"); b.style.height = b.offsetHeight + "px"; requestAnimationFrame(() => { b.style.height = "0px"; }); setTimeout(() => b.remove(), 420); }
+  else b?.remove();
+  wrRender();
+  if (!rm) $("#wrIcon")?.classList.add("arrive");
+}
+function wrFromLink(year, person) {
+  if (!wrOn() || String(year) !== String(WR.year)) return;
+  remember(wrKey("intro"), "1");
+  wrOpen(person && PEOPLE[person] ? person : null);
+}
+document.addEventListener("click", e => {
+  if (!WR) return;
+  const t = e.target.closest("#wrBanner .wr-banner, #wrIcon, .wr-pf, #wrIntro .wr-go, #wrIntro .wr-later, #wrIntro");
+  if (!t) return;
+  if (t.matches(".wr-pf")) { const name = t.dataset.wrPerson; closePerson(); wrOpen(name); }
+  else if (t.matches(".wr-later") || t.id === "wrIntro") { if (t.id !== "wrIntro" || e.target === t) wrIntroClose(); }
+  else wrOpen();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#wrIntro")) wrIntroClose(); });
+
+// Developer preview: /?wrapped-dev=KEY (any time of year). Checked by the server, kept for this tab only.
+async function wrDevStart() {
+  const q = new URLSearchParams(location.search).get("wrapped-dev");
+  let key = q;
+  try { key ||= sessionStorage.getItem("wrapped-dev"); } catch (e) {}
+  if (!key) return;
+  try {
+    const res = await fetch("/api/wrapped/dev", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }) });
+    if (!res.ok) { try { sessionStorage.removeItem("wrapped-dev"); } catch (e) {} if (q) toast("That Wrapped preview key isn't right.", "error"); return; }
+    WR = await res.json();
+    try { sessionStorage.setItem("wrapped-dev", key); } catch (e) {}
+    if (q) { const u = new URL(location.href); u.searchParams.delete("wrapped-dev"); history.replaceState(null, "", u.pathname + u.search); }
+    const s = document.createElement("script"); s.src = `/wrapped/dev.js?v=${WR.assets["dev.js"] || ""}`; s.dataset.wr = ""; document.head.appendChild(s);
+  } catch (e) {}
+}
+// what the developer preview may use
+window.WR_HOST = { get cfg() { return WR; }, open: wrOpen, render: wrRender, intro: wrIntro, end: wrEnd, data: wrData, today: wrToday,
+  sim(ms) { WR_SIM = ms; wrCheck(); if (WR) wrRender(); }, key: wrKey, people: () => Object.keys(PEOPLE) };
+
 /* ---------------- Start-up and live updates ---------------- */
 const busy = () => document.querySelector(".backdrop.open, .confirm-bg.open") || document.activeElement?.matches?.(".pl-add input");
 // Background check: redraw only when something changed, the times shown are 5+ minutes old, or it's a new day.
 async function poll() {
+  wrCheck();
   if (document.visibilityState !== "visible" || busy()) return;
   if (await load() || Date.now() - renderedAt > 5 * 60e3 || iso(new Date()) !== renderedDay) renderAll();
 }
 setInterval(() => poll().catch(() => {}), 20000);
 document.addEventListener("visibilitychange", () => poll().catch(() => {}));
-addEventListener("pageshow", e => { if (e.persisted) poll().catch(() => {}); }); // back from the back/forward cache
+addEventListener("pageshow", e => { wrCheck(); if (e.persisted) poll().catch(() => {}); }); // back from the back/forward cache
 addEventListener("online", () => poll().catch(() => {}));
 
 (async function start() {
@@ -2238,8 +2418,10 @@ addEventListener("online", () => poll().catch(() => {}));
     $("#list").innerHTML = `<div class="empty"><strong>Couldn't load your orders</strong>${esc(err.message)}</div>`;
     return;
   }
+  await wrDevStart();
   renderAll();
   if (location.search) openFromLink(location.href);
   renderPushCard();
+  wrIntro();
   if (PUSH_OK && Notification.permission === "granted") pushRefresh().catch(() => {});
 })();
