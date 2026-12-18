@@ -4,6 +4,10 @@
 import webpush from "web-push";
 import { query } from "./db.js";
 
+// Stuck orders: how many days with no status change, and who gets them for anyone who doesn't (see stale.js)
+export const STALE_DAYS = Math.max(1, Math.round(Number(process.env.STALE_DAYS) || 7));
+export const STALE_FALLBACK = (process.env.STALE_FALLBACK || "Preston").trim();
+
 // What people can be notified about. `on` = on by default for a new device.
 export const EVENTS = {
   new:       { label: "New orders",  on: true },
@@ -13,6 +17,9 @@ export const EVENTS = {
   credited:  { label: "Fulfilled",   on: true },
   failed:    { label: "Failed",      on: true },
   store:     { label: "New stores",  on: true },
+  // Sent by stale.js, to the order's person (or Preston if they don't get these), not to everyone
+  stale:     { label: "Stuck orders", on: true,
+               hint: `Your orders still Ordered, Shipped or Exchange after ${STALE_DAYS} days with no change. If you don't get these, they go to ${STALE_FALLBACK}.` },
 };
 export const DEFAULT_EVENTS = Object.keys(EVENTS).filter((k) => EVENTS[k].on);
 
