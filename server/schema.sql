@@ -117,6 +117,22 @@ create table if not exists push_subs (
   created_at timestamptz not null default now()
 );
 
+-- tz: the device's time zone, so stuck-order notifications wait for the morning there.
+alter table push_subs add column if not exists tz text;
+-- Stuck orders (see server/stale.js) are on by default, including for devices that turned notifications on before
+-- they existed: added to every device once.
+update push_subs set events = array_append(events, 'stale')
+  where not ('stale' = any(events)) and not exists (select 1 from meta where key = 'stale_on');
+insert into meta (key, value) values ('stale_on', now()::text) on conflict (key) do nothing;
+
+-- Stuck-order notifications sent: event_id is the step the order was on (a new step starts over),
+-- sent_at when the last one went out (another goes out every 7 days while it's still stuck).
+create table if not exists stale_alerts (
+  order_id int primary key references orders(id) on delete cascade,
+  event_id int not null,
+  sent_at  timestamptz not null
+);
+
 -- Follow-ups: "remind me to reach out about this order". One per order; gone when it's marked done or the order is deleted.
 -- due_on is the reminder day; it goes out at each of times ("HH:MM", 1 to 4, 9am unless changed) in tz (the time zone
 -- of the phone that set it), only to person's devices. daily: keep reminding every business day until it's done;

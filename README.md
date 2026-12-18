@@ -12,6 +12,7 @@ Track orders, browse your favorite stores, and plan shared orders with friends.
 - **Profiles**: tap someone's avatar (on an order, in a store's history, on their Up Next card, or **View profile** at the bottom of Top shopper) for everything about them: total spent, average days to deliver and to fulfil compared with everyone, exchanges and failed orders, where their orders stand, month by month (tap a month for its orders) and their top stores.
 - **Updates**: a button next to the title lists what everyone else changed since this device last looked: new orders, status changes, new stores, Up Next additions and follow-ups set for you (not small edits or deletions). It only shows while something is new; closing it marks it all seen. The first time, it shows the last 3 days.
 - **Notifications**: get a phone notification for new orders, status changes (Exchange, Fulfilled, Failed, and optionally Shipped and Delivered) and new stores. Each person picks what they want on their own device.
+- **Stuck orders**: an order still Ordered, Shipped or Exchange with no status change for 7 days notifies the person it belongs to (again each week it stays stuck). If they don't get these, it goes to Preston instead, so Preston can check with them.
 
 There's no sign-in: people pick their initials when they add something. Each device also remembers who's using it (asked once, the first time it saves a change; change it by tapping the logo), so Updates can say who did what and leaves out your own changes.
 
@@ -46,7 +47,15 @@ Each person turns them on once, on their own phone:
 2. Tap **Turn on** on the card at the top of Orders (or tap the **logo** in the top-left any time), pick who you are, choose what you want to hear about, and tap **Turn on notifications**.
 3. Tap **Send a test** to check it works.
 
-On by default: new orders, Exchange, Fulfilled, Failed and new stores. Shipped and Delivered can be switched on. Your own changes never notify you. A change waits about a minute before it's sent, so fixing a mistake straight away (or deleting an order you just added) sends nothing.
+On by default: new orders, Exchange, Fulfilled, Failed, new stores and stuck orders. Shipped and Delivered can be switched on. Your own changes never notify you. A change waits about a minute before it's sent, so fixing a mistake straight away (or deleting an order you just added) sends nothing.
+
+### Stuck orders
+
+Once a minute the server looks for orders still **Ordered**, **Shipped** or **Exchange** whose status hasn't changed in 7 days (Delivered, Fulfilled and Failed never count). Each one goes to the person whose order it is, only to their devices with **Stuck orders** switched on. If none of their devices get these (notifications off, or the switch off), it goes to Preston's devices instead, saying whose it is, so Preston can let them know. If nobody gets it, it waits until someone turns them on.
+
+- It goes out between 9:00 AM and 9:00 PM in the phone's time zone; overnight ones wait for the morning. Several at once are one notification.
+- While the order stays stuck, one more every 7 days. A new status starts the count over.
+- Optional: `STALE_DAYS` changes the 7 days; `STALE_FALLBACK` changes who gets them for people who don't (Preston).
 
 ### Follow Up
 

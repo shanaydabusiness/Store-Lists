@@ -9,6 +9,7 @@ import { logoForName, cleanDomain } from "./logos.js";
 import { unfurl } from "./unfurl.js";
 import * as push from "./push.js";
 import * as followups from "./followups.js";
+import * as stale from "./stale.js";
 import "../public/tracker.js";
 
 const { plan: planSteps } = globalThis.Tracker;
@@ -555,7 +556,8 @@ function subscription(b) {
 async function pushPrefs(b) {
   const events = Array.isArray(b.events) ? [...new Set(b.events.filter((e) => e in push.EVENTS))] : push.DEFAULT_EVENTS;
   const who = b.person ? await person(b.person) : null;
-  return { events, person: who };
+  const tz = b.tz ? followups.validTimeZone(b.tz) : null;
+  return { events, person: who, tz };
 }
 const endpointOf = (b) => (push.validEndpoint(b?.endpoint) ? b.endpoint : bad("Unknown device."));
 
@@ -570,17 +572,18 @@ app.put("/api/push/subscription", async (req, res) => {
   const origin = `${req.protocol}://${req.get("host")}`;
   await tx(async (q) => {
     if (req.body.oldEndpoint && req.body.oldEndpoint !== s.endpoint) await q("delete from push_subs where endpoint = $1", [req.body.oldEndpoint]);
-    await q(`insert into push_subs (endpoint, p256dh, auth, person, events, origin) values ($1, $2, $3, $4, $5, $6)
+    await q(`insert into push_subs (endpoint, p256dh, auth, person, events, origin, tz) values ($1, $2, $3, $4, $5, $6, $7)
              on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth,
-               person = excluded.person, events = excluded.events, origin = excluded.origin`,
-      [s.endpoint, s.p256dh, s.auth, p.person, p.events, origin]);
+               person = excluded.person, events = excluded.events, origin = excluded.origin,
+               tz = coalesce(excluded.tz, push_subs.tz)`,
+      [s.endpoint, s.p256dh, s.auth, p.person, p.events, origin, p.tz]);
   });
   res.json({ ok: true, person: p.person, events: p.events });
 });
 
 app.post("/api/push/subscription/find", async (req, res) => {
-  const { rows } = await query("select person, events from push_subs where endpoint = $1", [endpointOf(req.body)]);
-  res.json(rows[0] ? { on: true, person: rows[0].person, events: rows[0].events } : { on: false });
+  const { rows } = await query("select person, events, tz from push_subs where endpoint = $1", [endpointOf(req.body)]);
+  res.json(rows[0] ? { on: true, person: rows[0].person, events: rows[0].events, tz: rows[0].tz } : { on: false });
 });
 
 app.delete("/api/push/subscription", async (req, res) => {
@@ -661,6 +664,7 @@ await push.vapidKeys();
 const pruneActivity = () => query("delete from activity where created_at < now() - interval '45 days'").catch(() => {});
 pruneActivity(); setInterval(pruneActivity, 864e5).unref();
 followups.start();
+stale.start();
 // A redeploy stops this server: send any notifications still in their one-minute hold first.
 for (const sig of ["SIGTERM", "SIGINT"]) {
   process.once(sig, async () => {

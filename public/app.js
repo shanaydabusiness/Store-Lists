@@ -2046,7 +2046,8 @@ const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfo
 const IS_PHONE = IS_IOS || /Android|Mobi/i.test(navigator.userAgent) || matchMedia("(hover: none) and (pointer: coarse)").matches;
 const IS_STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
-const PUSH_ORDER = ["new", "shipped", "delivered", "exchange", "credited", "failed", "store"];
+const PUSH_ORDER = ["new", "shipped", "delivered", "exchange", "credited", "failed", "store", "stale"];
+const DEVICE_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } })();
 const push = { on: false, sub: null, events: null, catalog: null, me: null, busy: false };
 
 const swReady = PUSH_OK ? navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready) : null;
@@ -2068,6 +2069,8 @@ async function pushRefresh() {
       if (found.on) {
         push.on = true; push.events = found.events;
         if (found.person && PEOPLE[found.person]) { push.me = found.person; if (!remember("me")) { remember("me", found.person); renderPlans(); renderUpdates(); } }
+        // Stuck-order notifications wait for the morning here: keep the server's copy of this device's time zone current
+        if (DEVICE_TZ && found.tz !== DEVICE_TZ) savePushPrefs();
       }
     }
   }
@@ -2121,7 +2124,7 @@ function renderPush() {
   body.innerHTML = who + `
     <div class="flabel">Notify me about</div>
     <div class="fgroup" id="pushEvents">${PUSH_ORDER.filter(k => cat.events[k]).map(k => `
-      <label class="frow push-row"><span><i class="push-dot" data-k="${k}"${STATUSES.includes(k) ? ` data-s="${k}"` : ""}></i>${esc(cat.events[k].label)}</span>
+      <label class="frow push-row${cat.events[k].hint ? " has-hint" : ""}"><span><i class="push-dot" data-k="${k}"${STATUSES.includes(k) ? ` data-s="${k}"` : ""}></i><span>${esc(cat.events[k].label)}${cat.events[k].hint ? `<small class="push-row-hint">${esc(cat.events[k].hint)}</small>` : ""}</span></span>
         <input type="checkbox" class="switch" role="switch" data-k="${k}" ${push.events.includes(k) ? "checked" : ""}></label>`).join("")}
     </div>
     <p class="add-error" id="pushError" role="alert"></p>
@@ -2144,7 +2147,7 @@ const pushError = msg => { const el = $("#pushError"); if (el) el.textContent = 
 
 async function savePushPrefs() {
   if (!push.on || !push.sub) return;
-  try { await api("PUT", "/api/push/subscription", { subscription: push.sub.toJSON(), person: push.me, events: push.events }); pushError(""); }
+  try { await api("PUT", "/api/push/subscription", { subscription: push.sub.toJSON(), person: push.me, events: push.events, tz: DEVICE_TZ }); pushError(""); }
   catch (err) { pushError(err.message); }
 }
 
@@ -2160,7 +2163,7 @@ async function pushTurnOn() {
     const { key } = await pushCatalog();
     push.sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64bytes(key) });
     remember("me", push.me);
-    await api("PUT", "/api/push/subscription", { subscription: push.sub.toJSON(), person: push.me, events: push.events });
+    await api("PUT", "/api/push/subscription", { subscription: push.sub.toJSON(), person: push.me, events: push.events, tz: DEVICE_TZ });
     push.on = true; renderBell(); renderPush();
     toast("Notifications are on");
   } catch (err) {
