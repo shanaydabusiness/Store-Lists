@@ -20,6 +20,7 @@ export const WRAPPED = {
     body: "Your orders, biggest moments and shopping personality are ready. See how you stack up against the group.",
     fromHour: 10,              // only between these hours (in timeZone), so a late deploy waits for the morning
     untilHour: 21,
+    round: 2,                  // each number is sent once; 2026 sent a second one on Dec 19. Back to 1 next year.
     sendNow: true,             // 2026: sent straight away at launch, whatever the hour. Set back to false for next year.
   },
 

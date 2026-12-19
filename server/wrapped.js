@@ -54,7 +54,8 @@ export async function check(now = new Date(), send = sendTo, env = process.env, 
   if (running) return { skipped: "already running" };
   running = true;
   try {
-    const key = `wrapped_push_${cfg.year}`;
+    const round = cfg.notification.round || 1; // bump to send it once more on purpose
+    const key = `wrapped_push_${cfg.year}` + (round > 1 ? `_${round}` : "");
     const { rows: claimed } = await query("insert into meta (key, value) values ($1, $2) on conflict (key) do nothing returning key",
       [key, JSON.stringify({ claimed: new Date(+now).toISOString() })]);
     if (!claimed.length) return { skipped: "already sent" };
