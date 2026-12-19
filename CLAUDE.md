@@ -26,3 +26,9 @@ Don't make a new artifact for each one.
 A yearly, limited-time recap. Dates and settings are in `server/wrapped-config.js`,
 everything else is explained in `WRAPPED.md`. It never turns itself on for a new
 year: that needs new dates, reviewed and deployed on purpose.
+
+## Seasonal themes
+
+Christmas and New Year's switch on and off by themselves from the dates in `server/season-config.js`, on the server's
+clock; everything else is explained in `SEASONS.md`. Like Wrapped, a new edition never turns itself on: it needs new
+dates, reviewed and deployed on purpose. `npm test` and `npm run check:seasons` cover the boundaries.

@@ -12,7 +12,11 @@
     "start": "node server/index.js",
     "test": "node --test test/*.test.mjs",
     "preview:phone": "node scripts/phone-preview.mjs",
-    "bench:christmas": "node bench/christmas.cjs"
+    "bench:christmas": "node bench/christmas.cjs",
+    "preview:season": "node scripts/season-preview.mjs",
+    "build:newyear": "node seasons/newyear/build.mjs",
+    "check:seasons": "node bench/seasons-check.cjs",
+    "bench:newyear": "node bench/newyear.cjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.16",
