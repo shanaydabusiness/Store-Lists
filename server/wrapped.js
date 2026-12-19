@@ -33,6 +33,7 @@ export function armed(env = process.env, cfg = WRAPPED) {
 // May the notification go out at this moment? (Wrapped on, and inside the hours where the group lives)
 export function sendable(now, cfg = WRAPPED) {
   if (!active(now, cfg)) return false;
+  if (cfg.notification.sendNow) return true;
   const h = Number(localNow(new Date(+now), cfg.timeZone).time.slice(0, 2));
   return h >= cfg.notification.fromHour && h < cfg.notification.untilHour;
 }
