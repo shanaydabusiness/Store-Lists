@@ -170,7 +170,7 @@ Every rule must stay deterministic, use only tracker data and have a minimum, so
 ### Roll back a release
 If something is badly wrong, put the site back exactly as it was before Wrapped:
 1. **Fastest (no code):** in Railway, open the service's Deployments, pick the last deployment before the Wrapped merge and choose **Redeploy**. It's live again in a minute or two. The next push to `main` deploys `main` again, so follow with step 2.
-2. **In git:** revert the Wrapped merge on `main` (`git revert -m 1 <merge commit>`) and push; Railway deploys it. The 2026 rollback point is the tag `pre-wrapped-2026`.
+2. **In git:** revert the Wrapped merge on `main` (`git revert -m 1 <merge commit>`) and push; Railway deploys it. The 2026 rollback point is `main` at `b3e7e6a` (the changelog merge just before Wrapped).
 3. Order data is never touched by Wrapped, so there's nothing to restore. If the release notification already went out, the meta row `wrapped_push_2026` stays, so re-releasing later won't send it again (delete the row to allow one more).
 4. Open pages: after a rollback the server stops sending the Wrapped block, so a reload or reopen shows the normal site. A page left open keeps Wrapped until it reloads.
 
