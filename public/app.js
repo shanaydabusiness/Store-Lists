@@ -46,6 +46,7 @@ async function load() {
   if (!res.ok) { let e; try { e = JSON.parse(body).error; } catch (x) {} throw new Error(e || "Couldn't reach the server. Check your connection and try again."); }
   SERVER_NOW = Number(res.headers.get("x-server-now")) || Date.parse(res.headers.get("date")) || Date.now();
   SERVER_SKEW = SERVER_NOW - Date.now();
+  document.dispatchEvent(new CustomEvent("serverclock", { detail: SERVER_SKEW })); // the seasonal themes keep to it too
   if (body === lastState) return false;
   const st = JSON.parse(body);
   PEOPLE = Object.fromEntries(st.people.map(p => [p.name, [p.bg, p.fg]]));
@@ -2218,6 +2219,8 @@ function openFromLink(href) {
   else if (who && PEOPLE[who]) openPerson(who);
   else if (store) { setView("stores"); openStore(store); }
   else if (u.searchParams.get("view") === "stores") setView("stores");
+  // the New Year's notification: the celebration plays if this device hasn't seen it (never again if it has)
+  if (u.searchParams.has("newyear")) document.dispatchEvent(new CustomEvent("newyearlink"));
   if (u.search && location.search) history.replaceState(null, "", location.pathname);
 }
 if (PUSH_OK) navigator.serviceWorker.addEventListener("message", e => {
