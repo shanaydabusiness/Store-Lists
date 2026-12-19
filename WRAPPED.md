@@ -75,7 +75,7 @@ It's built to be reused, for example for profile achievements or monthly recaps:
 - **Only on the live site:** Railway's `production` environment (`RAILWAY_ENVIRONMENT_NAME`). It never goes out from a computer, the tests or a Railway preview.
 - `WRAPPED_PUSH=off` stops it. `WRAPPED_PUSH=on` forces it (don't).
 - Only between `fromHour` and `untilHour` in `timeZone` (10 AM – 9 PM Indianapolis). The server checks when it starts and then every 5 minutes: a deploy inside those hours sends it right away, and one outside them sends it within 5 minutes of the next 10 AM, as long as Wrapped is still on. `sendNow: true` skips the hours and sends it as soon as the server starts (2026 used this to send it at launch); set it back to `false` for the next edition.
-- **Never twice.** Before sending, the server claims the row `wrapped_push_YEAR` in the `meta` table in one statement, so restarts, redeploys or two servers running during a deploy can't repeat it. To send it again on purpose, delete that row. If the server dies halfway through, the devices it hadn't reached don't get it (never twice beats late).
+- **Never twice.** Before sending, the server claims the row `wrapped_push_YEAR` in the `meta` table in one statement, so restarts, redeploys or two servers running during a deploy can't repeat it. To send it again on purpose, raise `notification.round` (round 2 claims `wrapped_push_YEAR_2`, and so on) and deploy; each round still goes out only once. 2026 used round 2 for a second notification on Dec 19. Put it back to 1 for next year. If the server dies halfway through, the devices it hadn't reached don't get it (never twice beats late).
 
 ## Developer preview
 

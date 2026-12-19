@@ -260,7 +260,7 @@ test("sent once to every device with notifications on, never again after a resta
   assert.deepEqual(await wrapped.check(MORNING + 6e5, send, LIVE), { skipped: "already sent" });
   assert.deepEqual(await wrapped.check(MORNING + 864e5, send, LIVE), { skipped: "already sent" });
   assert.equal(sent.length, 0);
-  const { rows: [m] } = await query("select value from meta where key = $1", [`wrapped_push_${YEAR}`]);
+  const { rows: [m] } = await query("select value from meta where key like $1", [`wrapped_push_${YEAR}%`]);
   assert.equal(JSON.parse(m.value).sent, 3);
 });
 
@@ -280,4 +280,19 @@ test("a device that fails doesn't stop the others", async () => {
   const flaky = async (s, m) => { if (s.person === "Abram") throw new Error("gone"); return send(s, m); };
   const r = await wrapped.check(MORNING, flaky, LIVE);
   assert.deepEqual(r, { year: YEAR, sent: 2, devices: 3 });
+});
+
+test("raising the round sends it once more, and only once", async () => {
+  await device("Preston");
+  const R1 = { ...WRAPPED, notification: { ...WRAPPED.notification, round: 1 } };
+  const R2 = { ...WRAPPED, notification: { ...WRAPPED.notification, round: 2 } };
+  await query("delete from meta where key like 'wrapped_push_%'");
+  sent = [];
+  assert.ok((await wrapped.check(MORNING, send, LIVE, R1)).sent > 0);
+  assert.equal((await wrapped.check(MORNING, send, LIVE, R1)).skipped, "already sent");
+  const n = sent.length;
+  assert.ok((await wrapped.check(MORNING, send, LIVE, R2)).sent > 0);
+  assert.ok(sent.length > n);
+  assert.equal((await wrapped.check(MORNING, send, LIVE, R2)).skipped, "already sent");
+  await query("delete from meta where key like 'wrapped_push_%'");
 });
