@@ -50,6 +50,18 @@ export const SEASONS = {
 
 const at = (s) => Date.parse(s);
 
+// A short fingerprint of what pages decide by (switches, dates, edition), sent with every /api/state. It changes only
+// when this file's seasonal settings change in a deploy, never with the time: an open page whose copy differs reloads
+// once, quietly, when nobody is in the middle of anything (so turning a theme off early reaches open pages too).
+export function fingerprint(cfg = SEASONS) {
+  const pick = (s, keys) => (s ? keys.map((k) => s[k]) : null);
+  const text = JSON.stringify([cfg.timeZone, pick(cfg.christmas, ["enabled", "activates", "expires"]),
+    pick(cfg.newyear, ["enabled", "year", "activates", "eve", "midnight", "welcome", "expires"])]);
+  let h = 0x811c9dc5; // FNV-1a
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+
 // Is this season on at this moment, by its dates? (now: a Date or ms)
 export function inWindow(name, now = Date.now(), cfg = SEASONS) {
   const s = cfg[name], t = +now;
@@ -66,7 +78,7 @@ export function current(now = Date.now(), cfg = SEASONS) {
 // What the page needs: the server's time and every window that hasn't ended yet (so an open page can switch on its
 // own at the next boundary). Nothing of a season that has expired or is switched off.
 export function forPage(now = Date.now(), assets = {}, cfg = SEASONS) {
-  const t = +now, out = { now: t, tz: cfg.timeZone };
+  const t = +now, out = { now: t, tz: cfg.timeZone, v: fingerprint(cfg) };
   const c = cfg.christmas;
   if (c?.enabled && t < at(c.expires)) out.christmas = { from: at(c.activates), until: at(c.expires) };
   // Christmas preferences saved before this moment (e.g. "On all year") no longer count once it has passed

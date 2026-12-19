@@ -62,6 +62,10 @@ until it ends. While New Year's is on, the Christmas settings aren't shown.
     quietly, when nobody is in the middle of anything**: no sheet, menu, panel or dialog open, no focused or
     half-filled field, nothing being saved. At most once a minute, so it can't loop.
   - Store Wrapped removes itself in place at the same moment (its own code, `WRAPPED.md`).
+- **Changed settings reach open pages:** every `/api/state` refresh carries a short fingerprint of the seasonal
+  settings (`x-seasons`). It never changes with the time, only when a deploy changes a switch, a date or the
+  edition. A page whose copy differs reloads once, quietly, when idle (once per new fingerprint, so two servers of
+  different versions overlapping during a deploy can't keep reloading it). Notification wording doesn't count.
 - **Old Christmas choices:** a Christmas On/Off choice saved before Christmas ended is forgotten once it has
   (`xmas-theme` is cleared when its `xmas-theme-at` stamp is older than the end). So "On" from December can't bring
   Christmas back in January. A choice made afterwards still works (the Christmas settings show again only when the
@@ -97,9 +101,9 @@ Two, to every device with notifications on (whatever kinds it chose), set in `se
 ## How to…
 
 ### Activate or deactivate a theme
-- **Everyone, now:** set `enabled: false` on the season in `server/season-config.js`, deploy. Open pages switch on
-  their next check (within 20 seconds while open, or when reopened). New Year's leaves in place; Christmas reloads
-  quietly when idle.
+- **Everyone, now:** set `enabled: false` on the season in `server/season-config.js`, deploy. Open pages pick it up
+  from their next refresh (within about 20 seconds while open, or as soon as they're opened again): the settings'
+  fingerprint has changed, so each reloads once, quietly, when nobody is in the middle of anything.
 - **One device:** logo → settings → New Year's theme → Off (or Christmas → Off).
 - **Just the notifications:** `SEASON_PUSH=off` on Railway, or `enabled: false` on one notification in the config.
 
@@ -150,11 +154,12 @@ Edit the ISO times in `server/season-config.js`, always with their offset (`-05:
 
 ### Roll back
 - **The New Year's theme only:** `enabled: false` on `newyear` (notifications stop too) and deploy; or revert the
-  theme's commit (`public/newyear/`, `seasons/newyear/`). Christmas stays ended.
+  theme's commit (`public/newyear/`, `seasons/newyear/`): `git revert f04c50d`. Christmas stays ended.
 - **The notifications only:** `SEASON_PUSH=off` on Railway and restart, or `enabled: false` on one notification.
 - **The shared seasonal clock** (back to Christmas on each phone's own date, on through Dec 26): revert the theme's
-  commit first, then the seasonal clock's commit (newest first), and deploy. Christmas would then show again on Dec 26
-  until midnight, by each phone's clock.
+  commit first, then the seasonal clock's commit (newest first), and deploy: `git revert f04c50d 534cdac` (the
+  notifications go with it). Christmas would then show again on Dec 26 until midnight, by each phone's clock. The docs
+  and checks commit (`88bfc0d`) can stay or go.
 - **Fastest, no code:** in Railway, Deployments → the deployment before the merge → Redeploy; follow up with a
   revert on `main`, or the next push deploys `main` again.
 - No order data is touched by any of this, so there's nothing to restore. Sent-notification rows in `meta` stay, so

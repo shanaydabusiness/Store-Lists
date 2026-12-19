@@ -47,6 +47,7 @@ async function load() {
   SERVER_NOW = Number(res.headers.get("x-server-now")) || Date.parse(res.headers.get("date")) || Date.now();
   SERVER_SKEW = SERVER_NOW - Date.now();
   document.dispatchEvent(new CustomEvent("serverclock", { detail: SERVER_SKEW })); // the seasonal themes keep to it too
+  document.dispatchEvent(new CustomEvent("seasonsettings", { detail: res.headers.get("x-seasons") })); // and reload if their settings changed
   if (body === lastState) return false;
   const st = JSON.parse(body);
   PEOPLE = Object.fromEntries(st.people.map(p => [p.name, [p.bg, p.fg]]));

@@ -11,7 +11,7 @@ process.env.PGLITE_DIR = dir;
 delete process.env.DATABASE_URL;
 const { query, migrate, close } = await import("../server/db.js");
 const seasons = await import("../server/seasons.js");
-const { SEASONS, current, inWindow, forPage, pageTag } = await import("../server/season-config.js");
+const { SEASONS, current, inWindow, forPage, pageTag, fingerprint } = await import("../server/season-config.js");
 const wrappedCfg = await import("../server/wrapped-config.js");
 after(async () => { await close?.(); fs.rmSync(dir, { recursive: true, force: true }); });
 
@@ -105,6 +105,20 @@ test("after a season ends the page hears nothing more about it", () => {
   // and the tag can't break out of its script element
   const cfg = structuredClone(SEASONS); cfg.timeZone = "</script><b>";
   assert.doesNotMatch(pageTag(Date.now(), {}, cfg), /<\/script><b>/);
+});
+
+test("the settings' fingerprint: the same at every moment, different when a switch, a date or the edition changes", () => {
+  const v = fingerprint();
+  assert.match(v, /^[0-9a-z]+$/);
+  assert.equal(forPage(T("2026-12-20T00:00:00-05:00")).v, v);
+  assert.equal(forPage(T("2027-01-03T00:00:00-05:00")).v, v, "a season ending doesn't change it (no reload at the boundaries)");
+  const off = structuredClone(SEASONS); off.newyear.enabled = false;
+  const later = structuredClone(SEASONS); later.newyear.expires = "2027-01-06T00:00:00-05:00";
+  const next = structuredClone(SEASONS); next.newyear.year = 2028;
+  const xmas = structuredClone(SEASONS); xmas.christmas.enabled = false;
+  const words = structuredClone(SEASONS); words.newyear.notifications[0].title = "Something else";
+  for (const c of [off, later, next, xmas]) assert.notEqual(fingerprint(c), v);
+  assert.equal(fingerprint(words), v, "a notification's wording doesn't concern open pages");
 });
 
 /* ---------------- the notifications ---------------- */

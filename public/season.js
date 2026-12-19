@@ -152,6 +152,13 @@
       .filter((e) => e && e > t);
     if (edges.length) timer = setTimeout(check, Math.min(Math.min(...edges) - t + 1000, 6 * 3600e3)); // a second late, so a reload reaches the server after its midnight too
   }
+  // the seasonal settings changed in a deploy (a theme turned off early, new dates): this page's copy is out of date,
+  // so it reloads once, quietly, when nobody is in the middle of anything
+  // (once for each new fingerprint, so servers of two versions overlapping during a deploy can't keep reloading it)
+  document.addEventListener("seasonsettings", (e) => {
+    if (!e.detail || !cfg.v || e.detail === cfg.v || ss("season-v-tried") === e.detail) return;
+    ss("season-v-tried", e.detail); reloadWhenIdle();
+  });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
   addEventListener("pageshow", (e) => { if (e.persisted) check(); });
   addEventListener("focus", () => check());

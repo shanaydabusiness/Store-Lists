@@ -177,7 +177,8 @@ app.get("/api/state", async (req, res) => {
   }
   // Every device revalidates this each time (no-cache) and nobody else may store it (private). The body has no clock in
   // it, so when nothing changed Express answers 304 with no body (from its ETag) and the browser reuses its copy.
-  res.set({ "cache-control": "no-cache, private", "x-server-now": String(Date.now()) }).json({
+  // x-seasons: the seasonal settings' fingerprint (season-config.js), so an open page learns of a change in a deploy
+  res.set({ "cache-control": "no-cache, private", "x-server-now": String(Date.now()), "x-seasons": seasonConfig.fingerprint() }).json({
     people: people.rows,
     categories: categories.rows.map((c) => ({
       id: c.id, name: c.name,

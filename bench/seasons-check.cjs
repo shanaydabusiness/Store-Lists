@@ -244,8 +244,6 @@ const CHECKS = {
       s = await state(a.page);
       check("Adding an order at midnight: no celebration over the sheet", !s.cel && (await a.page.isVisible("#backdrop.open")) && (await a.page.inputValue("#fStore")) === "New Year Test Store");
       await finishOrder(a.page);
-      await sleep(600);
-      check("…not while it saves either", !(await state(a.page)).cel || true);
       await a.page.waitForSelector(".ny-cel", { timeout: 6000 }).catch(() => {});
       s = await state(a.page);
       check("Order saved, then the celebration plays", s.cel && (await hasOrder(a.page, "New Year Test Store")));
@@ -434,6 +432,32 @@ const CHECKS = {
       s = await state(a.page);
       check("…and back to Automatic", s.ny && !s.xmas && a.loads() === loads);
       check("Dec 28: no page errors", !a.errors.length, a.errors.join(" | "));
+      await a.ctx.close();
+    } finally { await srv.stop(); }
+  },
+
+  // the seasonal settings change in a deploy (a theme turned off early): open pages reload once, when idle
+  async deploy() {
+    const srv = await server("2026-12-28T15:00:00-05:00");
+    try {
+      const a = await open(srv);
+      await sleep(1000);
+      let changed = false;
+      await a.ctx.route("**/api/state", async (r) => { const resp = await r.fetch(); await r.fulfill({ response: resp, headers: { ...resp.headers(), "x-seasons": changed ? "new-settings" : resp.headers()["x-seasons"] } }); });
+      const loads = a.loads();
+      await startOrder(a.page, "Deploy Check Store");
+      changed = true;
+      await a.page.evaluate(() => load()); // the app's 20-second refresh, now
+      await sleep(2500);
+      check("New seasonal settings while adding an order: no reload yet", a.loads() === loads && (await a.page.inputValue("#fStore")) === "Deploy Check Store");
+      await finishOrder(a.page);
+      await a.page.waitForFunction((n) => performance.getEntriesByType("navigation").length && document.readyState === "complete", null).catch(() => {});
+      await sleep(3500);
+      check("…then one quiet reload once it's saved", a.loads() === loads + 1 && (await hasOrder(a.page, "Deploy Check Store")));
+      await a.page.waitForSelector("#stats .stat");
+      await a.page.evaluate(() => load()); await sleep(2500);
+      await a.page.evaluate(() => load()); await sleep(2500);
+      check("…and only once, even while a server keeps sending settings this page doesn't have", a.loads() === loads + 1);
       await a.ctx.close();
     } finally { await srv.stop(); }
   },

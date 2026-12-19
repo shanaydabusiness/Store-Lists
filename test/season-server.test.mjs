@@ -101,6 +101,15 @@ test("the page is never cached, so a reopened app always learns the current seas
   for (const srv of [eve, dec26, jan5]) { assert.equal(srv.headers["cache-control"], "no-cache"); assert.ok(srv.page.includes('id="seasonConfig"')); }
 });
 
+test("every refresh carries the settings' fingerprint, the same as the page's", async () => {
+  for (const srv of [eve, dec26, jan5]) {
+    const r = await get(srv.port, "/api/state");
+    assert.equal(r.status, 200);
+    assert.equal(r.headers["x-seasons"], srv.seasons.v);
+  }
+  assert.equal(eve.seasons.v, jan5.seasons.v, "the same across the boundaries");
+});
+
 test("no server sent or tried a notification", () => {
   for (const srv of [eve, dec26, jan5]) assert.doesNotMatch(srv.log(), /Seasonal notification|Wrapped notification|sent to/i);
 });
