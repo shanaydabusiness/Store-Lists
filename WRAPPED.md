@@ -74,7 +74,7 @@ It's built to be reused, for example for profile achievements or monthly recaps:
 - Tapping it opens that person's Wrapped (`/?wrapped=YEAR&person=NAME`). After the end, the same link opens the normal site.
 - **Only on the live site:** Railway's `production` environment (`RAILWAY_ENVIRONMENT_NAME`). It never goes out from a computer, the tests or a Railway preview.
 - `WRAPPED_PUSH=off` stops it. `WRAPPED_PUSH=on` forces it (don't).
-- Only between `fromHour` and `untilHour` in `timeZone` (10 AM – 9 PM Indianapolis). The server checks when it starts and then every 5 minutes: a deploy inside those hours sends it right away, and one outside them sends it within 5 minutes of the next 10 AM, as long as Wrapped is still on.
+- Only between `fromHour` and `untilHour` in `timeZone` (10 AM – 9 PM Indianapolis). The server checks when it starts and then every 5 minutes: a deploy inside those hours sends it right away, and one outside them sends it within 5 minutes of the next 10 AM, as long as Wrapped is still on. `sendNow: true` skips the hours and sends it as soon as the server starts (2026 used this to send it at launch); set it back to `false` for the next edition.
 - **Never twice.** Before sending, the server claims the row `wrapped_push_YEAR` in the `meta` table in one statement, so restarts, redeploys or two servers running during a deploy can't repeat it. To send it again on purpose, delete that row. If the server dies halfway through, the devices it hadn't reached don't get it (never twice beats late).
 
 ## Developer preview

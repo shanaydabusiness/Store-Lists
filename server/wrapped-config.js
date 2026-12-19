@@ -20,6 +20,7 @@ export const WRAPPED = {
     body: "Your orders, biggest moments and shopping personality are ready. See how you stack up against the group.",
     fromHour: 10,              // only between these hours (in timeZone), so a late deploy waits for the morning
     untilHour: 21,
+    sendNow: true,             // 2026: sent straight away at launch, whatever the hour. Set back to false for next year.
   },
 
   // Bump when artwork, fonts or the grain texture change, so phones fetch the new files.

@@ -230,10 +230,18 @@ test("never sent from a computer, a test run or a Railway preview", async () => 
 
 test("waits for the morning, and never goes out once Wrapped is over", async () => {
   sent = [];
-  assert.equal((await wrapped.check(at(`${YEAR}-12-18T08:00:00Z`), send, LIVE)).skipped, "outside the release window"); // 3 AM
-  assert.equal((await wrapped.check(at(`${YEAR}-12-19T03:00:00Z`), send, LIVE)).skipped, "outside the release window"); // 10 PM
-  assert.equal((await wrapped.check(Date.parse(WRAPPED.expires) + 11 * 36e5, send, LIVE)).skipped, "outside the release window");
+  const HOURS = { ...WRAPPED, notification: { ...WRAPPED.notification, sendNow: false } };
+  assert.equal((await wrapped.check(at(`${YEAR}-12-18T08:00:00Z`), send, LIVE, HOURS)).skipped, "outside the release window"); // 3 AM
+  assert.equal((await wrapped.check(at(`${YEAR}-12-19T03:00:00Z`), send, LIVE, HOURS)).skipped, "outside the release window"); // 10 PM
+  assert.equal((await wrapped.check(Date.parse(WRAPPED.expires) + 11 * 36e5, send, LIVE, HOURS)).skipped, "outside the release window");
   assert.equal(sent.length, 0);
+});
+
+test("sendNow ignores the hours, but still not before or after Wrapped", () => {
+  const NOW = { ...WRAPPED, notification: { ...WRAPPED.notification, sendNow: true } };
+  assert.equal(wrapped.sendable(at(`${YEAR}-12-19T04:37:00Z`), NOW), true); // 11:37 PM
+  assert.equal(wrapped.sendable(Date.parse(WRAPPED.expires) + 36e5, NOW), false);
+  assert.equal(wrapped.sendable(Date.parse(WRAPPED.activates) - 36e5, NOW), false);
 });
 
 test("sent once to every device with notifications on, never again after a restart or redeploy", async () => {
