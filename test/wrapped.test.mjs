@@ -198,6 +198,14 @@ test("the developer preview needs the key on Railway, not on a computer", () => 
   assert.equal(wrapped.previewAllowed("", { WRAPPED_PREVIEW_KEY: "k" }), false, "a set key is needed everywhere");
 });
 
+test("wrong preview keys are limited per address", () => {
+  const ip = "203.0.113." + Math.floor(Math.random() * 200), t = Date.now();
+  for (let i = 0; i < 10; i++) { assert.equal(wrapped.tooManyTries(ip, t), false); wrapped.wrongKey(ip, t); }
+  assert.equal(wrapped.tooManyTries(ip, t), true, "11th try refused");
+  assert.equal(wrapped.tooManyTries("198.51.100.1", t), false, "other addresses still fine");
+  assert.equal(wrapped.tooManyTries(ip, t + 11 * 60e3), false, "allowed again after 10 minutes");
+});
+
 /* ---------------- the release notification ---------------- */
 
 const LIVE = { RAILWAY_ENVIRONMENT_NAME: "production" };
@@ -236,7 +244,7 @@ test("sent once to every device with notifications on, never again after a resta
   assert.deepEqual(r, { year: YEAR, sent: 3, devices: 3 });
   assert.deepEqual(sent.map((s) => s.to).sort(), ["Abram", "Isaac", "Preston"]);
   assert.equal(sent[0].title, `Your ${YEAR} Wrapped is here 🎉`);
-  assert.equal(sent[0].body, "Your orders, biggest moments and shopping personality are ready. See how your year stacks up.");
+  assert.equal(sent[0].body, "Your orders, biggest moments and shopping personality are ready. See how you stack up against the group.");
   assert.equal(sent.find((s) => s.to === "Isaac").url, `/?wrapped=${YEAR}&person=Isaac`);
   assert.equal(sent[0].tag, `wrapped-${YEAR}`);
 

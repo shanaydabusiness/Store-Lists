@@ -23,8 +23,7 @@ Everything about dates, the year and wording lives in **`server/wrapped-config.j
 **While it's on:**
 - The server puts a small JSON block (`#wrappedConfig`) into the page. It holds the year, dates, slide list and the versioned file list. That block is the only thing that switches Wrapped on in the browser.
 - `public/app.js` (the "Store Wrapped" section) reads it and shows:
-  - A banner on Orders until this device first opens Wrapped. After that, a small icon in the header, left of the Christmas present.
-  - A one-time intro card.
+  - A banner on Orders until this device first opens Wrapped (from the banner, a notification or a profile). After that, a small icon in the header, left of the Christmas present. There is no popup.
   - A row in every profile.
 - The bundle in `public/wrapped/` (stats, drawing, player, fonts, art) is downloaded only when someone opens Wrapped. The banner itself uses two small fonts.
 - `server/wrapped.js` sends the release notification once (see below).
@@ -32,13 +31,13 @@ Everything about dates, the year and wording lives in **`server/wrapped-config.j
 **When it isn't on:**
 - The server leaves the block out. Nothing in `public/wrapped/` is listed, downloaded or run, and no stats are calculated.
 - `?wrapped=` links (from notifications) just open the site.
-- Profiles have no row. There's no banner, icon or card.
+- Profiles have no row. There's no banner or icon.
 - No database queries and no timers: `wrapped.start()` returns straight away.
 
 **At the moment it ends:**
 - Pages already open remove every trace on the server's clock, so a wrong phone clock can't keep it alive. This includes:
   - an open Wrapped (it closes)
-  - the banner, icon, card and profile rows
+  - the banner, icon and profile rows
   - its styles, scripts and fonts
   - its saved device flags
 - A timer fires at the exact moment. Returning to the page (`visibilitychange`, `pageshow`) and every 20-second refresh check again, so a phone that slept through midnight or an installed app opened days later is cleaned up too.
@@ -46,9 +45,9 @@ Everything about dates, the year and wording lives in **`server/wrapped-config.j
 
 **Device flags** (localStorage, per edition, so next year starts fresh):
 - `wrapped-viewed-YEAR`: this device has opened Wrapped, so it shows the icon, not the banner.
-- `wrapped-intro-YEAR`: the intro card has been seen.
+- `wrapped-preview-viewed-YEAR`: the same, for the developer preview only, so previewing never changes what that phone shows for real.
 
-Both are removed when the edition ends.
+They're removed when the edition ends.
 
 **Order history is never touched.** Wrapped only reads orders. Ending it changes nothing in the database.
 
@@ -75,16 +74,19 @@ It's built to be reused, for example for profile achievements or monthly recaps:
 - Tapping it opens that person's Wrapped (`/?wrapped=YEAR&person=NAME`). After the end, the same link opens the normal site.
 - **Only on the live site:** Railway's `production` environment (`RAILWAY_ENVIRONMENT_NAME`). It never goes out from a computer, the tests or a Railway preview.
 - `WRAPPED_PUSH=off` stops it. `WRAPPED_PUSH=on` forces it (don't).
-- Only between `fromHour` and `untilHour` in `timeZone`, so a late-night deploy waits for 10 AM.
+- Only between `fromHour` and `untilHour` in `timeZone` (10 AM – 9 PM Indianapolis). The server checks when it starts and then every 5 minutes: a deploy inside those hours sends it right away, and one outside them sends it within 5 minutes of the next 10 AM, as long as Wrapped is still on.
 - **Never twice.** Before sending, the server claims the row `wrapped_push_YEAR` in the `meta` table in one statement, so restarts, redeploys or two servers running during a deploy can't repeat it. To send it again on purpose, delete that row. If the server dies halfway through, the devices it hadn't reached don't get it (never twice beats late).
 
 ## Developer preview
 
-Open **`/?wrapped-dev=KEY`**:
-- On the live site, set `WRAPPED_PREVIEW_KEY` on Railway first. Without it the preview is refused there.
+Open **`/?wrapped-dev`** and type the key when asked:
+- On the live site, set `WRAPPED_PREVIEW_KEY` on Railway first (a long random value). Without it the preview is refused there, for everyone.
 - On your computer it works with any key.
+- The key never goes in a URL, so it isn't in browser history or any server's request logs. It's sent once in a POST, checked on the server with a constant-time compare, and kept in that tab only (sessionStorage). Ten wrong keys from one address in 10 minutes (or 50 in all) are refused with "Too many tries".
+- Nothing secret is in the page or its files: `dev.js` is only the panel, and it loads only after the server accepted the key.
+- The site has no analytics, and the server doesn't log requests.
 
-The key stays for that tab only. A panel then lets you:
+A panel then lets you:
 
 - Open anyone's Wrapped, or jump straight to a slide. Replay with **Open**.
 - Switch data:
@@ -96,9 +98,10 @@ The key stays for that tab only. A panel then lets you:
 - Share or save the current slide (JPEG/PNG, hide amounts).
 - Test reduced motion.
 - Pretend dates: 1 hour before start, start day, Dec 25 11:59 PM, the moment it ends. Also **End it now (pretend)**, which removes everything in that tab exactly as the real end does. Reload to get it back.
-- Show the banner or intro card again, and see the notification text.
+- Show the banner again (the preview's own flag) and see the notification text.
+- **Check the numbers:** for the chosen data, each person's order count and value next to the site's own sums for the year, the Failed and December orders counted, the group total, whether the people add up to the group, and each person's personality, badges and awards. Use it on the live site before and after a release.
 
-Nothing in the preview sends notifications or writes anything. Sample data is labeled **SAMPLE**.
+Nothing in the preview sends notifications or writes anything: sample data, pretend orders and pretend dates exist only on that page, and nobody else sees them. Sample data is labeled **SAMPLE**.
 
 ## How to…
 
@@ -110,11 +113,11 @@ Nothing in the preview sends notifications or writes anything. Sample data is la
    - `enabled: true`
 2. Bump `artVersion` (e.g. `"2027.1"`) if any art or fonts changed.
 3. Review the copy in `public/wrapped/scenes.js`. Season-specific lines are "Happy holidays." and "See you in 2028". Search for `SOFAR`.
-4. Preview everything with `/?wrapped-dev=…` and pretend dates (see "Test activation and expiry").
+4. Preview everything with `/?wrapped-dev` and pretend dates (see "Test activation and expiry"), and run **Check the numbers**.
 5. Run `npm test`. The season tests read the dates from the config.
 6. Deploy (merge to `main`).
 
-The device flags are per year, so everyone sees the banner and card again. The notification claims a new `wrapped_push_2027` row, so it goes out once more.
+The device flags are per year, so everyone sees the banner again. The notification claims a new `wrapped_push_2027` row, so it goes out once more.
 
 ### Change the statistical year
 Change `year`. Only orders dated in that year count. Dates and year are independent, so you could, say, run a 2026 recap in January 2027. Watch the "year so far" wording: it switches off automatically once the year is over.
@@ -164,12 +167,19 @@ Every rule must stay deterministic, use only tracker data and have a minimum, so
 - **Quickest, needs a deploy:** set `enabled: false` (or `expires` to now) in `server/wrapped-config.js` and deploy. Open pages remove everything on their next check: when they're reopened, poll, or reload.
 - **Stop only the notification:** set `WRAPPED_PUSH=off` on Railway and redeploy.
 
+### Roll back a release
+If something is badly wrong, put the site back exactly as it was before Wrapped:
+1. **Fastest (no code):** in Railway, open the service's Deployments, pick the last deployment before the Wrapped merge and choose **Redeploy**. It's live again in a minute or two. The next push to `main` deploys `main` again, so follow with step 2.
+2. **In git:** revert the Wrapped merge on `main` (`git revert -m 1 <merge commit>`) and push; Railway deploys it. The 2026 rollback point is the tag `pre-wrapped-2026`.
+3. Order data is never touched by Wrapped, so there's nothing to restore. If the release notification already went out, the meta row `wrapped_push_2026` stays, so re-releasing later won't send it again (delete the row to allow one more).
+4. Open pages: after a rollback the server stops sending the Wrapped block, so a reload or reopen shows the normal site. A page left open keeps Wrapped until it reloads.
+
 ## Files
 
 - `server/wrapped-config.js`: the dates and settings
 - `server/wrapped.js`: the page block, the notification, the preview key
-- `public/app.js`: the "Store Wrapped" section (banner, icon, card, profile rows, links, expiry)
-- `public/styles.css`: the "Store Wrapped" section (banner, header icon, intro card, profile row)
+- `public/app.js`: the "Store Wrapped" section (banner, icon, profile rows, links, expiry, preview key, number check)
+- `public/styles.css`: the "Store Wrapped" section (banner, header icon, profile row, and the narrow-phone header rules, which apply all year)
 - `public/wrapped/`, loaded only on open:
   - `stats.js`, `kit.js`, `art.js`, `scenes.js`, `player.js`, `wrapped.css`
   - `dev.js` (preview only)

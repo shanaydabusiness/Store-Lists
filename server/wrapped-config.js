@@ -17,7 +17,7 @@ export const WRAPPED = {
   notification: {
     enabled: true,
     title: "Your {year} Wrapped is here 🎉",
-    body: "Your orders, biggest moments and shopping personality are ready. See how your year stacks up.",
+    body: "Your orders, biggest moments and shopping personality are ready. See how you stack up against the group.",
     fromHour: 10,              // only between these hours (in timeZone), so a late deploy waits for the morning
     untilHour: 21,
   },

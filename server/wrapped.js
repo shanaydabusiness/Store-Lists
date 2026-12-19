@@ -99,12 +99,23 @@ export function pageTag(now, assets, cfg = WRAPPED) {
 }
 
 /* ---------------- developer preview ---------------- */
-// /?wrapped-dev=KEY opens the preview, on or off season. Needs WRAPPED_PREVIEW_KEY on the live site; anywhere else
+// /?wrapped-dev asks for the key and opens the preview, on or off season. Needs WRAPPED_PREVIEW_KEY on the live site; anywhere else
 // (your computer) it works without one.
 export function previewAllowed(key, env = process.env) {
   const want = (env.WRAPPED_PREVIEW_KEY || "").trim();
   if (!want) return !liveSite(env) && !Object.keys(env).some((k) => k.startsWith("RAILWAY_"));
   const a = Buffer.from(String(key || "")), b = Buffer.from(want);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+// At most 10 wrong keys per address in 10 minutes (and 50 in all), so the key can't be guessed by trying.
+const tries = new Map();
+export function tooManyTries(ip, now = Date.now()) {
+  for (const [k, t] of tries) if (now - t.at > 10 * 60e3) tries.delete(k);
+  const all = [...tries.values()].reduce((a, t) => a + t.n, 0);
+  return (tries.get(ip)?.n || 0) >= 10 || all >= 50;
+}
+export function wrongKey(ip, now = Date.now()) {
+  const t = tries.get(ip);
+  if (t) t.n++; else tries.set(ip, { n: 1, at: now });
 }
 export const previewConfig = (assets, cfg = WRAPPED) => ({ ...forPage(cfg), assets, preview: true });

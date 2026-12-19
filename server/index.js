@@ -607,9 +607,10 @@ app.post("/api/push/test", async (req, res) => {
   res.json({ ok: true });
 });
 
-// Store Wrapped's developer preview: /?wrapped-dev=KEY asks here whether KEY is right (see server/wrapped.js).
+// Store Wrapped's developer preview: /?wrapped-dev asks here whether the typed key is right (see server/wrapped.js).
 app.post("/api/wrapped/dev", (req, res) => {
-  if (!wrapped.previewAllowed(req.body?.key)) throw new HttpError(403, "That preview key isn't right.");
+  if (wrapped.tooManyTries(req.ip)) throw new HttpError(429, "Too many tries. Wait a few minutes.");
+  if (!wrapped.previewAllowed(req.body?.key)) { wrapped.wrongKey(req.ip); throw new HttpError(403, "That preview key isn't right."); }
   res.set("cache-control", "no-store").json(wrapped.previewConfig(wrappedAssets));
 });
 

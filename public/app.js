@@ -2228,16 +2228,16 @@ if (PUSH_OK) navigator.serviceWorker.addEventListener("message", e => {
    While it's on, the server puts its settings in the page (#wrappedConfig): the year, when it ends, its files.
    Without that there is no Wrapped anywhere: nothing below draws or loads anything.
    On: a banner on Orders until this device first opens Wrapped (from the banner, a notification or a profile),
-   then a small icon in the bar instead; a one-time card on the first visit; a row in everyone's profile.
+   then a small icon in the bar instead; a row in everyone's profile. No popup.
    At the moment it ends (on the server's clock, so a wrong phone clock can't keep it), every trace is removed,
    in open pages too: an open Wrapped closes, its styles, scripts and fonts go, and its links just open the site.
-   Saved on this device, per edition: wrapped-viewed-YEAR (opened it once), wrapped-intro-YEAR (saw the card). */
+   Saved on this device, per edition: wrapped-viewed-YEAR (opened it once; the developer preview keeps its own). */
 let WR = (() => { try { return JSON.parse($("#wrappedConfig")?.textContent || "null"); } catch (e) { return null; } })();
 let WR_SIM = null; // developer preview: a pretend "now" (ms)
 const wrNow = () => WR_SIM ?? Date.now() + SERVER_SKEW;
 // on: inside its dates (the preview ignores them unless it's pretending a date)
 const wrOn = () => !!WR && (WR.preview && WR_SIM == null || (wrNow() >= WR.activates && wrNow() < WR.expires));
-const wrKey = k => `wrapped-${k}-${WR.year}`;
+const wrKey = k => `wrapped-${WR.preview ? "preview-" : ""}${k}-${WR.year}`;
 const wrViewed = () => !!remember(wrKey("viewed"));
 const wrToday = () => { const d = new Date(wrNow()); return iso(d); };
 const WR_ICON = `<svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><path d="M5 27.5 L9.5 26 L8 30.5 Z" fill="#ff639b"/><path d="M6.5 9 H12 L13.2 19.5 L16.6 9 H20.4 L21.6 19.5 L25 9 H30.5 L23.6 27 H18.6 L17.6 18 L14.6 27 H9.6 Z" fill="#121212" transform="translate(1.6 1.6)"/><path d="M6.5 9 H12 L13.2 19.5 L16.6 9 H20.4 L21.6 19.5 L25 9 H30.5 L23.6 27 H18.6 L17.6 18 L14.6 27 H9.6 Z" fill="#e3ff17"/></svg>`;
@@ -2249,7 +2249,7 @@ function wrCheck() {
 function wrEnd() {
   if (!WR) return;
   try { window.Wrapped?.close(true); } catch (e) {}
-  document.querySelectorAll("#wrBanner, #wrIcon, #wrIntro, .wr-pf, #wr, #wr-css, #wr-fonts, #wr-host-fonts, script[data-wr], #wrappedConfig, #wrDev").forEach(e => e.remove());
+  document.querySelectorAll("#wrBanner, #wrIcon, .wr-pf, #wr, #wr-css, #wr-fonts, #wr-host-fonts, script[data-wr], #wrappedConfig, #wrDev").forEach(e => e.remove());
   document.documentElement.classList.remove("wr-lock");
   ["Wrapped", "WrappedStats", "KIT", "SCENES", "WR_ART", "WR_CFG"].forEach(k => { try { delete window[k]; } catch (e) { window[k] = undefined; } });
   try { Object.keys(localStorage).filter(k => k.startsWith("wrapped-") && k.endsWith("-" + WR.year)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
@@ -2294,21 +2294,6 @@ function wrProfileRow(name) {
   const n = orders.filter(o => o.by === name && o.date.startsWith(WR.year + "-")).length;
   return `<button type="button" class="wr-pf" data-wr-person="${esc(name)}"><span class="wr-pf-tile" aria-hidden="true">${WR_ICON}</span><span class="wr-pf-t"><b>${esc(name)}'s ${WR.year} Wrapped</b><small>${n ? `${n} ORDER${n === 1 ? "" : "S"} IN ${WR.year}` : "THE GROUP EDITION"}</small></span><span class="wr-pf-chev" aria-hidden="true">›</span></button>`;
 }
-// the one-time card on the first visit
-function wrIntro() {
-  if (!wrOn() || wrViewed() || remember(wrKey("intro")) || $("#wrIntro") || window.Wrapped?.isOpen()) return;
-  remember(wrKey("intro"), "1");
-  const me = remember("me");
-  document.body.insertAdjacentHTML("beforeend", `<div class="wr-intro-bg" id="wrIntro"><div class="wr-intro" role="dialog" aria-modal="true" aria-labelledby="wrIntroT">
-    <img class="art1" src="/wrapped/art/star.webp" alt=""><img class="art2" src="/wrapped/art/boxes.webp" alt="">
-    <h2 id="wrIntroT">${me && PEOPLE[me] ? `<b>${esc(me)},</b>` : ""}your ${WR.year}<br><i>Wrapped</i><br>is here.</h2>
-    <p>Your year on the tracker so far: favorite stores, your shopping personality and the group awards. About two minutes.</p>
-    <div class="wr-btns"><button type="button" class="wr-go">Watch now</button><button type="button" class="wr-later">Later</button></div></div></div>`);
-  requestAnimationFrame(() => $("#wrIntro")?.classList.add("open"));
-  setTimeout(() => $("#wrIntro .wr-go")?.focus(), 80);
-}
-function wrIntroClose() { const el = $("#wrIntro"); if (!el) return; el.classList.remove("open"); setTimeout(() => el.remove(), 250); }
-
 // loading Wrapped's own files the first time it opens
 let wrLoading = null;
 function wrLoad() {
@@ -2338,7 +2323,6 @@ function wrData() {
 let wrOpening = false;
 async function wrOpen(person, opt = {}) {
   if (!wrOn() || wrOpening || window.Wrapped?.isOpen()) return;
-  wrIntroClose();
   let me = remember("me");
   if (!person && !(me && PEOPLE[me])) { await askWho(); me = remember("me"); }
   person = person && PEOPLE[person] ? person : me;
@@ -2367,36 +2351,52 @@ function wrSwap() {
 }
 function wrFromLink(year, person) {
   if (!wrOn() || String(year) !== String(WR.year)) return;
-  remember(wrKey("intro"), "1");
   wrOpen(person && PEOPLE[person] ? person : null);
 }
 document.addEventListener("click", e => {
   if (!WR) return;
-  const t = e.target.closest("#wrBanner .wr-banner, #wrIcon, .wr-pf, #wrIntro .wr-go, #wrIntro .wr-later, #wrIntro");
+  const t = e.target.closest("#wrBanner .wr-banner, #wrIcon, .wr-pf");
   if (!t) return;
   if (t.matches(".wr-pf")) { const name = t.dataset.wrPerson; closePerson(); wrOpen(name); }
-  else if (t.matches(".wr-later") || t.id === "wrIntro") { if (t.id !== "wrIntro" || e.target === t) wrIntroClose(); }
   else wrOpen();
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#wrIntro")) wrIntroClose(); });
 
-// Developer preview: /?wrapped-dev=KEY (any time of year). Checked by the server, kept for this tab only.
+// Developer preview: open /?wrapped-dev and type the key (any time of year). The key is never put in a URL, so it
+// stays out of history and server logs; the server checks it and it's kept for this tab only.
 async function wrDevStart() {
-  const q = new URLSearchParams(location.search).get("wrapped-dev");
-  let key = q;
-  try { key ||= sessionStorage.getItem("wrapped-dev"); } catch (e) {}
+  const asked = new URLSearchParams(location.search).has("wrapped-dev");
+  if (asked) { const u = new URL(location.href); u.searchParams.delete("wrapped-dev"); history.replaceState(null, "", u.pathname + u.search); }
+  let key = null;
+  try { key = sessionStorage.getItem("wrapped-dev"); } catch (e) {}
+  if (!key && asked) key = (prompt("Wrapped preview key") || "").trim();
   if (!key) return;
   try {
     const res = await fetch("/api/wrapped/dev", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }) });
-    if (!res.ok) { try { sessionStorage.removeItem("wrapped-dev"); } catch (e) {} if (q) toast("That Wrapped preview key isn't right.", "error"); return; }
+    if (!res.ok) { try { sessionStorage.removeItem("wrapped-dev"); } catch (e) {} if (asked) toast(res.status === 429 ? "Too many tries. Wait a few minutes." : "That Wrapped preview key isn't right.", "error"); return; }
     WR = await res.json();
     try { sessionStorage.setItem("wrapped-dev", key); } catch (e) {}
-    if (q) { const u = new URL(location.href); u.searchParams.delete("wrapped-dev"); history.replaceState(null, "", u.pathname + u.search); }
     const s = document.createElement("script"); s.src = `/wrapped/dev.js?v=${WR.assets["dev.js"] || ""}`; s.dataset.wr = ""; document.head.appendChild(s);
   } catch (e) {}
 }
+// For the preview's number check: Wrapped's totals next to the site's own (same orders, the site's sum) for the year.
+async function wrNumbers(data = wrData()) {
+  await wrLoad();
+  const y = WR.year, inYear = data.orders.filter(o => o.date.startsWith(y + "-"));
+  const R = window.WrappedStats.compute(data, y, { today: wrToday(), off: WR.off });
+  const cents = v => Math.round(v * 100);
+  const people = Object.keys(PEOPLE).map(name => {
+    const mine = inYear.filter(o => o.by === name), P = R.byName[name];
+    return { name, orders: mine.length, value: sumAmt(mine), failed: mine.filter(o => o.status === "failed").length, december: mine.filter(o => o.date.startsWith(y + "-12")).length,
+      wrOrders: P.n, wrValue: P.value, ok: P.n === mine.length && cents(P.value) === cents(sumAmt(mine)),
+      personality: P.personality?.title || "", badges: (P.badges?.shown || []).length, awards: (P.awards || []).map(a => a.title) };
+  });
+  const group = { orders: inYear.length, value: sumAmt(inYear), wrOrders: R.group.n, wrValue: R.group.value,
+    sumOfPeople: people.reduce((a, p) => a + p.wrOrders, 0), unassigned: inYear.filter(o => !PEOPLE[o.by]).length };
+  group.ok = group.orders === group.wrOrders && cents(group.value) === cents(group.wrValue) && group.sumOfPeople + group.unassigned === group.orders;
+  return { year: y, people, group, awards: R.awards.length, otherYears: data.orders.length - inYear.length };
+}
 // what the developer preview may use
-window.WR_HOST = { get cfg() { return WR; }, open: wrOpen, render: wrRender, intro: wrIntro, end: wrEnd, data: wrData, today: wrToday,
+window.WR_HOST = { get cfg() { return WR; }, open: wrOpen, render: wrRender, end: wrEnd, check: wrNumbers, data: wrData, today: wrToday,
   sim(ms) { WR_SIM = ms; wrCheck(); if (WR) wrRender(); }, key: wrKey, people: () => Object.keys(PEOPLE) };
 
 /* ---------------- Start-up and live updates ---------------- */
@@ -2422,6 +2422,5 @@ addEventListener("online", () => poll().catch(() => {}));
   renderAll();
   if (location.search) openFromLink(location.href);
   renderPushCard();
-  wrIntro();
   if (PUSH_OK && Notification.permission === "granted") pushRefresh().catch(() => {});
 })();

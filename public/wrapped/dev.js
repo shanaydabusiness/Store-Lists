@@ -1,10 +1,11 @@
-/* Store Wrapped: the developer preview. Loaded only after the server accepted /?wrapped-dev=KEY, for this tab.
+/* Store Wrapped: the developer preview. Loaded only after the server accepted the key typed at /?wrapped-dev, for this tab.
    It never sends a notification and never changes anything on the server: everything here is pretend, on this page.
    - Whose Wrapped, which slide, replay, reduced motion, sharing (the real export).
    - Data: the live tracker, or made-up samples (a busy year; edge cases: no orders, one order, ties), or the live
      tracker with an extra pretend order (to see a December order count and a January order not count).
    - A pretend date: before the start, any day of the event, the moment it ends (watch everything disappear).
-   - Device flags: forget "opened it" and "saw the card", to see the banner and the card again.
+   - Device flags: forget "opened it", to see the banner again (the preview's own flag, not the real one).
+   - Check the numbers: Wrapped's count and value per person and for the group, next to the site's own sums.
    The sample orders are made up and say so; they're written for 2026 and moved to the config's year. */
 (function () {
   const H = window.WR_HOST, cfg = H.cfg;
@@ -92,7 +93,7 @@
     #wrDev h4{margin:0 0 8px;color:#e3ff17;font-size:12px;letter-spacing:.08em;cursor:pointer} #wrDev label{display:block;margin:8px 0 3px;color:#999}
     #wrDev select,#wrDev button{font:inherit;width:100%;background:#1c1c20;color:#eee;border:1px solid #333;border-radius:8px;padding:6px}
     #wrDev .r{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px} #wrDev .n{color:#999;margin-top:8px}
-    #wrDev .tag{display:inline-block;background:#fa5020;color:#fff;padding:2px 6px;border-radius:4px}</style>
+    #wrDev .ck{border-collapse:collapse;margin:4px 0 6px;font-size:11px}#wrDev .ck td,#wrDev .ck th{padding:2px 5px;border-bottom:1px solid #333;text-align:left;font-weight:500}#wrDev .tag{display:inline-block;background:#fa5020;color:#fff;padding:2px 6px;border-radius:4px}</style>
     <h4 title="Hide or show">WRAPPED PREVIEW ▾</h4><div class="b">
     <div class="n">Pretend only: no notifications, no changes on the server. Ends ${esc(date(cfg.expires))} (Indianapolis).</div>
     <label>Data</label><select id="wdData"><option value="live">Live tracker</option><option value="full">SAMPLE: busy full year</option><option value="edge">SAMPLE: edge cases</option><option value="dec">Live + pretend Dec 20 order</option><option value="jan">Live + pretend Jan 2 (next year) order</option></select>
@@ -101,7 +102,7 @@
     <div class="r"><button id="wdOpen">Open</button><button id="wdShare">Share this slide</button></div>
     <label><input type="checkbox" id="wdRm"> Reduced motion</label>
     <label>Pretend date</label><select id="wdSim">${SIMS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
-    <label>This device</label><div class="r"><button id="wdBanner">Show banner again</button><button id="wdIntro">Show card again</button></div>
+    <label>This device</label><div class="r"><button id="wdBanner">Show banner again</button><button id="wdCheck">Check the numbers</button></div>
     <div class="r"><button id="wdNotif">Notification text</button><button id="wdEnd">End it now (pretend)</button></div>
     <div class="n" id="wdMsg"></div></div>`;
   document.body.append(el);
@@ -125,7 +126,18 @@
   $("#wdRm").onchange = (e) => { st.rm = e.target.checked; window.Wrapped?.setReducedMotion(st.rm); };
   $("#wdSim").onchange = (e) => { const v = e.target.value; H.sim(v === "" ? null : +v); msg(v === "" ? "Real time." : `Pretending it's ${date(+v)}.` + (+v >= cfg.expires ? " Wrapped has ended: everything is gone. Reload to get the preview back." : "")); };
   $("#wdBanner").onclick = () => { try { localStorage.removeItem(H.key("viewed")); } catch (e) {} document.getElementById("wrIcon")?.remove(); H.render(); msg("Banner back (this device only)."); };
-  $("#wdIntro").onclick = () => { try { localStorage.removeItem(H.key("intro")); localStorage.removeItem(H.key("viewed")); } catch (e) {} document.getElementById("wrIcon")?.remove(); H.render(); H.intro(); };
-  $("#wdNotif").onclick = () => msg("The one release notification (not sent from here): \"Your " + Y + " Wrapped is here 🎉\" / Your orders, biggest moments and shopping personality are ready. See how your year stacks up.");
+  // Wrapped's numbers next to the site's own, on the data chosen above
+  $("#wdCheck").onclick = async () => {
+    msg("Checking…");
+    try {
+      const r = await H.check(data()), m = (v) => "$" + v.toFixed(2);
+      const rows = r.people.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.orders} / ${p.wrOrders}</td><td>${m(p.value)} / ${m(p.wrValue)}</td><td>${p.failed}</td><td>${p.december}</td><td>${p.ok ? "✓" : "✗"}</td></tr>`).join("");
+      $("#wdMsg").innerHTML = `<table class="ck"><tr><th></th><th>Orders site / Wrapped</th><th>Value site / Wrapped</th><th>Failed</th><th>Dec</th><th></th></tr>${rows}
+        <tr><td><b>Group</b></td><td>${r.group.orders} / ${r.group.wrOrders}</td><td>${m(r.group.value)} / ${m(r.group.wrValue)}</td><td></td><td></td><td>${r.group.ok ? "✓" : "✗"}</td></tr></table>
+        <div>${r.people.every((p) => p.ok) && r.group.ok ? "Everything matches." : "MISMATCH: see ✗."} People add up to ${r.group.sumOfPeople}${r.group.unassigned ? ` + ${r.group.unassigned} with no person` : ""}. ${r.otherYears} order(s) from other years left out. ${r.awards} group awards.</div>
+        <div>${r.people.map((p) => `${esc(p.name)}: ${esc(p.personality || "no personality (no orders)")}, ${p.badges} badges${p.awards.length ? ", " + p.awards.map(esc).join(" + ") : ""}`).join("<br>")}</div>`;
+    } catch (e) { msg("Couldn't check: " + e.message); }
+  };
+  $("#wdNotif").onclick = () => msg("The one release notification (not sent from here): \"Your " + Y + " Wrapped is here 🎉\" / Your orders, biggest moments and shopping personality are ready. See how you stack up against the group.");
   $("#wdEnd").onclick = () => { H.sim(cfg.expires); msg("Ended (pretend). Reload to get the preview back."); };
 })();
