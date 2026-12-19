@@ -153,12 +153,14 @@ Edit the ISO times in `server/season-config.js`, always with their offset (`-05:
 - To see the celebration again on a device: logo → settings → Replay, or remove `ny-2027-celebrated` from its storage.
 
 ### Roll back
-- **The New Year's theme only:** `enabled: false` on `newyear` (notifications stop too) and deploy; or revert the
-  theme's commit (`public/newyear/`, `seasons/newyear/`): `git revert f04c50d`. Christmas stays ended.
+- **The New Year's theme only:** `enabled: false` on `newyear` (notifications stop too) and deploy. To take its code
+  out as well, also revert the theme's commit (`public/newyear/`, `seasons/newyear/`): `git revert f04c50d`. Do both
+  together: without its files the theme can't load, but with `enabled` still true the notifications would go out and
+  the server test that expects the theme's files fails. Christmas stays ended.
 - **The notifications only:** `SEASON_PUSH=off` on Railway and restart, or `enabled: false` on one notification.
-- **The shared seasonal clock** (back to Christmas on each phone's own date, on through Dec 26): revert the theme's
-  commit first, then the seasonal clock's commit (newest first), and deploy: `git revert f04c50d 534cdac` (the
-  notifications go with it). Christmas would then show again on Dec 26 until midnight, by each phone's clock. The docs
+- **The shared seasonal clock** (back to Christmas on each phone's own date, on through Dec 26): revert the
+  settings-fingerprint commit, the theme's and the seasonal clock's, newest first, and deploy:
+  `git revert 9a2a982 f04c50d 534cdac` (the notifications go with it). The code is then exactly as before this work. Christmas would then show again on Dec 26 until midnight, by each phone's clock. The docs
   and checks commit (`88bfc0d`) can stay or go.
 - **Fastest, no code:** in Railway, Deployments → the deployment before the merge → Redeploy; follow up with a
   revert on `main`, or the next push deploys `main` again.
