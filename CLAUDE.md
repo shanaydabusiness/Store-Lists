@@ -20,3 +20,9 @@ Don't make a new artifact for each one.
   `section.release` with its date and a heading.
 - Keep it short; people skim it. Screenshots are phone size (390 wide at 2x)
   from a local demo server with made-up data, never real orders.
+
+## Store Wrapped
+
+A yearly, limited-time recap. Dates and settings are in `server/wrapped-config.js`,
+everything else is explained in `WRAPPED.md`. It never turns itself on for a new
+year: that needs new dates, reviewed and deployed on purpose.

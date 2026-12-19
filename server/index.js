@@ -10,6 +10,7 @@ import { unfurl } from "./unfurl.js";
 import * as push from "./push.js";
 import * as followups from "./followups.js";
 import * as stale from "./stale.js";
+import * as wrapped from "./wrapped.js";
 import "../public/tracker.js";
 
 const { plan: planSteps } = globalThis.Tracker;
@@ -606,6 +607,13 @@ app.post("/api/push/test", async (req, res) => {
   res.json({ ok: true });
 });
 
+// Store Wrapped's developer preview: /?wrapped-dev asks here whether the typed key is right (see server/wrapped.js).
+app.post("/api/wrapped/dev", (req, res) => {
+  if (wrapped.tooManyTries(req.ip)) throw new HttpError(429, "Too many tries. Wait a few minutes.");
+  if (!wrapped.previewAllowed(req.body?.key)) { wrapped.wrongKey(req.ip); throw new HttpError(403, "That preview key isn't right."); }
+  res.set("cache-control", "no-store").json(wrapped.previewConfig(wrappedAssets));
+});
+
 app.get("/healthz", async (req, res) => {
   await query("select 1");
   res.json({ ok: true, database: kind.startsWith("postgres") ? "postgres (saved permanently)" : "embedded (local only)" });
@@ -626,13 +634,17 @@ const xmasDir = path.join(publicDir, "xmas");
 const xmasAssets = fs.existsSync(xmasDir)
   ? Object.fromEntries(fs.readdirSync(xmasDir).filter((f) => /^[\w-]+\.(js|css)$/.test(f)).sort().map((f) => [f, version("xmas/" + f)]))
   : {};
+// Store Wrapped's files: listed in the page (at <!--WRAPPED-->) only while Wrapped is on (wrapped-config.js), so nothing in
+// public/wrapped/ loads otherwise. Decided per request, so it switches off at the exact moment it expires.
+const wrappedAssets = wrapped.assetList(path.join(publicDir, "wrapped"), version);
 const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
   .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`)
   .replace("<!--XMAS_ASSETS-->", `<script type="application/json" id="xmasAssets">${JSON.stringify(xmasAssets)}</script>`);
 app.get(["/", "/index.html"], (req, res) => {
   const origin = `${req.protocol}://${req.get("host")}`.replace(/[<>"']/g, "");
-  res.set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).send(indexHtml.replaceAll("__ORIGIN__", origin));
+  res.set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" })
+    .send(indexHtml.replaceAll("__ORIGIN__", origin).replace("<!--WRAPPED-->", wrapped.pageTag(Date.now(), wrappedAssets)));
 });
 // The service worker must always be checked for updates, or phones keep running an old copy.
 app.get("/sw.js", (req, res) => res.set("cache-control", "no-cache").sendFile(path.join(here, "..", "public", "sw.js")));
@@ -665,6 +677,7 @@ const pruneActivity = () => query("delete from activity where created_at < now()
 pruneActivity(); setInterval(pruneActivity, 864e5).unref();
 followups.start();
 stale.start();
+wrapped.start();
 // A redeploy stops this server: send any notifications still in their one-minute hold first.
 for (const sig of ["SIGTERM", "SIGINT"]) {
   process.once(sig, async () => {
