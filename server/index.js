@@ -157,20 +157,19 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, orders, plans, items, budgets, follow, events, activity, deleted] = await Promise.all([
+  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity] = await Promise.all([
     query("select name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
-    query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating
-           from orders where deleted_at is null order by ordered_on desc, id desc`),
+    // deleted orders too (only to count Recently Deleted and leave out their steps and follow-ups, below)
+    query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating, deleted_at
+           from orders order by ordered_on desc, id desc`),
     query("select id, store, person from plans order by created_at, id"),
     query(`select id, plan_id, name, details, price_cents, link, person, photo_id
            from plan_items order by created_at, id`),
     query("select store_key, cents from budgets"),
-    query(`select f.order_id, f.person, f.note, f.due_on, f.times, f.daily, f.reminded, f.reminded_on
-           from follow_ups f join orders o on o.id = f.order_id and o.deleted_at is null order by f.due_on, f.id`),
-    query(`select e.id, e.order_id, e.status, e.on_date, e.rating, e.created_at
-           from order_events e join orders o on o.id = e.order_id and o.deleted_at is null order by e.order_id, e.id`),
+    query(`select order_id, person, note, due_on, times, daily, reminded, reminded_on from follow_ups order by due_on, id`),
+    query("select id, order_id, status, on_date, rating, created_at from order_events order by order_id, id"),
     // the last 30 days of Updates (each device filters out its own and works out what's new to it)
     query(`select a.id, a.kind, a.actor, a.created_at, a.order_id, a.event_id, a.plan_id, a.person,
              s.name as store_name, c.name as category, p.store as plan_store, p.person as plan_person
@@ -178,8 +177,12 @@ app.get("/api/state", async (req, res) => {
              left join plans p on p.id = a.plan_id left join orders o on o.id = a.order_id
            where a.created_at > now() - interval '30 days' and o.deleted_at is null
            order by a.created_at desc, a.id desc limit 300`),
-    trash.count(), // for the "Recently Deleted" link under the list
   ]);
+  // A deleted order (Recently Deleted) is left out everywhere: its steps and follow-up aren't sent, and the
+  // statistics, worked out on each device from this list, never see it.
+  const orders = allOrders.rows.filter((o) => !o.deleted_at), live = new Set(orders.map((o) => o.id));
+  const binFrom = Date.now() - trash.KEEP_DAYS * 864e5;
+  const deleted = allOrders.rows.filter((o) => o.deleted_at && +new Date(o.deleted_at) > binFrom).length;
   const stepsOf = new Map();
   for (const e of events.rows) {
     if (!stepsOf.has(e.order_id)) stepsOf.set(e.order_id, []);
@@ -196,7 +199,7 @@ app.get("/api/state", async (req, res) => {
         id: s.id, name: s.name, domain: s.domain, added: s.created_at ? new Date(s.created_at).toISOString() : null,
       })),
     })),
-    orders: orders.rows.map((o) => ({
+    orders: orders.map((o) => ({
       id: o.id, store: o.store, amount: o.amount_cents / 100, date: o.ordered_on, status: o.status,
       by: o.person, resolved: o.resolved_on || undefined, rating: o.rating || undefined, steps: stepsOf.get(o.id) || [],
     })),
@@ -208,7 +211,7 @@ app.get("/api/state", async (req, res) => {
       })),
     })),
     budgets: Object.fromEntries(budgets.rows.map((b) => [b.store_key, b.cents / 100])),
-    followUps: follow.rows.map((f) => ({
+    followUps: follow.rows.filter((f) => live.has(f.order_id)).map((f) => ({
       order: f.order_id, by: f.person, note: f.note, due: f.due_on, times: followups.parseTimes(f.times) || ["09:00"], daily: f.daily,
       reminded: f.reminded, remindedOn: f.reminded_on || undefined,
     })),

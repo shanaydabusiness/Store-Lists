@@ -183,7 +183,15 @@ Edit the ISO times in `server/season-config.js`, always with their offset (`-05:
 - No order data is touched by any of this, so there's nothing to restore. Sent-notification rows (`push_deliveries`, and
   `meta` for the earlier version) stay, so re-releasing won't send them twice (delete the rows to allow it). Code from
   before `push_deliveries` only reads `meta`: rolling back to it during a notification's day would send that day's
-  notification again to devices recorded only in `push_deliveries`.
+  notification again to devices recorded only in `push_deliveries`. If a rollback during a notification's day is
+  unavoidable, first copy those records into the old format, so the old code treats them as done:
+
+  ```sql
+  insert into meta (key, value)
+  select 'push_' || substr(key, 8) || '_' || sub_id, json_build_object('at', updated_at)::text
+  from push_deliveries where key like 'season:%'
+  on conflict (key) do nothing;
+  ```
 
 ## Files
 
