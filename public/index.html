@@ -114,6 +114,7 @@
     <div class="fmenu" id="fmenu" role="menu" hidden></div>
 
     <div id="list"></div>
+    <div class="trash-wrap" id="trashWrap" hidden><button type="button" class="linkbtn" id="trashLink"></button></div>
   </section>
 
   <!-- STORES -->
@@ -378,6 +379,18 @@
   </div>
 </div>
 
+<!-- Recently Deleted: deleted orders are kept here for 30 days -->
+<div class="backdrop" id="trashBackdrop">
+  <div class="sheet stores-sheet" role="dialog" aria-modal="true" aria-labelledby="trashTitle">
+    <div class="sheet-head">
+      <div><h3 id="trashTitle">Recently Deleted</h3><p class="sheet-sub" id="trashSub"></p></div>
+      <button type="button" class="icon-btn" id="trashClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="fu-list in-sheet" id="trashList"></div>
+    <p class="push-hint">Restoring brings back the order with its steps, rating and follow-up. Nobody gets a notification.</p>
+  </div>
+</div>
+
 <!-- Updates -->
 <div class="backdrop" id="upBackdrop">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="upTitle">
@@ -439,6 +452,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
   <span id="toastText"></span>
+  <button type="button" class="toast-act" id="toastAct" hidden></button>
 </div>
 
 <script src="/business-days.js"></script>

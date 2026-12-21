@@ -468,6 +468,27 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   opacity: 0; transition: opacity .25s, transform .3s cubic-bezier(.2,.9,.3,1.2); pointer-events: none;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* a toast with a button (Undo) takes taps while it shows */
+.toast.has-act.show { pointer-events: auto; padding-right: 6px; }
+.toast.has-act { width: max-content; max-width: calc(100vw - 32px); }
+.toast.has-act #toastText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-act { border: 0; border-radius: 980px; background: color-mix(in srgb, var(--bg) 18%, transparent); color: inherit;
+  font: inherit; font-weight: 600; padding: 6px 14px; margin-left: 6px; min-height: 32px; }
+.toast-act:hover { background: color-mix(in srgb, var(--bg) 28%, transparent); }
+.toast-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Recently Deleted ---------- */
+.trash-wrap { display: flex; justify-content: center; margin: 18px 0 4px; }
+.trash-wrap .linkbtn { font-size: 14px; color: var(--text-2); padding: 8px 10px; }
+.trash-wrap .linkbtn:hover { color: var(--accent); }
+.tr-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px 12px 16px; position: relative; }
+.tr-row + .tr-row::before { content: ""; position: absolute; top: 0; left: 70px; right: 0; height: 1px; background: var(--line); }
+.tr-row .mono { width: 40px; height: 40px; }
+.tr-info { min-width: 0; }
+.tr-name { display: block; font-weight: 600; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-meta { display: block; color: var(--text-2); font-size: 13px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-left { display: block; color: var(--text-3); font-size: 12px; margin-top: 3px; }
+.tr-restore { padding: 8px 14px; font-size: 14px; }
 
 [hidden] { display: none !important; }
 

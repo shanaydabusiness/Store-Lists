@@ -87,10 +87,17 @@ Two, to every device with notifications on (whatever kinds it chose), set in `se
 | `newyear_2027_happy` | Jan 1, 10:00 AM – midnight | 🎉 Happy New Year, Squiggas! | New year, same questionable financial decisions. Here's to 2027. | opens the site; the celebration plays if this device hasn't seen it |
 
 - **Never early, never stale:** only between `at` and `until`. A server that's down all day sends nothing late.
-- **Once per device, ever:** before sending to a device, the server claims `push_<key>_<device id>` in the `meta`
-  table in one statement. Restarts, redeploys and two servers overlapping during a deploy can't send it twice. A
-  device that turns notifications on later that day still gets it (passes every 10 minutes). A claimed device isn't
-  retried even if the send failed: never twice beats late.
+- **Once per device:** before sending to a device, the server records it in the `push_deliveries` table (one row per
+  notification and device, added in one statement), so restarts, redeploys and two servers overlapping during a
+  deploy can't send it twice. A device that turns notifications on later that day still gets it (passes every 10
+  minutes).
+- **Retries, within the day:** if the push service says "busy, try later" (429 or 5xx) or the network couldn't reach it,
+  that device is tried again after 1, 5 and 15 minutes (or when the push service asks), never after the day ends.
+  "Accepted" means Apple, Google or Mozilla took it; whether the phone then shows it is up to them, so nothing here can
+  promise delivery. If the answer was lost (a timeout, or the server stopped mid-send), the device is marked
+  `unknown` and not sent it again: it may already have it, and never twice beats late. A device the push service
+  says is gone (404/410) is removed. A server that stops between recording a device and sending to it sends it on
+  its next start (that same day).
 - **Only from the live site:** Railway's `production` environment. Never from a computer, a test, a preview or a
   Railway preview environment.
 - The theme doesn't wait for them: it switches at midnight; the notification follows at 10 AM.
@@ -100,8 +107,12 @@ Two, to every device with notifications on (whatever kinds it chose), set in `se
   starts with one line: `Seasonal notifications: on. newyear_2027_countdown Dec 26, 2026, 10:00 AM to Dec 27, 2026,
   12:00 AM; newyear_2027_happy …`. If it says `off on this server`, the server isn't Railway's production
   environment or `SEASON_PUSH=off` is set. After Jan 1 ends there's no line.
-- Each send logs `Seasonal notification <key>: sent to N of M new devices`.
-- To see what was sent: `select key, value from meta where key like 'push_newyear_2027_%'` (one row per device).
+- Each pass that reaches new devices logs `Seasonal notification <key>: accepted for N of M new devices` (and how
+  many wait for a retry).
+- To see what was sent: `select sub_id, state, attempts, detail, updated_at from push_deliveries where key =
+  'season:newyear_2027_happy'` (one row per device: `accepted`, `retry`, `failed`, `gone` or `unknown`). Devices
+  claimed by the earlier version, before this table existed, are rows in `meta` (`push_<key>_<device id>`) and count
+  as done.
 
 ## How to…
 
@@ -169,8 +180,10 @@ Edit the ISO times in `server/season-config.js`, always with their offset (`-05:
   and checks commit (`88bfc0d`) can stay or go.
 - **Fastest, no code:** in Railway, Deployments → the deployment before the merge → Redeploy; follow up with a
   revert on `main`, or the next push deploys `main` again.
-- No order data is touched by any of this, so there's nothing to restore. Sent-notification rows in `meta` stay, so
-  re-releasing won't send them twice (delete the rows to allow it).
+- No order data is touched by any of this, so there's nothing to restore. Sent-notification rows (`push_deliveries`, and
+  `meta` for the earlier version) stay, so re-releasing won't send them twice (delete the rows to allow it). Code from
+  before `push_deliveries` only reads `meta`: rolling back to it during a notification's day would send that day's
+  notification again to devices recorded only in `push_deliveries`.
 
 ## Files
 

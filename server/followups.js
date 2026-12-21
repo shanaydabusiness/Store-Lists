@@ -3,9 +3,17 @@
 // day, or, if it's set to repeat, at the same times every business day until it's marked done.
 // If the server was down at a reminder time it sends one catch-up, never a pile. Everything it needs is in the
 // database, so a redeploy or restart never loses a reminder.
+// Delivery (delivery.js): each of the person's devices gets each reminder at most once. A device whose push service
+// is briefly unavailable is retried for up to an hour, without repeating it to the devices that already have it. If
+// no device took it (none yet, or every one failed for good), the reminder isn't counted as sent: it stays due and
+// goes out at the next check that finds a device to take it.
+// A deleted order's reminders pause; if it's restored, the next reminder (or one catch-up) goes out as usual.
 import "../public/business-days.js";
 import { query } from "./db.js";
 import * as push from "./push.js";
+import * as delivery from "./delivery.js";
+
+const RETRY_WINDOW_MS = 60 * 60_000; // a reminder's temporary failures are retried for up to an hour
 
 const { nextBusinessDay, isBusinessDay } = globalThis.BusinessDays;
 export const MAX_TIMES = 4;
@@ -81,23 +89,38 @@ export function dueNow(rows, now) {
   return out;
 }
 
+// Put a reminder back as not sent (its slot is handled again at the next check), unless a newer one was claimed since.
+async function unclaim(id, slot, prev) {
+  await query(`update follow_ups set last_slot = $2, reminded = $3, reminded_on = $4 where id = $1 and last_slot = $5`,
+    [id, prev.last_slot, prev.reminded, prev.reminded_on, slot]);
+}
+// Retries that ended with no device taking it (and none that might have): not sent after all.
+delivery.onSettled("followup:", async (sum, ctx) => {
+  if (ctx && !sum.accepted && !sum.unknown) await unclaim(ctx.id, ctx.slot, ctx.prev);
+});
+
 let running = false;
-export async function check(now = new Date(), send = push.sendToPerson) {
+export async function check(now = new Date(), send = push.attempt) {
   if (running) return; running = true;
   try {
     const { rows } = await query(`
       select f.id, f.order_id, f.person, f.note, f.due_on, f.tz, f.times, f.daily, f.reminded, f.reminded_on, f.last_slot,
              o.store, o.status, o.resolved_on
-      from follow_ups f join orders o on o.id = f.order_id where f.reminded < 2`);
+      from follow_ups f join orders o on o.id = f.order_id where f.reminded < 2 and o.deleted_at is null`);
     for (const { f, slot, key, date } of dueNow(rows, now)) {
-      // Claim it first, so it's never sent twice; if nobody got it (no devices yet), put it back to try again later.
+      // Claim it first, so it's never sent twice
       const finished = !f.daily && slot.nudge;
       const { rowCount } = await query(`update follow_ups set last_slot = $2, reminded = $3, reminded_on = coalesce(reminded_on, $4)
         where id = $1 and coalesce(last_slot, '') = $5`, [f.id, key, finished ? 2 : 1, date, f.last_slot || ""]);
       if (!rowCount) continue;
-      const devices = await send(f.person, message(f, slot.nudge)).catch((e) => (console.error("Follow-up push failed:", e), 0));
-      if (!devices) await query(`update follow_ups set last_slot = $2, reminded = $3, reminded_on = $4 where id = $1 and last_slot = $5`,
-        [f.id, f.last_slot, f.reminded, f.reminded_on, key]);
+      const prev = { last_slot: f.last_slot, reminded: f.reminded, reminded_on: f.reminded_on };
+      let r;
+      try {
+        r = await delivery.deliver(`followup:${f.id}:${key}`, await push.devicesOf(f.person), message(f, slot.nudge),
+          { until: new Date(+now + RETRY_WINDOW_MS), now, send, ctx: { id: f.id, slot: key, prev } });
+      } catch (e) { console.error("Follow-up push failed:", e); r = { accepted: 0, retry: 0, unknown: 0 }; }
+      // Nobody took it and nothing is still being tried: put it back to try again later
+      if (!r.accepted && !r.retry && !r.unknown) await unclaim(f.id, key, prev);
     }
   } finally { running = false; }
 }

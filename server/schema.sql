@@ -133,7 +133,8 @@ create table if not exists stale_alerts (
   sent_at  timestamptz not null
 );
 
--- Follow-ups: "remind me to reach out about this order". One per order; gone when it's marked done or the order is deleted.
+-- Follow-ups: "remind me to reach out about this order". One per order; gone when it's marked done or the order is
+-- removed for good (a deleted order's follow-up waits, paused, in case it's restored).
 -- due_on is the reminder day; it goes out at each of times ("HH:MM", 1 to 4, 9am unless changed) in tz (the time zone
 -- of the phone that set it), only to person's devices. daily: keep reminding every business day until it's done;
 -- otherwise one nudge the next business day. reminded: 0 = not yet, 1 = reminding (first on reminded_on),
@@ -183,3 +184,27 @@ create table if not exists activity (
   created_at timestamptz not null default now()
 );
 create index if not exists activity_created on activity (created_at);
+
+-- Deleted orders: hidden everywhere at once, kept 30 days in Recently Deleted (with their steps, follow-up and
+-- updates untouched), then removed for good by the daily cleanup. deleted_by = who deleted it (the person picked on
+-- that device), shown in Recently Deleted.
+alter table orders add column if not exists deleted_at timestamptz;
+alter table orders add column if not exists deleted_by text;
+create index if not exists orders_deleted on orders (deleted_at) where deleted_at is not null;
+
+-- One-off notifications (seasonal, follow-up reminders): one row per message per device, written before sending,
+-- so no device gets the same message twice and a temporary failure is retried. See server/delivery.js for the states.
+create table if not exists push_deliveries (
+  key        text not null,
+  sub_id     int  not null,
+  state      text not null check (state in ('pending', 'sending', 'accepted', 'retry', 'failed', 'gone', 'unknown')),
+  attempts   int  not null default 0,
+  payload    text not null,
+  until_at   timestamptz not null,
+  next_at    timestamptz,
+  ctx        text,
+  detail     text,
+  updated_at timestamptz not null default now(),
+  primary key (key, sub_id)
+);
+create index if not exists push_deliveries_open on push_deliveries (state, next_at) where state in ('pending', 'sending', 'retry');

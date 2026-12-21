@@ -11,6 +11,7 @@ process.env.PGLITE_DIR = dir;
 delete process.env.DATABASE_URL;
 const { query, migrate, close } = await import("../server/db.js");
 const seasons = await import("../server/seasons.js");
+const delivery = await import("../server/delivery.js");
 const { SEASONS, current, inWindow, forPage, pageTag, fingerprint } = await import("../server/season-config.js");
 const wrappedCfg = await import("../server/wrapped-config.js");
 after(async () => { await close?.(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -191,12 +192,14 @@ test("too early or too late: nothing is sent and the database isn't touched", as
   assert.equal(sends.length, 0);
   const { rows } = await query("select count(*)::int as n from meta where key like 'push_newyear_%'");
   assert.equal(rows[0].n, 0);
+  const { rows: d } = await query("select count(*)::int as n from push_deliveries where key like 'season:%'");
+  assert.equal(d[0].n, 0);
 });
 
 test("December 26: every device once, whatever kinds of notification it chose", async () => {
   sends.length = 0;
   const r = await seasons.check(new Date("2026-12-26T10:00:30-05:00"), fakeSend, LIVE);
-  assert.deepEqual(r, [{ key: "newyear_2027_countdown", sent: 3, claimed: 3, devices: 3 }]);
+  assert.deepEqual(r, [{ key: "newyear_2027_countdown", sent: 3, claimed: 3, devices: 3, retry: 0 }]);
   assert.deepEqual(sends.map((s) => s.sub).sort(), [1, 2, 3]);
   assert.ok(sends.every((s) => s.title === "🥂 The countdown begins!" && s.url === "/"));
 });
@@ -233,15 +236,53 @@ test("two servers racing for the same device: exactly one sends", async () => {
   assert.ok(sends.every((s) => s.title === "🎉 Happy New Year, Squiggas!" && s.url === "/?newyear=2027"));
 });
 
-test("a failed send is not retried (never twice beats late); January 1 is over at midnight", async () => {
+test("a send that may or may not have arrived is not repeated (never twice beats late); January 1 is over at midnight", async () => {
   sends.length = 0;
   await addDevice(6);
-  const failing = async (sub, msg) => { sends.push({ sub: sub.id, ...msg }); return false; };
-  await seasons.check(new Date("2027-01-01T12:00:00-05:00"), failing, LIVE);
+  const unsure = async (sub, msg) => { sends.push({ sub: sub.id, ...msg }); return { outcome: "unknown" }; };
+  await seasons.check(new Date("2027-01-01T12:00:00-05:00"), unsure, LIVE);
   assert.deepEqual(sends.map((s) => s.sub), [6]);
   await seasons.check(new Date("2027-01-01T12:10:00-05:00"), fakeSend, LIVE);
+  await delivery.retryDue(new Date("2027-01-01T12:20:00-05:00"), fakeSend);
   assert.equal(sends.length, 1);
   assert.deepEqual(await seasons.check(new Date("2027-01-02T00:00:00-05:00"), fakeSend, LIVE), { skipped: "nothing due" });
+});
+
+test("a temporary failure (push service busy or down) is retried the same day, and only that device", async () => {
+  sends.length = 0;
+  const { rows: [{ id }] } = await addDevice(7);
+  const busy = async (sub, msg) => { sends.push({ sub: sub.id, ...msg }); return sub.id === id ? { outcome: "retry", status: 503 } : true; };
+  const [r] = await seasons.check(new Date("2027-01-01T13:00:00-05:00"), busy, LIVE);
+  assert.equal(r.retry, 1);
+  assert.deepEqual(sends.map((s) => s.sub), [id]);
+  await seasons.check(new Date("2027-01-01T13:00:30-05:00"), fakeSend, LIVE); // the next pass doesn't resend it
+  assert.equal(sends.length, 1);
+  await delivery.retryDue(new Date("2027-01-01T13:01:30-05:00"), fakeSend);
+  assert.deepEqual(sends.map((s) => s.sub), [id, id]);
+  assert.equal(sends[1].title, "🎉 Happy New Year, Squiggas!");
+  await delivery.retryDue(new Date("2027-01-01T14:00:00-05:00"), fakeSend);
+  assert.equal(sends.length, 2, "accepted: never again");
+});
+
+test("retries stop at the end of the notification's day: no outdated message the next morning", async () => {
+  sends.length = 0;
+  const { rows: [{ id }] } = await addDevice(8);
+  const down = async (sub, msg) => { sends.push({ sub: sub.id, ...msg }); return { outcome: "retry", status: 502 }; };
+  await seasons.check(new Date("2027-01-01T23:50:00-05:00"), down, LIVE);
+  await delivery.retryDue(new Date("2027-01-01T23:51:30-05:00"), down);
+  await delivery.retryDue(new Date("2027-01-02T00:05:00-05:00"), fakeSend);
+  await delivery.retryDue(new Date("2027-01-02T09:00:00-05:00"), fakeSend);
+  assert.deepEqual(sends.map((s) => s.sub), [id, id], "tried at 11:50 and 11:51 PM, never after midnight");
+  const { rows: [d] } = await query("select state from push_deliveries where key = 'season:newyear_2027_happy' and sub_id = $1", [id]);
+  assert.equal(d.state, "failed");
+});
+
+test("a device claimed the older way (before push_deliveries) is treated as done", async () => {
+  sends.length = 0;
+  const { rows: [{ id }] } = await addDevice(9);
+  await query("insert into meta (key, value) values ($1, '{}')", [`push_newyear_2027_countdown_${id}`]);
+  await seasons.check(new Date("2026-12-26T20:00:00-05:00"), fakeSend, LIVE);
+  assert.ok(!sends.some((s) => s.sub === id));
 });
 
 test("a notification switched off in the config never goes out", async () => {

@@ -13,6 +13,9 @@ import * as stale from "./stale.js";
 import * as wrapped from "./wrapped.js";
 import * as seasons from "./seasons.js";
 import * as seasonConfig from "./season-config.js";
+import * as delivery from "./delivery.js";
+import * as trash from "./trash.js";
+import { can } from "./access.js";
 import "../public/tracker.js";
 
 const { plan: planSteps } = globalThis.Tracker;
@@ -27,6 +30,9 @@ app.use(express.json({ limit: "6mb" }));
 /* ---------------- validation helpers ---------------- */
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const bad = (msg) => { throw new HttpError(400, msg); };
+const allow = (req, action) => { if (!can(req, action)) throw new HttpError(403, "You can't do that."); };
+const GONE_FOR_GOOD = "That order was removed for good (deleted orders are kept for 30 days).";
+const WAS_DELETED = "This order was deleted. Restore it from Recently Deleted to change it.";
 const STATUSES = ["ordered", "shipped", "delivered", "exchange", "credited", "failed"];
 const RESOLVED = ["delivered", "credited", "failed"]; // finished: these get a "… on" date
 const RATED = ["exchange", "credited", "failed"];
@@ -151,24 +157,28 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, orders, plans, items, budgets, follow, events, activity] = await Promise.all([
+  const [people, categories, stores, orders, plans, items, budgets, follow, events, activity, deleted] = await Promise.all([
     query("select name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
     query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating
-           from orders order by ordered_on desc, id desc`),
+           from orders where deleted_at is null order by ordered_on desc, id desc`),
     query("select id, store, person from plans order by created_at, id"),
     query(`select id, plan_id, name, details, price_cents, link, person, photo_id
            from plan_items order by created_at, id`),
     query("select store_key, cents from budgets"),
-    query("select order_id, person, note, due_on, times, daily, reminded, reminded_on from follow_ups order by due_on, id"),
-    query("select id, order_id, status, on_date, rating, created_at from order_events order by order_id, id"),
+    query(`select f.order_id, f.person, f.note, f.due_on, f.times, f.daily, f.reminded, f.reminded_on
+           from follow_ups f join orders o on o.id = f.order_id and o.deleted_at is null order by f.due_on, f.id`),
+    query(`select e.id, e.order_id, e.status, e.on_date, e.rating, e.created_at
+           from order_events e join orders o on o.id = e.order_id and o.deleted_at is null order by e.order_id, e.id`),
     // the last 30 days of Updates (each device filters out its own and works out what's new to it)
     query(`select a.id, a.kind, a.actor, a.created_at, a.order_id, a.event_id, a.plan_id, a.person,
              s.name as store_name, c.name as category, p.store as plan_store, p.person as plan_person
            from activity a left join stores s on s.id = a.store_id left join categories c on c.id = s.category_id
-             left join plans p on p.id = a.plan_id
-           where a.created_at > now() - interval '30 days' order by a.created_at desc, a.id desc limit 300`),
+             left join plans p on p.id = a.plan_id left join orders o on o.id = a.order_id
+           where a.created_at > now() - interval '30 days' and o.deleted_at is null
+           order by a.created_at desc, a.id desc limit 300`),
+    trash.count(), // for the "Recently Deleted" link under the list
   ]);
   const stepsOf = new Map();
   for (const e of events.rows) {
@@ -207,6 +217,7 @@ app.get("/api/state", async (req, res) => {
       step: a.event_id || undefined, plan: a.plan_id || undefined, for: a.person || undefined,
       store: a.store_name || undefined, cat: a.category || undefined, planStore: a.plan_store || undefined, planFor: a.plan_person || undefined,
     })),
+    deleted,
   });
 });
 
@@ -237,8 +248,10 @@ app.patch("/api/orders/:id", async (req, res) => {
   const orderId = id(req.params.id);
   const who = await actorName(req);
   const before = await tx(async (q) => {
-    const { rows: [old] } = await q("select status from orders where id = $1 for update", [orderId]);
-    if (!old) throw new HttpError(404, "That order no longer exists.");
+    const { rows: [old] } = await q("select status, deleted_at from orders where id = $1 for update", [orderId]);
+    if (!old) throw new HttpError(404, GONE_FOR_GOOD);
+    // Someone deleted it while this was open: don't quietly bring it back or change it unseen
+    if (old.deleted_at) throw new HttpError(409, WAS_DELETED);
     await q(`update orders set store = $1, amount_cents = $2, ordered_on = $3, status = $4, person = $5, resolved_on = $6, rating = $7
              where id = $8`, [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, orderId]);
     // A new step is an update for everyone else; a fix (an undone step) isn't, and takes its update away with it
@@ -255,11 +268,27 @@ app.patch("/api/orders/:id", async (req, res) => {
   res.json({ ok: true });
 });
 
+// Delete = move to Recently Deleted (see trash.js). Deleting again, or an order that's gone, is fine: nothing changes.
 app.delete("/api/orders/:id", async (req, res) => {
+  allow(req, "orders.delete");
   const orderId = id(req.params.id);
-  await query("delete from orders where id = $1", [orderId]);
-  push.orderDeleted(orderId);
-  res.json({ ok: true });
+  const r = await trash.remove(orderId, await actorName(req));
+  push.orderDeleted(orderId); // a notification still in its one-minute hold isn't sent
+  res.json({ ok: true, deleted: !!r?.deleted, keepDays: trash.KEEP_DAYS });
+});
+
+// Undo, or Restore from Recently Deleted: the order comes back with its steps, ratings, follow-up and updates.
+// No notification goes out (restoring isn't news, and the order's own notifications already went out or were dropped).
+app.post("/api/orders/:id/restore", async (req, res) => {
+  allow(req, "orders.restore");
+  const r = await trash.restore(id(req.params.id));
+  if (!r) throw new HttpError(404, GONE_FOR_GOOD);
+  res.json({ ok: true, restored: !!r.restored });
+});
+
+app.get("/api/orders/deleted", async (req, res) => {
+  allow(req, "orders.deleted.list");
+  res.set("cache-control", "no-store").json({ keepDays: trash.KEEP_DAYS, orders: await trash.list() });
 });
 
 /* ---------------- follow-ups ---------------- */
@@ -274,8 +303,9 @@ app.put("/api/orders/:id/follow-up", async (req, res) => {
   const times = req.body.times === undefined ? ["09:00"] : followups.parseTimes(req.body.times);
   if (!times) bad(`Pick 1 to ${followups.MAX_TIMES} reminder times.`);
   const daily = req.body.daily === true;
-  const { rows: [order] } = await query("select status from orders where id = $1", [orderId]);
-  if (!order) throw new HttpError(404, "That order no longer exists.");
+  const { rows: [order] } = await query("select status, deleted_at from orders where id = $1", [orderId]);
+  if (!order) throw new HttpError(404, GONE_FOR_GOOD);
+  if (order.deleted_at) throw new HttpError(409, WAS_DELETED);
   if (!FOLLOW_UP_STATUSES.includes(order.status)) bad("Follow-ups are only for ordered, shipped and delivered orders.");
   const { rows: [prev] } = await query("select person from follow_ups where order_id = $1", [orderId]);
   // A new day starts the reminders over. Otherwise what's been sent stands: a time added later today still goes out,
@@ -686,16 +716,25 @@ await query(`delete from photos where created_at < now() - interval '1 day'
              and id not in (select photo_id from plan_items where photo_id is not null)`);
 await push.vapidKeys();
 // Updates are kept for 30 days (a little longer, so nothing vanishes early)
-const pruneActivity = () => query("delete from activity where created_at < now() - interval '45 days'").catch(() => {});
-pruneActivity(); setInterval(pruneActivity, 864e5).unref();
+// Once a day: old Updates, deleted orders past their 30 days, and old notification records
+const daily = async () => {
+  await query("delete from activity where created_at < now() - interval '45 days'").catch(() => {});
+  const gone = await trash.purge().catch((e) => (console.error("Removing old deleted orders failed:", e), 0));
+  if (gone) console.log(`Removed ${gone} order${gone === 1 ? "" : "s"} deleted more than ${trash.KEEP_DAYS} days ago.`);
+  await delivery.prune();
+};
+daily(); setInterval(daily, 864e5).unref();
 followups.start();
 stale.start();
 wrapped.start();
 seasons.start();
-// A redeploy stops this server: send any notifications still in their one-minute hold first.
+delivery.start();
+// A redeploy stops this server: finish the notification being sent and send any still in their one-minute hold.
+// (Railway waits RAILWAY_DEPLOYMENT_DRAINING_SECONDS between SIGTERM and SIGKILL; 0 unless set. delivery.js copes
+// with being killed mid-send either way.)
 for (const sig of ["SIGTERM", "SIGINT"]) {
   process.once(sig, async () => {
-    await Promise.race([push.flush(), new Promise((r) => setTimeout(r, 5000))]).catch(() => {});
+    await Promise.race([Promise.allSettled([push.flush(), delivery.drain(5000)]), new Promise((r) => setTimeout(r, 5000))]).catch(() => {});
     process.exit(0);
   });
 }

@@ -4,14 +4,17 @@
 // and the end of that day in Indianapolis (`until`). Never before, never after.
 //  - Only on the live site: Railway's production environment, never on a computer, in tests or in a Railway preview.
 //    SEASON_PUSH=off turns them off; SEASON_PUSH=on forces them on (for a deliberate test against real devices).
-//  - Once per device, ever: before sending to a device the server claims "<season>_<year>_<id>_<device>" in the meta
-//    table in one statement. A restart, a redeploy or two servers running at once during a deploy can't send it
-//    twice; a device the first pass missed (it subscribed later that day, or the server stopped halfway) is picked
-//    up by the next pass, still only that day. A claimed device is never sent it again, even if the send failed
-//    (never twice beats a retry).
+//  - At most once per device: before sending to a device the server claims it ("season:<season>_<year>_<id>", device)
+//    in push_deliveries in one statement (see delivery.js). A restart, a redeploy or two servers running at once
+//    during a deploy can't send it twice; a device the first pass missed (it subscribed later that day, or the server
+//    stopped halfway) is picked up by the next pass, still only that day.
+//  - A temporary failure (the push service busy or down, no connection) is retried up to 3 more times (after 1, 5
+//    and 15 minutes), only within the day. A send whose outcome is unknown (a timeout mid-request) isn't repeated:
+//    never twice beats a retry. Devices claimed the older way (meta "push_<key>_<device>") count as done.
 //  - Outside a notification's day nothing touches the database: the check is a clock comparison once a minute.
 import { query } from "./db.js";
-import { sendTo } from "./push.js";
+import { attempt } from "./push.js";
+import { deliver } from "./delivery.js";
 import { SEASONS } from "./season-config.js";
 
 const liveSite = (env) => (env.RAILWAY_ENVIRONMENT_NAME || env.RAILWAY_ENVIRONMENT || "") === "production";
@@ -43,7 +46,7 @@ export const message = (n) => ({ event: "season", title: n.title, body: n.body, 
 
 let running = false;
 // One pass: returns what happened, for the log and the tests: [{ key, sent, claimed, devices }] or { skipped }.
-export async function check(now = new Date(), send = sendTo, env = process.env, cfg = SEASONS) {
+export async function check(now = new Date(), send = attempt, env = process.env, cfg = SEASONS) {
   if (!armed(env)) return { skipped: "not the live site" };
   const list = due(now, cfg);
   if (!list.length) return { skipped: "nothing due" };
@@ -52,20 +55,13 @@ export async function check(now = new Date(), send = sendTo, env = process.env, 
   try {
     const out = [];
     for (const n of list) {
-      const { rows: subs } = await query("select id, endpoint, p256dh, auth, origin from push_subs order by id");
-      let claimed = 0, sent = 0;
-      const t0 = Date.now();
-      for (const s of subs) {
-        // a long pass mustn't run past the end of the day
-        if (+now + (Date.now() - t0) >= n.to) break;
-        const { rows } = await query("insert into meta (key, value) values ($1, $2) on conflict (key) do nothing returning key",
-          [`push_${n.key}_${s.id}`, JSON.stringify({ at: new Date(+now).toISOString() })]);
-        if (!rows.length) continue; // already had it
-        claimed++;
-        if (await send(s, message(n)).catch(() => false)) sent++;
-      }
-      if (claimed) console.log(`Seasonal notification ${n.key}: sent to ${sent} of ${claimed} new devices (${subs.length} with notifications on).`);
-      out.push({ key: n.key, sent, claimed, devices: subs.length });
+      const { rows: subs } = await query(`select id, endpoint, p256dh, auth, origin from push_subs s
+        where not exists (select 1 from meta where key = 'push_' || $1 || '_' || s.id) order by id`, [n.key]);
+      const r = await deliver(`season:${n.key}`, subs, message(n), { until: new Date(n.to), now, send });
+      if (r.claimed) console.log(`Seasonal notification ${n.key}: accepted for ${r.accepted} of ${r.claimed} new devices`
+        + `${r.retry ? `, ${r.retry} to retry` : ""}${r.failed + r.gone + r.unknown ? `, ${r.failed + r.gone + r.unknown} not sent` : ""}`
+        + ` (${r.devices} devices in all).`);
+      out.push({ key: n.key, sent: r.accepted, claimed: r.claimed, devices: r.devices, retry: r.retry });
     }
     return out;
   } finally { running = false; }

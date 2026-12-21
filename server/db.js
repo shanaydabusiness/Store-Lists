@@ -4,7 +4,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PEOPLE, CATEGORIES, ORDERS } from "./seed-data.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -23,7 +22,12 @@ if (onRailway && !process.env.DATABASE_URL) {
 
 if (process.env.DATABASE_URL) {
   const { default: pg } = await import("pg");
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+  // Idle connections are kept for 30 s (pg's default is 10 s). Every open page asks for /api/state every 20 s, so with
+  // 10 s the pool closed its connections between polls and opened new ones for each (about 5 a poll, measured: each
+  // costs a Postgres sign-in and a new Postgres process). With 30 s they stay open while anyone has the site open,
+  // and still close when nobody does (60 s would keep 3-4 open all the time: the once-a-minute jobs would keep them
+  // alive). PG_IDLE_MS changes it, for measuring.
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: Number(process.env.PG_IDLE_MS) || 30_000 });
   kind = "postgres";
   query = (text, params) => pool.query(text, params);
   exec = (sql) => pool.query(sql);
@@ -56,7 +60,7 @@ if (process.env.DATABASE_URL) {
   close = () => lite.close();
 }
 
-export { query, tx, close, kind };
+export { query, tx, exec, close, kind };
 
 // bytea comes back as a Buffer from pg and a Uint8Array from PGlite.
 export const toBuffer = (v) => (v == null ? null : Buffer.from(v));
@@ -79,7 +83,10 @@ export async function migrate() {
   return seeding;
 }
 
+// The starting data for an empty database: server/seed-data.js, or with SEED=demo the made-up server/seed-demo.js
+// (previews, screenshots, tests). Loaded only when seeding, so a running server doesn't hold it.
 async function seed() {
+  const { PEOPLE, CATEGORIES, ORDERS } = await import(process.env.SEED === "demo" ? "./seed-demo.js" : "./seed-data.js");
   await tx(async (q) => {
     for (const [i, p] of PEOPLE.entries()) {
       await q("insert into people (name, bg, fg, position) values ($1, $2, $3, $4) on conflict do nothing", [p.name, p.bg, p.fg, i]);
