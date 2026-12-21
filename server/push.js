@@ -85,30 +85,62 @@ async function deliver(ev) {
   await Promise.all(rows.map((s) => sendTo(s, msg)));
 }
 
-// Follow-up reminders go only to the devices of the person they're for, whatever else those devices chose.
-// Returns how many devices it went to (0 = that person hasn't turned notifications on anywhere).
-export async function sendToPerson(person, msg) {
-  const { rows } = await query("select id, endpoint, p256dh, auth, origin from push_subs where person = $1", [person]);
-  await Promise.all(rows.map((s) => sendTo(s, msg)));
-  return rows.length;
+// Every device that belongs to a person (follow-up reminders go only to them, whatever else those devices chose).
+export async function devicesOf(person) {
+  const { rows } = await query("select id, endpoint, p256dh, auth, origin from push_subs where person = $1 order by id", [person]);
+  return rows;
 }
 
-export async function sendTo(s, msg) {
+// How many of a person's devices the push services accepted the message for (0 = none: no devices, or all failed).
+export async function sendToPerson(person, msg) {
+  const sent = await Promise.all((await devicesOf(person)).map((s) => sendTo(s, msg)));
+  return sent.filter(Boolean).length;
+}
+
+// Network errors that happen before anything reaches the push service: safe to try again.
+const NOT_SENT = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ENETUNREACH", "EHOSTUNREACH"]);
+
+// One attempt to hand a message to a device's push service (Apple, Google, Mozilla, Microsoft). The outcome:
+//   accepted  the push service took it. That is not proof the phone showed it: the service delivers it when the
+//             phone is reachable (within TTL, 24 hours), and nothing tells us when or whether it did.
+//   gone      404 / 410: the subscription no longer exists (the app was removed or notifications turned off).
+//             The device is forgotten.
+//   retry     429 or 5xx from the push service, or no connection at all: it didn't take the message.
+//             retryAfter (ms) when the service said how long to wait.
+//   failed    any other answer (400, 401, 403, 413…): sending the same thing again would fail the same way.
+//   unknown   the request may have arrived (a timeout or a connection dropped mid-request). Never retried blindly.
+export async function attempt(s, msg) {
   const { publicKey, privateKey } = await vapidKeys();
   // Apple wants a real contact address or website here; the site's own address is used when we have it.
   const subject = /^https:\/\//.test(s.origin || "") ? s.origin : "mailto:notifications@store-lists.invalid";
   try {
-    await webpush.sendNotification(
+    const res = await webpush.sendNotification(
       { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
       JSON.stringify(msg),
       { vapidDetails: { subject, publicKey, privateKey }, TTL: 24 * 3600, urgency: "normal", timeout: 10_000 });
-    return true;
+    return { outcome: "accepted", status: res?.statusCode || 201 };
   } catch (err) {
-    // 404 / 410: the device unsubscribed or the app was removed. Forget it.
-    if (err.statusCode === 404 || err.statusCode === 410) await query("delete from push_subs where id = $1", [s.id]);
-    else console.error(`Push to ${new URL(s.endpoint).hostname} failed: ${err.statusCode || ""} ${err.body || err.message}`);
-    return false;
+    const status = err.statusCode;
+    if (status === 404 || status === 410) {
+      await query("delete from push_subs where id = $1", [s.id]);
+      return { outcome: "gone", status };
+    }
+    let host = "?"; try { host = new URL(s.endpoint).hostname; } catch {}
+    const detail = `${status || err.code || ""} ${err.body || err.message || ""}`.trim().slice(0, 200);
+    console.error(`Push to ${host} failed: ${detail}`);
+    if (status === 429 || (status >= 500 && status <= 599)) {
+      const after = Number(err.headers?.["retry-after"]);
+      return { outcome: "retry", status, detail, retryAfter: Number.isFinite(after) && after > 0 ? after * 1000 : undefined };
+    }
+    if (status) return { outcome: "failed", status, detail };
+    if (NOT_SENT.has(err.code)) return { outcome: "retry", detail };
+    return { outcome: "unknown", detail };
   }
+}
+
+// true when the push service accepted it (order updates, stuck orders and Wrapped keep their own rules on top).
+export async function sendTo(s, msg) {
+  return (await attempt(s, msg)).outcome === "accepted";
 }
 
 /* ---------------- the one-minute hold ---------------- */

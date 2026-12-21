@@ -8,6 +8,7 @@ const OPEN = ["ordered", "shipped", "exchange"];          // still waiting on so
 const RESOLVED = ["delivered", "credited", "failed"];     // finished: gets a "… on" date
 const RATED = ["exchange", "credited", "failed"];
 let orders = [];
+let DELETED_N = 0; // how many orders are in Recently Deleted
 let CATEGORIES = [];      // [categoryName, [storeName, ...]]
 let STORE_IDS = {};       // lower-case store name -> id
 let STORE_DOMAINS = {};   // lower-case store name -> website
@@ -56,6 +57,7 @@ async function load() {
   STORE_IDS = {}; STORE_DOMAINS = {}; STORE_ADDED = {};
   st.categories.forEach(c => c.stores.forEach(x => { STORE_IDS[x.name.toLowerCase()] = x.id; STORE_DOMAINS[x.name.toLowerCase()] = x.domain || ""; STORE_ADDED[x.name.toLowerCase()] = x.added; }));
   orders = st.orders;
+  DELETED_N = st.deleted || 0;
   plans = st.plans;
   budgets = st.budgets || {};
   followUps = st.followUps || [];
@@ -1368,14 +1370,21 @@ async function save(e, opts = {}) {
   finally { btn.disabled = false; }
 }
 
-let toastTimer;
-function toast(msg, kind) {
+let toastTimer, toastFn = null;
+// action: { label, fn } adds a button (Undo) and keeps the toast up for 10 seconds
+function toast(msg, kind, action) {
   $("#toastText").textContent = msg;
   $("#toast").classList.toggle("error", kind === "error");
+  $("#toast").classList.toggle("has-act", !!action);
+  $("#toastAct").hidden = !action;
+  $("#toastAct").textContent = action ? action.label : "";
+  toastFn = action ? action.fn : null;
   $("#toast").classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("#toast").classList.remove("show"), kind === "error" ? 4500 : 2200);
+  toastTimer = setTimeout(hideToast, action ? 10000 : kind === "error" ? 4500 : 2200);
 }
+function hideToast() { $("#toast").classList.remove("show"); toastFn = null; $("#toastAct").hidden = true; }
+$("#toastAct").addEventListener("click", () => { const fn = toastFn; hideToast(); fn?.(); });
 
 /* ---------------- Wiring ---------------- */
 function setView(v) {
@@ -1390,7 +1399,7 @@ function setView(v) {
 }
 
 let renderedAt = 0, renderedDay = ""; // when the screen was last drawn (poll() redraws stale "x min ago" text)
-function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); wrRender(); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); }
+function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); wrRender(); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); renderTrashLink(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -1610,8 +1619,11 @@ $("#deleteBtn").addEventListener("click", () => {
   const o = editing;
   askConfirm({
     store: o.store, title: "Delete this order?", ok: "Delete",
-    html: `<span class="c-order">${esc(o.store)} · ${money.format(o.amount)} · ${md(o.date)}</span><br>This can't be undone.`,
-    onOk: () => run(async () => { await api("DELETE", `/api/orders/${o.id}`); closeSheet(); await refresh(); toast(`${o.store} order deleted`); }).catch(() => {}),
+    html: `<span class="c-order">${esc(o.store)} · ${money.format(o.amount)} · ${md(o.date)}</span><br>It stays in Recently Deleted for 30 days.`,
+    onOk: () => run(async () => {
+      await api("DELETE", `/api/orders/${o.id}`); closeSheet(); await refresh();
+      toast(`${o.store} order deleted`, null, { label: "Undo", fn: () => restoreOrder(o.id, o.store) });
+    }).catch(() => {}),
   });
 });
 $("#cCancel").addEventListener("click", closeConfirm);
@@ -1627,6 +1639,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape" && $("#pushBackdrop").classList.contains("open")) { /* the notifications sheet closes itself */ }
   else if (e.key === "Escape" && $("#fuBackdrop").classList.contains("open")) closeFollowUp();
   else if (e.key === "Escape" && $("#fuListBackdrop").classList.contains("open")) closeFuList();
+  else if (e.key === "Escape" && $("#trashBackdrop").classList.contains("open")) closeTrash();
   else if (e.key === "Escape" && $("#upBackdrop").classList.contains("open")) closeUpdates();
   else if (e.key === "Escape" && $("#newBackdrop").classList.contains("open")) closeNewStores();
   else if (e.key === "Escape" && $("#budgetBackdrop").classList.contains("open")) closeBudget();
@@ -1817,6 +1830,59 @@ async function finishFollowUp(orderId, removed) {
   await refresh();
   toast(removed ? `${o.store} follow-up removed` : `${o.store} follow-up done`);
 }
+
+/* ---------------- Recently Deleted ---------------- */
+// A deleted order is hidden everywhere but kept for 30 days (server/trash.js). Undo (the toast) and Restore (this
+// sheet) both bring it back whole. Anyone can restore for now; Phase 1B can make it the owner's (server/access.js).
+function renderTrashLink() {
+  $("#trashWrap").hidden = !DELETED_N;
+  $("#trashLink").textContent = `Recently Deleted · ${DELETED_N}`;
+}
+async function restoreOrder(orderId, store) {
+  try {
+    const r = await run(() => api("POST", `/api/orders/${orderId}/restore`));
+    await refresh();
+    toast(r.restored ? `${store} order restored` : `${store} order is already back`);
+    return true;
+  } catch (err) { await refresh().catch(() => {}); return false; } // the reason is already showing
+}
+const leftLabel = until => { const n = Math.max(1, Math.ceil((until - (Date.now() + SERVER_SKEW)) / 864e5)); return `${n} day${n === 1 ? "" : "s"} left`; };
+const deletedAgo = at => {
+  const n = Math.floor((Date.now() + SERVER_SKEW - at) / 864e5);
+  return n < 1 ? "today" : n === 1 ? "yesterday" : `${n} days ago`;
+};
+function trashRow(o) {
+  return `
+    <div class="tr-row" data-id="${o.id}" data-store="${esc(o.store)}">
+      ${tile(o.store)}
+      <span class="tr-info"><span class="tr-name">${esc(o.store)}</span>
+        <span class="tr-meta">${money.format(o.amount)} · ${md(o.date)} · ${esc(o.by)}</span>
+        <span class="tr-left">Deleted ${deletedAgo(o.deletedAt)}${o.deletedBy ? ` by ${esc(o.deletedBy)}` : ""} · ${leftLabel(o.until)}</span></span>
+      <button type="button" class="btn btn-ghost tr-restore" data-act="restore" aria-label="Restore the ${esc(o.store)} order">Restore</button>
+    </div>`;
+}
+async function renderTrash() {
+  const { orders: list, keepDays } = await api("GET", "/api/orders/deleted");
+  $("#trashSub").textContent = list.length ? `${list.length} order${list.length === 1 ? "" : "s"} · kept for ${keepDays} days` : "Nothing here";
+  $("#trashList").innerHTML = list.length ? list.map(trashRow).join("") : `<div class="fu-empty">No deleted orders.</div>`;
+  return list.length;
+}
+function openTrash() {
+  $("#trashSub").textContent = ""; $("#trashList").innerHTML = `<div class="fu-empty">Loading…</div>`;
+  $("#trashBackdrop").classList.add("open"); setTimeout(() => $("#trashClose").focus(), 50);
+  run(renderTrash).catch(() => { $("#trashList").innerHTML = `<div class="fu-empty">Couldn't load Recently Deleted.</div>`; });
+}
+function closeTrash() { $("#trashBackdrop").classList.remove("open"); }
+$("#trashLink").addEventListener("click", openTrash);
+$("#trashClose").addEventListener("click", closeTrash);
+$("#trashBackdrop").addEventListener("mousedown", e => { if (e.target.id === "trashBackdrop") closeTrash(); });
+$("#trashList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-act=restore]"); if (!b || b.disabled) return;
+  const r = b.closest(".tr-row"); b.disabled = true;
+  await restoreOrder(+r.dataset.id, r.dataset.store);
+  const left = await renderTrash().catch(() => 0);
+  if (!left) closeTrash();
+});
 
 $("#fuPill").addEventListener("click", openFuList);
 $("#fuStrip").addEventListener("click", openFuList);

@@ -12,6 +12,7 @@ Track orders, browse your favorite stores, and plan shared orders with friends.
 - **Profiles**: tap someone's avatar (on an order, in a store's history, on their Up Next card, or **View profile** at the bottom of Top shopper) for everything about them: total spent, average days to deliver and to fulfil compared with everyone, exchanges and failed orders, where their orders stand, month by month (tap a month for its orders) and their top stores.
 - **Updates**: a button next to the title lists what everyone else changed since this device last looked: new orders, status changes, new stores, Up Next additions and follow-ups set for you (not small edits or deletions). It only shows while something is new; closing it marks it all seen. The first time, it shows the last 3 days.
 - **Notifications**: get a phone notification for new orders, status changes (Exchange, Fulfilled, Failed, and optionally Shipped and Delivered) and new stores. Each person picks what they want on their own device.
+- **Recently Deleted**: deleting an order hides it everywhere at once (lists, totals, profiles, store stats, Wrapped, Updates, reminders) but keeps it for 30 days. **Undo** shows for 10 seconds; after that, **Recently Deleted** at the bottom of Orders brings it back with its steps, rating and follow-up. Nobody is notified of a restore. After 30 days it's removed for good by the daily cleanup.
 - **Stuck orders**: an order still Ordered, Shipped or Exchange with no status change for 7 days notifies the person it belongs to (again each week it stays stuck). If they don't get these, it goes to Preston instead, so Preston can check with them.
 
 There's no sign-in: people pick their initials when they add something. Each device also remembers who's using it (asked once, the first time it saves a change; change it by tapping the logo), so Updates can say who did what and leaves out your own changes.
@@ -27,7 +28,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The first run creates a local database in `.data/` with the starting orders and stores. Delete `.data/` to start over.
+Open http://localhost:3000. The first run creates a local database in `.data/` with the starting orders and stores. Delete `.data/` to start over. `SEED=demo npm run dev` starts it with made-up people and orders instead (`server/seed-demo.js`), for screenshots and previews.
+
+Backups and restoring: see [BACKUPS.md](BACKUPS.md).
 
 ## Deploy on Railway
 
