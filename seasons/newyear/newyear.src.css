@@ -1,0 +1,210 @@
+/* Store Lists · New Year's: Grand Midnight. SOURCE: build public/newyear/newyear.css from this file with
+     node seasons/newyear/build.mjs
+   Each @@NAME@@ below is a small SVG drawn in build.mjs, put in as a data: image (no extra requests).
+   html.ny[data-ny] turns the theme on (newyear.js sets both; season.js loads this only while it's on).
+   Order status colours are never changed. See SEASONS.md. */
+
+/* ======================================================================
+   The base: black and charcoal, metallic gold, warm light (Midnight Luxury)
+   ====================================================================== */
+.ny {
+  --bg: #0b0a08; --surface: #16140f; --surface-hover: #1e1b14; --text: #f7f2e8; --text-2: #bcb19c; --text-3: #998f7e;
+  --line: rgba(222, 188, 120, .13); --fill: rgba(150, 132, 100, .2); --fill-2: rgba(150, 132, 100, .14);
+  --accent: #d9b46a; --accent-hover: #e8c985; --select-ring: rgba(222, 188, 120, .6);
+  --grad: linear-gradient(90deg, #f6e0a4 0%, #d6ad5e 50%, #b3843a 100%);
+  --g-credited: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%); /* the Fulfilled ring keeps its colours */
+  --gold: #e0bd74; --champagne: #f3e3c0;
+  --ny-gold-text: linear-gradient(180deg, #fff4d2 0%, #eccd85 28%, #be8f40 50%, #8e6426 56%, #d8b064 74%, #f7e4a9 100%);
+  --ny-serif: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", "Libre Bodoni", Georgia, serif;
+}
+.ny body { background: var(--bg); }
+.ny main { position: relative; z-index: 1; }
+.ny .hero h1 { position: relative; }
+.ny h1[data-ny] { color: transparent; -webkit-text-fill-color: transparent; }
+.ny-head { position: absolute; pointer-events: none; overflow: visible; will-change: transform; }
+.ny-sky { position: absolute; left: 0; right: 0; top: 0; z-index: 0; will-change: transform; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 90px), transparent); mask-image: linear-gradient(#000 calc(100% - 90px), transparent); }
+.ny-sky svg { contain: strict; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.ny-count { display: inline-block; contain: layout paint; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: #e6c47c; }
+.ny-sep { margin: 0 6px; opacity: .6; }
+
+.ny .bar { z-index: 20; border-bottom: 0; box-shadow: 0 1px 0 rgba(222, 188, 120, .22), 0 3px 0 -1px rgba(222, 188, 120, .07); }
+.ny .brand-mark { position: relative; background: linear-gradient(150deg, #f6e1a8, #c99a4a 55%, #8f6427); color: #1c1407; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
+.ny .brand-mark::after { content: ""; position: absolute; width: 12px; height: 12px; right: -6px; top: -6px;
+  background: @@STAR_BRAND@@ center/contain no-repeat; filter: drop-shadow(0 0 3px rgba(240, 200, 120, .7)); }
+.ny .seg { background: rgba(150, 132, 100, .14); box-shadow: inset 0 0 0 1px rgba(222, 188, 120, .12); }
+.ny .seg button[aria-pressed="true"] { background: #231f16; color: #f3dfae; box-shadow: inset 0 0 0 1px rgba(222, 188, 120, .35); }
+.ny .btn-primary { background: linear-gradient(180deg, #f2d898 0%, #d2a656 55%, #b88a3f 100%); color: #1c1407; font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 16px rgba(210, 166, 86, .22); }
+.ny .btn-primary:hover { background: linear-gradient(180deg, #f7e2ad, #dcb366 55%, #c4964a); }
+.ny .btn-primary kbd { background: rgba(28, 20, 7, .16); }
+.ny .stat { border: 1px solid transparent; padding: 17px 19px 19px;
+  background: linear-gradient(180deg, #19160f, #13110c) padding-box, linear-gradient(165deg, rgba(232, 201, 133, .5), rgba(232, 201, 133, .06) 38%, rgba(232, 201, 133, .06) 70%, rgba(232, 201, 133, .28)) border-box; }
+.ny .d-stats .stat { padding: 13px 15px 15px; }
+@media (max-width: 640px) { .ny .stat { padding: 13px 15px 15px; } } /* the app's phone padding, 1px given to the gold border */
+.ny .stat-value.grad { background: linear-gradient(180deg, #f8e6b3 10%, #d9b064 55%, #b5873d 90%); -webkit-background-clip: text; background-clip: text; }
+.ny .fbtn, .ny .search input { background: #17150f; box-shadow: inset 0 0 0 1px rgba(222, 188, 120, .12); }
+.ny .fbtn.on { box-shadow: inset 0 0 0 1.5px var(--select-ring); }
+.ny .fmenu { background: #17150f; box-shadow: 0 0 0 1px rgba(222, 188, 120, .2), var(--sheet-shadow); }
+.ny .group { box-shadow: 0 0 0 1px rgba(222, 188, 120, .09); }
+.ny .group-head h2::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 10px; vertical-align: 3px;
+  background: @@STAR_HEAD@@ center/contain no-repeat; }
+.ny .group-head span { color: #d7bd88; }
+/* store logos: a gold double ring; every fourth one a sparkle */
+.ny :is(.row, .drow, .d-head, .pls, .srow) .mono { position: relative; overflow: visible; }
+.ny .mono.logo img { border-radius: inherit; }
+.ny .row .mono, .ny .d-head .mono, .ny .pls .mono { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px rgba(222, 188, 120, .5); }
+.ny .row .mono.logo, .ny .pls .mono.logo { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .07), 0 0 0 2px var(--surface), 0 0 0 3px rgba(222, 188, 120, .5); }
+.ny .d-head .mono { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px rgba(222, 188, 120, .6); }
+.ny .row:hover .mono { box-shadow: 0 0 0 2px var(--surface-hover), 0 0 0 3px rgba(222, 188, 120, .7); }
+.ny .group .row:nth-child(4n+1) .mono::after { content: ""; position: absolute; width: 11px; height: 11px; right: -7px; top: -7px;
+  background: @@STAR@@ center/contain no-repeat; }
+/* Stores, Up Next and the store panel: the same materials */
+.ny .stores-hero .eyebrow { color: var(--gold); }
+.ny .card { box-shadow: 0 0 0 1px rgba(222, 188, 120, .1); }
+.ny .chip .cl { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .07), 0 0 0 1px rgba(222, 188, 120, .45); }
+.ny .pl { box-shadow: 0 0 0 1px rgba(222, 188, 120, .1); }
+.ny .drawer { box-shadow: -1px 0 0 rgba(222, 188, 120, .22), var(--sheet-shadow); }
+.ny .sheet, .ny .confirm { box-shadow: 0 0 0 1px rgba(222, 188, 120, .16), var(--sheet-shadow); }
+.ny .budget-fill { background: var(--accent); }
+
+/* the greeting card, on January 1 */
+.ny-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  margin: 0 0 12px; padding: 14px 14px 14px 18px; border-radius: 18px; overflow: hidden; border: 1px solid transparent;
+  background: linear-gradient(100deg, #1d1910, #120f0a 60%) padding-box, linear-gradient(120deg, rgba(240, 205, 135, .7), rgba(240, 205, 135, .1) 45%, rgba(240, 205, 135, .45)) border-box;
+  transition: opacity .8s ease, transform .8s cubic-bezier(.2, .8, .2, 1); }
+.ny-card.pre { opacity: 0; transform: translateY(8px); }
+.ny-card-t { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin: 0;
+  background: linear-gradient(180deg, #fbebbf 10%, #dcb366 55%, #b98a3e 95%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ny-card-s { margin: 3px 0 0; font-size: 13.5px; color: var(--text-2); }
+.ny-card-x { display: flex; gap: 6px; }
+.ny-card button { height: 36px; border: 0; border-radius: 980px; padding: 0 14px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.ny-card .ny-close { width: 36px; padding: 0; justify-content: center; background: var(--fill); color: var(--text-2); }
+.ny-card .ny-replay { background: linear-gradient(180deg, #f2d898, #c99a4a); color: #1c1407; }
+.ny-card .ny-mark { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, #2c2413, #15120b); box-shadow: inset 0 0 0 1px rgba(240, 205, 135, .35); color: #ecc97f; }
+.ny-card .ny-mark svg { width: 26px; height: 26px; }
+@media (max-width: 640px) {
+  .ny-card { padding: 12px 10px 12px 12px; gap: 10px; }
+  .ny-card-t { font-size: 19px; }
+  .ny-card .ny-replay span { display: none; }
+  .ny-card .ny-replay { width: 36px; padding: 0; justify-content: center; }
+}
+
+/* the last minute, while the date line is off screen (or a form is open in the last ten seconds): a small pill */
+.ny-final { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 66px); transform: translateX(-50%); z-index: 56;
+  padding: 7px 14px; border-radius: 980px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none;
+  background: #14110b; color: #f1d797; box-shadow: 0 0 0 1px rgba(232, 201, 133, .45), 0 8px 30px rgba(0, 0, 0, .6); }
+.ny-final b { font-size: 16px; }
+
+/* the last ten seconds: one big number at a time */
+.ny-big { position: fixed; inset: 0; z-index: 57; pointer-events: none; display: grid; place-items: center; isolation: isolate;
+  background: radial-gradient(circle at 50% 46%, rgba(10, 8, 4, .62), rgba(10, 8, 4, .3) 38%, transparent 68%); animation: ny-in .5s ease both; }
+.ny-big-in { position: relative; display: grid; justify-items: center; transform: translateY(-4vh); }
+.ny-big .n { grid-area: 1 / 1; font: 800 clamp(130px, 30vw, 240px)/1 var(--font-display); letter-spacing: -.05em; font-variant-numeric: tabular-nums;
+  background: var(--ny-gold-text); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 26px rgba(232, 180, 90, .35)); animation: ny-num 1s cubic-bezier(.2, .8, .2, 1) both; }
+.ny-big .r { grid-area: 1 / 1; align-self: center; width: clamp(170px, 38vw, 300px); aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(240, 208, 140, .7);
+  animation: ny-ring 1s ease-out both; }
+.ny-big-cap { margin-top: 4px; font: 600 13px/1 var(--font); letter-spacing: .32em; text-transform: uppercase; color: #e7c886; padding-left: .32em; }
+.ny-big-dim { position: absolute; inset: 0; z-index: -1; background: rgba(6, 5, 2, .9); opacity: 0; transition: opacity 1s linear; }
+.ny-big-skip { position: absolute; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: auto;
+  border: 0; border-radius: 980px; padding: 9px 18px; background: rgba(255, 238, 205, .12); color: #f3e3c0; font: 500 13px/1 var(--font);
+  box-shadow: inset 0 0 0 1px rgba(243, 227, 192, .22); cursor: pointer; }
+.ny-big.going { transition: opacity .35s ease; opacity: 0; }
+@keyframes ny-num { 0% { opacity: 0; transform: scale(1.45); } 18% { opacity: 1; transform: scale(1); } 72% { opacity: 1; transform: scale(.97); } 100% { opacity: 0; transform: scale(.86); } }
+@keyframes ny-ring { 0% { opacity: .9; transform: scale(.55); } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes ny-in { from { opacity: 0; } }
+
+/* the midnight celebration: a veil, fireworks and confetti on one canvas, 2027 and the greeting */
+.ny-cel { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.ny-cel-veil { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 42%, rgba(14, 10, 4, .6), rgba(4, 3, 1, .84)); animation: ny-veil 7s ease both; }
+@keyframes ny-veil { 0% { opacity: 0; } 7% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.ny-cel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ny-cel-txt { position: absolute; left: 0; right: 0; top: 41%; transform: translateY(-50%); text-align: center; animation: ny-out 1.1s ease-in 5.6s both; }
+@keyframes ny-out { from { opacity: 1; } to { opacity: 0; transform: translateY(-50%) scale(1.05); } }
+.ny-cel-year { display: inline-flex; font: 800 clamp(100px, 25vw, 210px)/1 var(--font-display); letter-spacing: -.045em; filter: drop-shadow(0 8px 34px rgba(240, 186, 96, .38)); }
+.ny-cel-year span { display: inline-block; padding: 0 .01em;
+  background-image: linear-gradient(100deg, transparent 38%, rgba(255, 250, 235, .95) 50%, transparent 62%), var(--ny-gold-text);
+  background-size: 300% 100%, 100% 100%; background-position: 150% 0, 0 0; background-repeat: no-repeat;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: ny-dig 1s cubic-bezier(.2, .9, .25, 1.12) both, ny-shine 1.8s ease-in-out 1.9s both; }
+.ny-cel-year span:nth-child(1) { animation-delay: .45s, 1.9s; }
+.ny-cel-year span:nth-child(2) { animation-delay: .57s, 2s; }
+.ny-cel-year span:nth-child(3) { animation-delay: .69s, 2.1s; }
+.ny-cel-year span:nth-child(4) { animation-delay: .81s, 2.2s; }
+@keyframes ny-dig { from { opacity: 0; transform: translateY(.32em) scale(.72); } to { opacity: 1; transform: none; } }
+@keyframes ny-shine { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }
+.ny-cel-msg { display: inline-flex; align-items: center; gap: 16px; margin-top: 12px; font: 600 clamp(17px, 3vw, 26px)/1.2 var(--font-display);
+  letter-spacing: .26em; text-transform: uppercase; color: #f3dfae; padding-left: .26em; animation: ny-msg 1s ease 1.35s both; }
+.ny-cel-msg::before, .ny-cel-msg::after { content: ""; width: clamp(24px, 6vw, 60px); height: 1px; background: linear-gradient(90deg, transparent, #e2c07a); }
+.ny-cel-msg::after { background: linear-gradient(90deg, #e2c07a, transparent); }
+@keyframes ny-msg { from { opacity: 0; transform: translateY(12px); } }
+.ny-cel-skip { position: absolute; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: auto;
+  border: 0; border-radius: 980px; padding: 9px 18px; background: rgba(255, 238, 205, .12); color: #f3e3c0; font: 500 13px/1 var(--font);
+  box-shadow: inset 0 0 0 1px rgba(243, 227, 192, .22); animation: ny-in .6s ease 1.2s both; }
+.ny-cel.end .ny-cel-veil, .ny-cel.end .ny-cel-txt, .ny-cel.end canvas, .ny-cel.end .ny-cel-skip { transition: opacity .35s ease; opacity: 0 !important; }
+/* Reduce Motion: no fireworks, nothing moves; the words fade in and out */
+.ny-cel.rm .ny-cel-veil { animation-duration: 4s; }
+.ny-cel.rm .ny-cel-year span { animation: ny-in .6s ease .3s both; }
+.ny-cel.rm .ny-cel-msg { animation: ny-in .6s ease .8s both; }
+.ny-cel.rm .ny-cel-txt { animation: ny-fade .7s ease 3.1s both; }
+@keyframes ny-fade { to { opacity: 0; } }
+
+/* seasonal settings, in the logo's sheet */
+.ny-prefs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.ny-prefs-row .push-hint { margin: 0; }
+.ny-prefs-row .btn { flex: none; }
+.ny-prefs-row .btn svg { color: var(--accent); }
+
+/* twinkles (the heading's glint is animated from newyear.js) */
+.ny-tw { animation: ny-tw 5s ease-in-out infinite; }
+@keyframes ny-tw { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.ny-paused .ny-tw { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .ny-tw, .ny-big, .ny-big .n, .ny-big .r { animation: none; }
+  .ny-big .r { display: none; }
+  .ny-card { transition: opacity .5s ease; transform: none !important; }
+}
+
+/* ======================================================================
+   Celebration: sparse confetti, ribbons at the edges, more sparkle and a 2027 badge
+   ====================================================================== */
+.ny[data-ny] .brand-mark { overflow: visible; }
+.ny[data-ny] .brand-mark::after { width: 18px; height: 18px; right: -11px; top: -10px; background-image: @@CLUSTER_BRAND@@; }
+.ny[data-ny] .brand-mark::before { content: ""; position: absolute; width: 9px; height: 14px; left: -4px; bottom: -11px; transform: rotate(14deg);
+  background: @@RIBBON_GOLD@@ center/contain no-repeat; }
+/* a few store logos get a small cluster of stars instead of one */
+.ny[data-ny] .group .row:nth-child(4n+1) .mono::after { width: 17px; height: 17px; right: -10px; top: -10px; background-image: @@CLUSTER@@; }
+.ny[data-ny] .group .row:nth-child(4n+3) .mono::after { content: ""; position: absolute; width: 8px; height: 8px; left: -5px; bottom: -4px;
+  background: @@STAR@@ center/contain no-repeat; opacity: .85; }
+.ny[data-ny] .d-head .mono::after { content: ""; position: absolute; width: 22px; height: 22px; right: -13px; top: -13px;
+  background: @@CLUSTER@@ center/contain no-repeat; }
+.ny[data-ny] .pl:nth-child(odd) .pls:first-child .mono::after { content: ""; position: absolute; width: 13px; height: 13px; right: -8px; top: -8px;
+  background: @@CLUSTER@@ center/contain no-repeat; }
+
+/* ======================================================================
+   Grand Midnight: a richer gold night, a city, distant fireworks, champagne and deco type
+   ====================================================================== */
+.ny[data-ny] { --bg: #0a0805; --surface: #17130c; --line: rgba(232, 200, 135, .15); }
+.ny[data-ny] .bar { box-shadow: 0 1px 0 rgba(232, 200, 135, .3), 0 4px 0 -2px rgba(243, 227, 192, .1); }
+.ny[data-ny] .brand-mark { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 14px rgba(236, 190, 100, .38); }
+.ny[data-ny] .seg button[aria-pressed="true"] { color: var(--champagne); }
+.ny[data-ny] .eyebrow { color: #cdbd9c; }
+.ny[data-ny] .ny-count { font-family: var(--ny-serif); font-style: italic; font-weight: 500; font-size: 1.12em; letter-spacing: .01em;
+  background: linear-gradient(180deg, #fbe9bd, #dcb466 60%, #c4974c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ny[data-ny] .stat { background: linear-gradient(180deg, #1b170e, #130f09) padding-box, linear-gradient(165deg, rgba(243, 227, 192, .62), rgba(232, 201, 133, .08) 38%, rgba(232, 201, 133, .06) 70%, rgba(232, 201, 133, .34)) border-box;
+  box-shadow: inset 0 1px 0 rgba(243, 227, 192, .08); }
+.ny[data-ny] .stat-label { color: #cdbd9c; }
+.ny[data-ny] .group-head h2::after { width: 46px; height: 10px; margin-left: 12px; vertical-align: 4px; background-image: @@ORNAMENT@@; }
+.ny[data-ny] .group-head span { color: var(--champagne); }
+.ny[data-ny] .group { box-shadow: 0 0 0 1px rgba(232, 200, 135, .12), 0 -1px 0 rgba(243, 227, 192, .12); }
+.ny[data-ny] .chip.hot { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(90deg, #f3e3c0, #d6ad5e 50%, #b3843a) border-box; }
+.ny[data-ny] .drawer:not(.pf) { background: @@DRAWER_A3@@ right 6px top calc(env(safe-area-inset-top, 0px) + 4px)/240px 90px no-repeat local,
+  radial-gradient(420px 220px at 100% 0, rgba(217, 169, 87, .16), transparent 70%) no-repeat local, var(--bg); }
+.ny[data-ny] .ny-card-t, .ny[data-ny] .ny-cel-year, .ny[data-ny] .ny-big .n { font-family: var(--ny-serif); letter-spacing: -.01em; }
+.ny[data-ny] .ny-card-t { font-weight: 600; font-style: italic; font-size: 25px; }
+.ny[data-ny] .ny-cel-year { font-weight: 600; }
+.ny[data-ny] .ny-cel-msg { font: italic 500 clamp(26px, 4.6vw, 40px)/1.2 var(--ny-serif); letter-spacing: .01em; text-transform: none; padding-left: 0; }
+.ny[data-ny] .ny-big .n { font-weight: 600; }
+.ny[data-ny] .ny-final { font-family: var(--ny-serif); font-style: italic; }

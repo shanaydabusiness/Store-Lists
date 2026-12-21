@@ -72,4 +72,5 @@ Nothing to set up on Railway: the app makes its notification keys on first start
 
 - `server/`: Node + Express API, Postgres (`pg` on Railway, embedded PGlite locally); `push.js` sends the notifications (Web Push)
 - `public/`: the web app (plain HTML, CSS, JavaScript)
+- Seasonal themes (Christmas, New Year's) and Store Wrapped switch themselves on and off on the server's clock: `SEASONS.md`, `CHRISTMAS.md`, `WRAPPED.md`
 - `mockups/`: design mockups (the original, and `history/` for the tracker, profiles and Updates)

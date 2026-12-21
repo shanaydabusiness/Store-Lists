@@ -3,7 +3,8 @@
 ## How it works
 
 - `public/season.js` is the only seasonal file every visitor loads (about 2 KB). It decides whether the theme is on:
-  - **Automatic:** on from December 1 to 26, by this device's date.
+  - **Automatic:** on from December 1 until 12:00 AM on December 26 in Indianapolis (all of Dec 25), by the server's clock, not the phone's. The dates are in `server/season-config.js`; see `SEASONS.md`. Open pages switch off by themselves at that moment (one quiet reload once nobody is in the middle of something), and New Year's takes over.
+  - **On** no longer means all year: New Year's wins over it from Dec 26 to Jan 4, and a choice saved before Christmas ended is forgotten once it has, so it can't bring Christmas back in January.
   - **Per device:** logo menu → Christmas: Automatic / On / Off (stored as `xmas-theme`). Animation: Auto / Full / Balanced / Low / Off (stored as `xk-quality`). Off restores the regular app.
   - **Preview in one tab:** `?xmas=on`, `?xmas=off`, `?xmas-date=2026-12-24`.
 - When the theme is off, nothing from `public/xmas/` is downloaded (0 requests).
@@ -29,7 +30,7 @@
 - The unwrap plays once and doesn't replay after a refresh or a reload.
 - A hidden tab runs no animations, and they resume when you come back.
 - No page errors.
-- Season dates: November 30 and December 27 are off, December 1–26 are on, and the countdown is correct, including "Merry Christmas" on the 25th and 26th.
+- Season dates (at the time, by each phone's date): November 30 and December 27 off, December 1–26 on. Since the New Year's update Christmas ends at 12:00 AM on December 26 on the server's clock; `test/seasons.test.mjs` covers the new dates.
 - No sideways scrolling from 360 to 1440 px wide.
 
 ## Known limits

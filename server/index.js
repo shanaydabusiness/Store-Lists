@@ -11,6 +11,8 @@ import * as push from "./push.js";
 import * as followups from "./followups.js";
 import * as stale from "./stale.js";
 import * as wrapped from "./wrapped.js";
+import * as seasons from "./seasons.js";
+import * as seasonConfig from "./season-config.js";
 import "../public/tracker.js";
 
 const { plan: planSteps } = globalThis.Tracker;
@@ -175,7 +177,8 @@ app.get("/api/state", async (req, res) => {
   }
   // Every device revalidates this each time (no-cache) and nobody else may store it (private). The body has no clock in
   // it, so when nothing changed Express answers 304 with no body (from its ETag) and the browser reuses its copy.
-  res.set({ "cache-control": "no-cache, private", "x-server-now": String(Date.now()) }).json({
+  // x-seasons: the seasonal settings' fingerprint (season-config.js), so an open page learns of a change in a deploy
+  res.set({ "cache-control": "no-cache, private", "x-server-now": String(Date.now()), "x-seasons": seasonConfig.fingerprint() }).json({
     people: people.rows,
     categories: categories.rows.map((c) => ({
       id: c.id, name: c.name,
@@ -637,14 +640,24 @@ const xmasAssets = fs.existsSync(xmasDir)
 // Store Wrapped's files: listed in the page (at <!--WRAPPED-->) only while Wrapped is on (wrapped-config.js), so nothing in
 // public/wrapped/ loads otherwise. Decided per request, so it switches off at the exact moment it expires.
 const wrappedAssets = wrapped.assetList(path.join(publicDir, "wrapped"), version);
+// New Year's files (public/newyear/), listed the same way: season.js fetches them only while that theme is on.
+// The page also gets every seasonal window (season-config.js) and the server's time, decided per request.
+const newyearDir = path.join(publicDir, "newyear");
+const seasonAssets = {
+  newyear: fs.existsSync(newyearDir)
+    ? Object.fromEntries(fs.readdirSync(newyearDir).filter((f) => /^[\w-]+\.(js|css)$/.test(f)).sort().map((f) => [f, version("newyear/" + f)]))
+    : {},
+};
 const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
   .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`)
   .replace("<!--XMAS_ASSETS-->", `<script type="application/json" id="xmasAssets">${JSON.stringify(xmasAssets)}</script>`);
 app.get(["/", "/index.html"], (req, res) => {
+  const now = Date.now();
   const origin = `${req.protocol}://${req.get("host")}`.replace(/[<>"']/g, "");
   res.set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" })
-    .send(indexHtml.replaceAll("__ORIGIN__", origin).replace("<!--WRAPPED-->", wrapped.pageTag(Date.now(), wrappedAssets)));
+    .send(indexHtml.replaceAll("__ORIGIN__", origin).replace("<!--WRAPPED-->", wrapped.pageTag(now, wrappedAssets))
+      .replace("<!--SEASONS-->", seasonConfig.pageTag(now, seasonAssets)));
 });
 // The service worker must always be checked for updates, or phones keep running an old copy.
 app.get("/sw.js", (req, res) => res.set("cache-control", "no-cache").sendFile(path.join(here, "..", "public", "sw.js")));
@@ -678,6 +691,7 @@ pruneActivity(); setInterval(pruneActivity, 864e5).unref();
 followups.start();
 stale.start();
 wrapped.start();
+seasons.start();
 // A redeploy stops this server: send any notifications still in their one-minute hold first.
 for (const sig of ["SIGTERM", "SIGINT"]) {
   process.once(sig, async () => {
