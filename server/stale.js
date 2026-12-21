@@ -70,7 +70,7 @@ export async function check(now = Date.now(), send = sendTo) {
       from orders o
       join lateral (select id, created_at from order_events where order_id = o.id order by id desc limit 1) e on true
       left join stale_alerts a on a.order_id = o.id
-      where o.status = any($1::text[])`, [STALE_STATUSES]);
+      where o.status = any($1::text[]) and o.deleted_at is null`, [STALE_STATUSES]);
     const due = dueOrders(rows, now);
     if (!due.length) return;
 

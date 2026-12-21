@@ -2,3 +2,10 @@ node_modules/
 .data/
 .env
 .DS_Store
+
+# Database backups never go in Git (see BACKUPS.md)
+*.slbk
+*.json.gz
+*.dump
+*.pgc
+backups/

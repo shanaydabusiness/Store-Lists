@@ -2,7 +2,8 @@
 //
 //   npm run preview:phone            (then open the address it prints on your phone, on the same Wi-Fi)
 //
-// - Starts the app with a brand-new database in a temporary folder, filled with the app's starting data (server/seed-data.js).
+// - Starts the app with a brand-new database in a temporary folder, filled with made-up data (server/seed-demo.js;
+//   SEED=real npm run preview:phone uses the real starting data, server/seed-data.js, instead).
 //   Nothing you do in the preview reaches the real database: DATABASE_URL and Railway's variables are removed first.
 // - Only your own network can reach it (no tunnel, nothing public). Ctrl+C stops it and deletes the temporary data.
 // - ?xmas=on in the address turns the Christmas theme on in that tab even outside December; ?xmas=off shows the regular app.
@@ -18,7 +19,7 @@ const port = Number(process.env.PREVIEW_PORT || 3300);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "store-lists-preview-"));
 
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "DATABASE_URL" && !k.startsWith("RAILWAY_")));
-const server = spawn(process.execPath, ["server/index.js"], { cwd: root, env: { ...env, PGLITE_DIR: dir, PORT: String(port) }, stdio: ["ignore", "pipe", "inherit"] });
+const server = spawn(process.execPath, ["server/index.js"], { cwd: root, env: { ...env, SEED: env.SEED || "demo", PGLITE_DIR: dir, PORT: String(port) }, stdio: ["ignore", "pipe", "inherit"] });
 
 // this computer's addresses on the local network (Wi-Fi / Ethernet), IPv4 only
 const lan = Object.values(os.networkInterfaces()).flat()

@@ -4,7 +4,7 @@
 //
 // - The server believes it is that moment (and its clock keeps running), so Christmas, Store Wrapped and New Year's
 //   all switch exactly as they will on the day: leave the page open across a boundary to watch it happen.
-// - A brand-new database in a temporary folder, filled with the app's starting data. DATABASE_URL and Railway's
+// - A brand-new database in a temporary folder, filled with made-up data (server/seed-demo.js). DATABASE_URL and Railway's
 //   variables are removed first, so the real database is never used, and no notification is ever sent from here.
 // - In a tab, ?season-at=2027-01-01T00:00:05-05:00 moves only that tab's seasonal clock instead (see SEASONS.md).
 // Ctrl+C stops it and deletes the temporary data.
@@ -21,7 +21,7 @@ const port = Number(process.env.PREVIEW_PORT || 3301);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "store-lists-season-"));
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "DATABASE_URL" && !k.startsWith("RAILWAY_")));
 const server = spawn(process.execPath, ["--import", "./test/helpers/fake-clock.mjs", "server/index.js"], {
-  cwd: root, env: { ...env, PGLITE_DIR: dir, PORT: String(port), FAKE_NOW: when, SEASON_PUSH: "off", WRAPPED_PUSH: "off" }, stdio: ["ignore", "pipe", "inherit"],
+  cwd: root, env: { ...env, SEED: env.SEED || "demo", PGLITE_DIR: dir, PORT: String(port), FAKE_NOW: when, SEASON_PUSH: "off", WRAPPED_PUSH: "off" }, stdio: ["ignore", "pipe", "inherit"],
 });
 server.stdout.on("data", (d) => {
   const s = String(d);
