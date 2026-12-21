@@ -209,6 +209,25 @@ create table if not exists push_deliveries (
 );
 create index if not exists push_deliveries_open on push_deliveries (state, next_at) where state in ('pending', 'sending', 'retry');
 
+-- Four more members (December 2026): Caleb, Kadyn, Simon and Logan, added once to the store's own list (the one with
+-- Preston on it; the made-up demo list is left alone), each with their own colour and no orders. The meta key keeps
+-- it from ever running again (even if one of them is later removed by hand), and the name (the primary key) keeps a
+-- duplicate out either way. A new database gets them from seed-data.js instead.
+insert into people (name, bg, fg, position)
+select v.name, v.bg, v.fg, v.pos
+from (values
+  ('Caleb', 'linear-gradient(135deg, #c99a06, #f2cc4f)', '#1c1c1e', 5),
+  ('Kadyn', 'linear-gradient(135deg, #b8139f, #ee5fd0)', '#ffffff', 6),
+  ('Simon', 'linear-gradient(135deg, #55606e, #a3adba)', '#ffffff', 7),
+  ('Logan', 'linear-gradient(135deg, #4f8a10, #a6d94a)', '#1c1c1e', 8)
+) as v(name, bg, fg, pos)
+where exists (select 1 from people where name = 'Preston')
+  and not exists (select 1 from meta where key = 'people_2027_01')
+  and not exists (select 1 from people p where lower(p.name) = lower(v.name))
+on conflict do nothing;
+insert into meta (key, value) select 'people_2027_01', now()::text
+where exists (select 1 from people where name = 'Preston') on conflict (key) do nothing;
+
 -- ---------------- Private access (Phase 1B): see server/auth.js and ACCESS.md ----------------
 -- Every person gets a permanent number (id): invitations, devices and later profile features point at it. Orders,
 -- lists and follow-ups keep pointing at the name, as they always have, so a person's name is never changed; a
@@ -225,21 +244,8 @@ alter table people add column if not exists suspended_at timestamptz;
 alter table people add column if not exists created_at timestamptz;
 update people set role = 'owner' where name = 'Preston' and not exists (select 1 from people where role = 'owner');
 
--- Four more members (January 2027), added once to the store's own list (the one with Preston on it), with no orders.
--- The meta key keeps it from ever running twice; the name's uniqueness keeps a duplicate out either way.
-insert into people (name, bg, fg, position, created_at)
-select v.name, v.bg, v.fg, v.pos, now()
-from (values
-  ('Caleb', 'linear-gradient(135deg, #c99a06, #f2cc4f)', '#1c1c1e', 5),
-  ('Kadyn', 'linear-gradient(135deg, #b8139f, #ee5fd0)', '#ffffff', 6),
-  ('Simon', 'linear-gradient(135deg, #55606e, #a3adba)', '#ffffff', 7),
-  ('Logan', 'linear-gradient(135deg, #4f8a10, #a6d94a)', '#1c1c1e', 8)
-) as v(name, bg, fg, pos)
-where exists (select 1 from people where name = 'Preston')
-  and not exists (select 1 from meta where key = 'people_2027_01')
-on conflict do nothing;
-insert into meta (key, value) select 'people_2027_01', now()::text
-where exists (select 1 from people where name = 'Preston') on conflict (key) do nothing;
+-- Caleb, Kadyn, Simon and Logan were added on 21 December 2026, before this (the block above). They get their
+-- ids here like everyone else; created_at stays empty for everyone who was on the list before it existed.
 
 -- Invitations: single use, for one person, expire after 7 days. Only a hash of the link's secret is kept.
 create table if not exists invites (

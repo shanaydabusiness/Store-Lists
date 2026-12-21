@@ -146,10 +146,9 @@ The change runs by itself on start. It is additive and safe to run again:
   - `suspended_at`
   - `created_at`
   - unique indexes on the id, on the name ignoring case, and on the single owner
-- **Caleb, Kadyn, Simon and Logan** are added once, as members:
-  - with their own colours and no orders
-  - only to the store's own list (the one with Preston on it)
-  - meta `people_2027_01` stops this from ever running again, even if one of them is later removed by hand
+- **Caleb, Kadyn, Simon and Logan** are already on the list. They were added in their own release on
+  21 December 2026 (meta `people_2027_01`, which keeps them from ever being added again). Here they simply get ids
+  and the member role, like everyone else.
 - **New tables:** `invites`, `devices`, `pair_codes`, `admin_log`.
 - **New columns:**
   - `orders.created_by_id` and `orders.deleted_by_id`
