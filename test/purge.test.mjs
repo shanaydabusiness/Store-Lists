@@ -71,7 +71,7 @@ test("the schema change is additive: running it again (every start) keeps every 
   assert.equal(afterRows.length, before.length + 1);
   assert.ok(afterRows.find((o) => o.id === id).deleted_at, "still deleted");
   const cols = (await query(`select column_name from information_schema.columns where table_name = 'orders' and column_name like 'deleted%' order by 1`)).rows;
-  assert.deepEqual(cols.map((c) => c.column_name), ["deleted_at", "deleted_by"]);
+  assert.deepEqual(cols.map((c) => c.column_name), ["deleted_at", "deleted_by", "deleted_by_id"]);
 });
 
 test("an order from before soft delete (no deleted_at) counts as not deleted", async () => {

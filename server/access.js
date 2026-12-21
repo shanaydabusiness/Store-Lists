@@ -1,16 +1,31 @@
-// Who may do what: the one place Phase 1B (private membership, owner and member roles) will change.
+// Who may do what. Every rule is checked here, on the server; the app only hides what someone can't use.
 //
-// Today the site has no sign-in, so anyone who can open it may do anything a member can. Routes that will need a
-// rule call can() already, so adding roles later changes this file, not every route. Owner-only actions (deleting an
-// order for good, seeing every device) deliberately don't exist yet: they are added with Phase 1B, not before.
+// Roles: owner (one person), member (everyone else on the list, signed in on this device), guest (not signed in).
+// A guest can only get this far while Require Sign-In is off (server/auth.js): then the site works as it always
+// has, so a guest may do what a member may, except where something is the owner's or a member's own.
 export const ACTIONS = {
-  "orders.delete": "member",          // delete (to Recently Deleted)
-  "orders.restore": "member",         // Undo, and Restore from Recently Deleted
-  "orders.deleted.list": "member",    // see Recently Deleted
+  "orders.delete": "guest",         // delete (to Recently Deleted)
+  "orders.restore": "guest",        // Undo, and Restore from Recently Deleted: see mayRestore for whose
+  "orders.deleted.list": "guest",   // see Recently Deleted
+  "devices.own": "member",          // see and sign out your own devices, make a 6-digit code
+  "orders.purge": "owner",          // delete an order for good (from Recently Deleted)
+  "admin": "owner",                 // Manage Store: members, invitations, devices, activity, Require Sign-In
 };
+const RANK = { guest: 0, member: 1, owner: 2 };
 
-// eslint-disable-next-line no-unused-vars
+export const roleOf = (req) => (req.me ? req.me.role : "guest");
+
 export function can(req, action) {
   if (!(action in ACTIONS)) return false; // an action nobody listed is refused
-  return true;                            // Phase 1B: compare the signed-in member's role with ACTIONS[action]
+  if (req.private && !req.me) return false;
+  return RANK[roleOf(req)] >= RANK[ACTIONS[action]];
+}
+
+// Restoring a deleted order: the owner, any; a member, the ones they deleted; someone not signed in, the ones
+// deleted by someone not signed in (only possible while sign-in isn't required).
+export function mayRestore(req, deletedById) {
+  if (!can(req, "orders.restore")) return false;
+  if (req.me?.role === "owner") return true;
+  if (req.me) return deletedById === req.me.personId;
+  return deletedById == null;
 }

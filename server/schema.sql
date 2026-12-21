@@ -208,3 +208,93 @@ create table if not exists push_deliveries (
   primary key (key, sub_id)
 );
 create index if not exists push_deliveries_open on push_deliveries (state, next_at) where state in ('pending', 'sending', 'retry');
+
+-- ---------------- Private access (Phase 1B): see server/auth.js and ACCESS.md ----------------
+-- Every person gets a permanent number (id): invitations, devices and later profile features point at it. Orders,
+-- lists and follow-ups keep pointing at the name, as they always have, so a person's name is never changed; a
+-- display name or nickname (Profiles 2.0) will be a separate column. role: one owner, everyone else a member.
+-- suspended_at: paused by the owner (their devices stop working until they're reactivated; nothing is deleted).
+alter table people add column if not exists id serial;
+create unique index if not exists people_id on people (id);
+create unique index if not exists people_name_lower on people (lower(name));
+alter table people add column if not exists role text not null default 'member';
+alter table people drop constraint if exists people_role_check;
+alter table people add constraint people_role_check check (role in ('owner', 'member'));
+create unique index if not exists people_one_owner on people (role) where role = 'owner';
+alter table people add column if not exists suspended_at timestamptz;
+alter table people add column if not exists created_at timestamptz;
+update people set role = 'owner' where name = 'Preston' and not exists (select 1 from people where role = 'owner');
+
+-- Four more members (January 2027), added once to the store's own list (the one with Preston on it), with no orders.
+-- The meta key keeps it from ever running twice; the name's uniqueness keeps a duplicate out either way.
+insert into people (name, bg, fg, position, created_at)
+select v.name, v.bg, v.fg, v.pos, now()
+from (values
+  ('Caleb', 'linear-gradient(135deg, #c99a06, #f2cc4f)', '#1c1c1e', 5),
+  ('Kadyn', 'linear-gradient(135deg, #b8139f, #ee5fd0)', '#ffffff', 6),
+  ('Simon', 'linear-gradient(135deg, #55606e, #a3adba)', '#ffffff', 7),
+  ('Logan', 'linear-gradient(135deg, #4f8a10, #a6d94a)', '#1c1c1e', 8)
+) as v(name, bg, fg, pos)
+where exists (select 1 from people where name = 'Preston')
+  and not exists (select 1 from meta where key = 'people_2027_01')
+on conflict do nothing;
+insert into meta (key, value) select 'people_2027_01', now()::text
+where exists (select 1 from people where name = 'Preston') on conflict (key) do nothing;
+
+-- Invitations: single use, for one person, expire after 7 days. Only a hash of the link's secret is kept.
+create table if not exists invites (
+  id         serial primary key,
+  person_id  int  not null references people(id),
+  token_hash text not null unique,
+  created_by int  references people(id),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at    timestamptz,
+  device_id  int,
+  revoked_at timestamptz
+);
+
+-- Signed-in devices: any number per person. Only a hash of the device's secret (its cookie) is kept. label is a short
+-- description like "iPhone · Safari"; via: invite, code (6-digit code from another device) or recovery (owner).
+create table if not exists devices (
+  id           serial primary key,
+  person_id    int  not null references people(id),
+  token_hash   text not null unique,
+  label        text not null default '',
+  via          text not null,
+  created_at   timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  revoked_at   timestamptz
+);
+create index if not exists devices_person on devices (person_id);
+
+-- 6-digit codes to sign in another device of the same person (10 minutes, single use).
+create table if not exists pair_codes (
+  id         serial primary key,
+  person_id  int  not null references people(id),
+  device_id  int  not null references devices(id),
+  code_hash  text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at    timestamptz
+);
+
+-- Manage Store › Activity: invitations, devices, members, orders, access. actor_id null = not signed in.
+-- Kept a year. order_id isn't linked, so the history stays when an order is removed for good.
+create table if not exists admin_log (
+  id        serial primary key,
+  at        timestamptz not null default now(),
+  actor_id  int references people(id),
+  device_id int references devices(id) on delete set null,
+  action    text not null,
+  person_id int references people(id),
+  order_id  int,
+  detail    text
+);
+create index if not exists admin_log_at on admin_log (at);
+
+-- Which signed-in device a notification subscription belongs to (null: turned on before sign-in, or never signed in).
+alter table push_subs add column if not exists device_id int references devices(id) on delete set null;
+-- Who added an order and who deleted it, when they were signed in (null for everything before, never guessed).
+alter table orders add column if not exists created_by_id int references people(id);
+alter table orders add column if not exists deleted_by_id int references people(id);
