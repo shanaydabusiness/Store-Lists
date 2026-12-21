@@ -208,3 +208,22 @@ create table if not exists push_deliveries (
   primary key (key, sub_id)
 );
 create index if not exists push_deliveries_open on push_deliveries (state, next_at) where state in ('pending', 'sending', 'retry');
+
+-- Four more members (December 2026): Caleb, Kadyn, Simon and Logan, added once to the store's own list (the one with
+-- Preston on it; the made-up demo list is left alone), each with their own colour and no orders. The meta key keeps
+-- it from ever running again (even if one of them is later removed by hand), and the name (the primary key) keeps a
+-- duplicate out either way. A new database gets them from seed-data.js instead.
+insert into people (name, bg, fg, position)
+select v.name, v.bg, v.fg, v.pos
+from (values
+  ('Caleb', 'linear-gradient(135deg, #c99a06, #f2cc4f)', '#1c1c1e', 5),
+  ('Kadyn', 'linear-gradient(135deg, #b8139f, #ee5fd0)', '#ffffff', 6),
+  ('Simon', 'linear-gradient(135deg, #55606e, #a3adba)', '#ffffff', 7),
+  ('Logan', 'linear-gradient(135deg, #4f8a10, #a6d94a)', '#1c1c1e', 8)
+) as v(name, bg, fg, pos)
+where exists (select 1 from people where name = 'Preston')
+  and not exists (select 1 from meta where key = 'people_2027_01')
+  and not exists (select 1 from people p where lower(p.name) = lower(v.name))
+on conflict do nothing;
+insert into meta (key, value) select 'people_2027_01', now()::text
+where exists (select 1 from people where name = 'Preston') on conflict (key) do nothing;

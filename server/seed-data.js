@@ -26,7 +26,11 @@ export const PEOPLE = [
     "name": "Isaac",
     "bg": "linear-gradient(135deg, #e8740c, #ffad33)",
     "fg": "#ffffff"
-  }
+  },
+  { "name": "Caleb", "bg": "linear-gradient(135deg, #c99a06, #f2cc4f)", "fg": "#1c1c1e" },
+  { "name": "Kadyn", "bg": "linear-gradient(135deg, #b8139f, #ee5fd0)", "fg": "#ffffff" },
+  { "name": "Simon", "bg": "linear-gradient(135deg, #55606e, #a3adba)", "fg": "#ffffff" },
+  { "name": "Logan", "bg": "linear-gradient(135deg, #4f8a10, #a6d94a)", "fg": "#1c1c1e" }
 ];
 
 export const CATEGORIES = [
