@@ -96,6 +96,11 @@ Two, to every device with notifications on (whatever kinds it chose), set in `se
 - The theme doesn't wait for them: it switches at midnight; the notification follows at 10 AM.
 - `SEASON_PUSH=off` on Railway stops them (takes effect on the next deploy or restart). `SEASON_PUSH=on` forces them
   on anywhere, for a deliberate test against real devices; never set it on a computer by accident.
+- **Check they're armed, without sending anything:** each deploy's log (Railway → the deployment → Deploy Logs)
+  starts with one line: `Seasonal notifications: on. newyear_2027_countdown Dec 26, 2026, 10:00 AM to Dec 27, 2026,
+  12:00 AM; newyear_2027_happy …`. If it says `off on this server`, the server isn't Railway's production
+  environment or `SEASON_PUSH=off` is set. After Jan 1 ends there's no line.
+- Each send logs `Seasonal notification <key>: sent to N of M new devices`.
 - To see what was sent: `select key, value from meta where key like 'push_newyear_2027_%'` (one row per device).
 
 ## How to…

@@ -74,9 +74,16 @@ export async function check(now = new Date(), send = sendTo, env = process.env, 
 // A clock comparison once a minute while any notification is still ahead; stops for good after the last one's day.
 // During a notification's day: a pass at the first minute, then every 10 minutes for devices that turn them on later.
 export function start(cfg = SEASONS) {
-  if (!armed(process.env)) return;
+  const ahead = schedule(cfg).filter((n) => n.enabled && Date.now() < n.to);
+  if (!armed(process.env)) {
+    if (ahead.length) console.log("Seasonal notifications: off on this server (only the live site sends them; SEASON_PUSH=off also stops them).");
+    return;
+  }
   const last = Math.max(0, ...schedule(cfg).filter((n) => n.enabled).map((n) => n.to));
   if (Date.now() >= last) return;
+  // one line in the deploy's log, so the schedule can be checked without sending anything
+  const tz = cfg.timeZone || "America/Indiana/Indianapolis", when = (t) => new Date(t).toLocaleString("en-US", { timeZone: tz, dateStyle: "medium", timeStyle: "short" });
+  console.log(`Seasonal notifications: on. ${ahead.map((n) => `${n.key} ${when(n.from)} to ${when(n.to)}`).join("; ")} (${tz}).`);
   let lastPass = 0;
   const timer = setInterval(() => {
     if (Date.now() >= last) return clearInterval(timer);

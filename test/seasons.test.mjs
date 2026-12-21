@@ -141,6 +141,22 @@ test("notifications go out only on the live site (or when forced on), never from
   assert.equal(sends.length, 0);
 });
 
+test("at startup the server's log says whether notifications are on, and when each one is due, without sending", () => {
+  const cfg = { timeZone: SEASONS.timeZone, demo: { enabled: true, year: 2099, notifications: [
+    { id: "a", at: "2099-01-01T10:00:00-05:00", until: "2099-01-02T00:00:00-05:00" }] } };
+  const logs = [], log = console.log, flag = process.env.SEASON_PUSH;
+  console.log = (...a) => logs.push(a.join(" "));
+  try {
+    process.env.SEASON_PUSH = "off"; seasons.start(cfg);
+    process.env.SEASON_PUSH = "on"; seasons.start(cfg); // nothing is due in 2099, so nothing is checked or sent
+    process.env.SEASON_PUSH = "on"; seasons.start({ timeZone: SEASONS.timeZone }); // nothing scheduled: silent
+  } finally { console.log = log; if (flag === undefined) delete process.env.SEASON_PUSH; else process.env.SEASON_PUSH = flag; }
+  assert.equal(logs.length, 2, logs.join("\n"));
+  assert.match(logs[0], /^Seasonal notifications: off on this server/);
+  assert.equal(logs[1], "Seasonal notifications: on. demo_2099_a Jan 1, 2099, 10:00 AM to Jan 2, 2099, 12:00 AM (America/Indiana/Indianapolis).");
+  assert.equal(sends.length, 0);
+});
+
 test("the schedule: nothing before 10 AM, each one all of its own day, nothing after", () => {
   const due = (s) => seasons.due(T(s)).map((n) => n.id);
   assert.deepEqual(due("2026-12-25T23:59:59-05:00"), []);

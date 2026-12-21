@@ -111,5 +111,8 @@ test("every refresh carries the settings' fingerprint, the same as the page's", 
 });
 
 test("no server sent or tried a notification", () => {
-  for (const srv of [eve, dec26, jan5]) assert.doesNotMatch(srv.log(), /Seasonal notification|Wrapped notification|sent to/i);
+  for (const srv of [eve, dec26, jan5]) assert.doesNotMatch(srv.log(), /Seasonal notification [\w-]+:|notification failed|Wrapped notification|sent to/i);
+  // and said so in its log while any were still ahead
+  for (const srv of [eve, dec26]) assert.match(srv.log(), /Seasonal notifications: off on this server/);
+  assert.doesNotMatch(jan5.log(), /Seasonal notifications:/, "after Jan 1 there's nothing to announce");
 });
