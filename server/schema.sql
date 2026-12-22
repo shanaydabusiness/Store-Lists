@@ -304,3 +304,39 @@ alter table push_subs add column if not exists device_id int references devices(
 -- Who added an order and who deleted it, when they were signed in (null for everything before, never guessed).
 alter table orders add column if not exists created_by_id int references people(id);
 alter table orders add column if not exists deleted_by_id int references people(id);
+
+-- ---------------- Profiles 2.0 (Squad Phase 2): see PROFILES.md ----------------
+-- One row per person who has changed their profile; no row = the default look (their colours and initials).
+-- A person's account name (people.name) never changes: orders, filters and history keep using it. display_name is
+-- only for Squad and profiles. display_key is its comparison form (public/cosmetics.js nameKey), unique, so two
+-- people can't use the same name. theme, accent and frame are ids from public/cosmetics.js. version goes up by one
+-- with each save, so a save made from an out-of-date copy (another device saved first) is noticed.
+create table if not exists profiles (
+  person_id    int primary key references people(id),
+  display_name text,
+  display_key  text,
+  pronouns     text,
+  bio          text,
+  theme        text,
+  accent       text,
+  frame        text,
+  picture_id   int,
+  banner_id    int,
+  version      int not null default 1,
+  updated_at   timestamptz not null default now(),
+  updated_by   int references people(id)
+);
+create unique index if not exists profiles_display_key on profiles (display_key) where display_key is not null;
+
+-- Profile pictures and banners: their own table rather than photos, so photos' clean-up of unused list photos
+-- (including in an older version of the app, if it's ever deployed again) can't remove them. Each is kept only
+-- while a profile points at it: a replaced or removed image is deleted in the same transaction as the change.
+create table if not exists profile_photos (
+  id         serial primary key,
+  person_id  int not null references people(id),
+  slot       text not null check (slot in ('picture', 'banner')),
+  mime       text not null,
+  data       bytea not null,
+  bytes      int not null,
+  created_at timestamptz not null default now()
+);

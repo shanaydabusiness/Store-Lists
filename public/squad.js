@@ -7,8 +7,8 @@
      reload or a Home Screen relaunch opens the same view.
    - A profile is a page in Squad (#squad/Name) with its own history entry, so Back (the button, the browser, a swipe)
      returns to wherever it was opened from, scrolled where it was.
-   - Read-only for now. Profile tabs come from TABS, and the Squad page's sections from its markup, so the editor,
-     achievements, leaderboards and activity are new entries there, not a new layout. */
+   - Phase 2: profiles are personalized (profiles.js) and you can edit your own, signed in (profile-edit.js).
+     Display names show here only; everything about orders keeps the account name. */
 const Squad = (() => {
   const $ = s => document.querySelector(s);
   const VIEWS = ["orders", "stores", "next", "squad"];
@@ -21,6 +21,7 @@ const Squad = (() => {
 
   // Who's using this device: the person signed in (once private access is on), else the name picked here once
   const me = () => (typeof ME !== "undefined" && ME?.name) || remember("me") || null;
+  const P = Profiles, dn = name => P.displayName(name);
   const page = () => nav.profile ? "p:" + nav.profile : nav.view;
   const hashFor = (v, p) => p ? "#squad/" + encodeURIComponent(p) : v === "orders" ? location.pathname + location.search : "#" + v;
   const stateFor = (v, p, extra = {}) => ({ sl: 1, v, p: p || null, tab: p ? nav.tab : null, ...extra });
@@ -126,8 +127,11 @@ const Squad = (() => {
   const sinceOf = list => list.length ? monthName(list[list.length - 1].date.slice(0, 7), true) : null;
   const ago = d => { const n = days(d, TODAY); return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 30 ? `${n} days ago` : n < 365 ? `${Math.round(n / 30)} mo ago` : `${Math.round(n / 365)} yr ago`; };
   // A person's banner comes from their colours (a gradient's two stops, or a single colour)
-  const banner = name => { const c = String(PEOPLE[name]?.[0] || "").match(/#[0-9a-f]{3,8}\b/gi) || ["#3a3a3f"]; return `--pc:${c[0]};--pc2:${c[1] || c[0]}`; };
-  const big = (name, cls) => avatar(name).replace('class="av"', `class="av ${cls}"`);
+  // Phase 2: their banner (a theme, an upload, or their colours) and accent; Phase 1 (look=before): their colours
+  // Their banner (a theme, an upload, or their colours) and accent
+  const banner = name => P.style(name);
+  const big = (name, cls) => P.framed(name, cls);
+  const PEN = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>`;
 
   /* ---------------- the Squad page ---------------- */
   function renderHome() {
@@ -135,33 +139,44 @@ const Squad = (() => {
     const month = TODAY.slice(0, 7), active = new Set(orders.filter(o => o.date.startsWith(month)).map(o => o.by));
     $("#sqSummary").textContent = active.size ? `${active.size} of ${people.length} ordered this month` : "Everyone in the group";
     $("#sqCount").textContent = people.length;
-    $("#sqMe").innerHTML = you && PEOPLE[you] ? meCard(you) : "";
+    $("#sqMe").innerHTML = (you && PEOPLE[you] ? meCard(you) : "") + note(you);
     $("#sqGrid").innerHTML = people.map(n => memberCard(n, n === you)).join("");
   }
   function meCard(name) {
     const list = ordersOf(name), last = list[0];
     return `
-      <button type="button" class="sq-me" data-person="${esc(name)}" style="${banner(name)}" aria-label="Your profile, ${esc(name)}">
+      <div class="sq-me-wrap">
+      <button type="button" class="sq-me" data-person="${esc(name)}" style="${banner(name)}" aria-label="Your profile, ${esc(dn(name))}">
         <span class="sq-me-banner" aria-hidden="true"></span>
         ${big(name, "sq-me-av")}
-        <span class="sq-me-t"><span class="sq-you">You</span><b>${esc(name)}</b>
+        <span class="sq-me-t"><span class="sq-you">You</span><b>${esc(dn(name))}</b>
           <small>${list.length ? `${nOrders(list.length)} · last one ${ago(last.date)}` : "No orders yet"}</small></span>
         <span class="sq-me-go">View profile ${CHEV}</span>
-      </button>`;
+      </button>
+      ${P.canEdit(name) ? `<button type="button" class="sq-me-edit" data-edit="${esc(name)}">${PEN}<span>Edit</span></button>` : ""}
+      </div>`;
   }
+  // Not signed in on this device (while Require sign-in is off), or paused: everyone can look, only you edit yours
+  const note = you => P.viewer() && !P.paused ? ""
+    : P.paused ? `<p class="sq-signed-out"><span>Your account is paused, so your profile can't be changed right now.</span></p>`
+    : you && PEOPLE[you] ? `<p class="sq-signed-out"><span>Sign in on this device with your invitation link to personalize your profile.</span></p>`
+    : `<div class="sq-signed-out"><b>Viewing as a guest</b><span>Sign in with your invitation link to personalize your profile.</span></div>`;
   function memberCard(name, isYou) {
     const list = ordersOf(name), fav = list.length ? favOf(storesOf(list)) : null;
     const line = !list.length ? "No orders yet" : fav.l.length > 1 ? `Shops most at ${esc(fav.store)}` : `Since ${sinceOf(list)}`;
     return `
-      <button type="button" class="sq-card" data-person="${esc(name)}" style="${banner(name)}">
+      <button type="button" class="sq-card" data-person="${esc(name)}" style="${banner(name)}"${dn(name) !== name ? ` aria-label="${esc(dn(name))} (${esc(name)})"` : ""}>
         <span class="sq-card-banner" aria-hidden="true"></span>
         ${big(name, "sq-card-av")}
-        <span class="sq-card-name">${esc(name)}${isYou ? `<i class="sq-you">You</i>` : ""}</span>
+        <span class="sq-card-name">${esc(dn(name))}${isYou ? `<i class="sq-you">You</i>` : ""}</span>
         <span class="sq-card-n num">${list.length ? nOrders(list.length) : "&nbsp;"}</span>
         <span class="sq-card-sub">${line}</span>
       </button>`;
   }
-  $("#sqHome").addEventListener("click", e => { const c = e.target.closest("[data-person]"); if (c) openProfile(c.dataset.person); });
+  $("#sqHome").addEventListener("click", e => {
+    const ed = e.target.closest("[data-edit]"); if (ed) return ProfileEdit.open(ed.dataset.edit);
+    const c = e.target.closest("[data-person]"); if (c) openProfile(c.dataset.person);
+  });
 
   /* ---------------- a profile ---------------- */
   function renderProfile() {
@@ -176,29 +191,35 @@ const Squad = (() => {
       fav.l.length > 1 ? `<span class="pf-badge">Shops most at ${esc(fav.store)}</span>` : "",
     ].join("") : "";
     const tabs = list.length ? `
-      <div class="sq-tabs" role="tablist" aria-label="${esc(name)}'s profile">${TABS.map(([k, l]) =>
+      <div class="sq-tabs" role="tablist" aria-label="${esc(dn(name))}'s profile">${TABS.map(([k, l]) =>
         `<button type="button" role="tab" id="sqTab-${k}" aria-controls="sqPanel" aria-selected="${nav.tab === k}" tabindex="${nav.tab === k ? 0 : -1}" data-tab="${k}">${l}</button>`).join("")}</div>` : "";
     const body = !list.length ? emptyProfile(name, you)
       : nav.tab === "stats" ? statsPanel(name, list, stores)
       : nav.tab === "orders" ? ordersPanel(name, list)
       : overviewPanel(name, list, stores);
+    const p = P.view(name), acct = [dn(name) !== name ? esc(name) : "", p.pronouns ? esc(p.pronouns) : ""].filter(Boolean).join(" · ");
+    const tools = P.canEdit(name) ? `<button type="button" class="sq-edit" data-edit="${esc(name)}">${PEN}<span>Edit profile</span></button>`
+      : P.canModerate(name) && P.isCustom(name) ? `<button type="button" class="sq-mod" data-mod="${esc(name)}" aria-label="Owner tools for ${esc(dn(name))}'s profile"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>` : "";
     $("#sqProfile").innerHTML = `
       <div class="sq-top"><button type="button" class="sq-back" id="sqBack">${BACK}<span>Squad</span></button></div>
       <div class="sq-hero" style="${banner(name)}">
         <div class="sq-banner" aria-hidden="true"></div>
-        ${big(name, "sq-pf-av")}
+        <div class="sq-hero-row">${big(name, "sq-pf-av")}${tools}</div>
         <div class="sq-id">
-          <h2 id="sqName">${esc(name)}${you ? `<i class="sq-you">You</i>` : ""}</h2>
+          <h2 id="sqName">${esc(dn(name))}${you ? `<i class="sq-you">You</i>` : ""}</h2>
+          ${acct ? `<p class="sq-acct">${acct}</p>` : ""}
+          ${p.bio ? `<p class="sq-bio">${esc(p.bio)}</p>` : ""}
           <p>${list.length ? `${nOrders(list.length)} since ${sinceOf(list)}` : "No orders yet"}</p>
           ${badges ? `<div class="pf-badges">${badges}</div>` : ""}
         </div>
       </div>
       ${tabs}
       <div class="sq-panel" id="sqPanel" ${list.length ? `role="tabpanel" aria-labelledby="sqTab-${nav.tab}"` : ""}>${body}</div>`;
+    $("#sqProfile").setAttribute("style", banner(name)); // their accent reaches the tabs and badges too
   }
   const BACK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>`;
   function emptyProfile(name, you) {
-    return `<div class="sq-empty">${big(name, "sq-empty-av")}<strong>${you ? "You haven't" : `${esc(name)} hasn't`} ordered anything yet</strong>
+    return `<div class="sq-empty"><strong>${you ? "You haven't" : `${esc(dn(name))} hasn't`} ordered anything yet</strong>
       <span>${you ? "Your" : "Their"} orders, favorite stores and numbers show up here after the first one.</span>
       ${you ? `<button type="button" class="btn btn-primary" data-act="new">Log an order</button>` : ""}</div>${wrProfileRow(name)}`;
   }
@@ -295,7 +316,7 @@ const Squad = (() => {
     return `
       <div class="sq-otools">
         <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="sqQ" type="search" placeholder="Search ${esc(name)}'s orders" autocomplete="off" value="${esc(ui.q)}" aria-label="Search ${esc(name)}'s orders"></label>
+          <input id="sqQ" type="search" placeholder="Search ${esc(dn(name))}'s orders" autocomplete="off" value="${esc(ui.q)}" aria-label="Search ${esc(dn(name))}'s orders"></label>
         <button type="button" class="btn btn-ghost" id="sqFilter">Filter in Orders</button>
       </div>
       <div id="sqList">${orderList(list)}</div>`;
@@ -322,6 +343,8 @@ const Squad = (() => {
   $("#sqProfile").addEventListener("click", e => {
     const t = e.target;
     if (t.closest("#sqBack")) return closeProfile();
+    const ed = t.closest("[data-edit]"); if (ed) return ProfileEdit.open(ed.dataset.edit);
+    const mo = t.closest("[data-mod]"); if (mo) return ProfileEdit.moderate(mo.dataset.mod);
     const tb = t.closest("[data-tab]"); if (tb) return setTab(tb.dataset.tab);
     const tg = t.closest("[data-tab-go]"); if (tg) return setTab(tg.dataset.tabGo);
     if (t.closest("[data-act=new]")) return openSheet(null, "", { by: nav.profile });
@@ -386,5 +409,6 @@ const Squad = (() => {
     renderProfile();
   }
 
-  return { go, openProfile, closeProfile, render, start, sheetWho, get profile() { return nav.profile; } };
+
+  return { go, openProfile, closeProfile, render, start, sheetWho, get profile() { return nav.profile; }, get view() { return nav.view; } };
 })();

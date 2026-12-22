@@ -61,6 +61,7 @@ async function load() {
   const st = JSON.parse(body);
   PEOPLE = Object.fromEntries(st.people.map(p => [p.name, [p.bg, p.fg]]));
   ME = st.me || null; PRIVATE = !!st.access?.private;
+  Profiles.load(st); // everyone's display name, picture, banner and colours (Squad and profiles)
   if (ME && remember("me") !== ME.name) remember("me", ME.name); // signed in: that's who's using this device
   if (LAST_BY && !PEOPLE[LAST_BY]) LAST_BY = null;
   CATEGORIES = st.categories.map(c => [c.name, c.stores.map(x => x.name)]);
@@ -135,6 +136,7 @@ const personMark = name => {
   return clash ? name[0].toUpperCase() + name[1].toLowerCase() : initials(name);
 };
 const avatar = name => {
+  const pic = Profiles.picture(name); if (pic) return pic; // their own picture (profiles.js), wherever avatars show
   const c = PEOPLE[name];
   const style = c ? `background:${c[0]};color:${c[1]}` : `--h:${hue(name)}`;
   return `<span class="av" style="${style}">${personMark(name)}</span>`;
@@ -561,7 +563,6 @@ function row(o) {
         <div class="meta num">${dates}${o.rating && stepsOf(o).length <= 2 ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${xmark(o)}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}</div>
       </div>
       <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
-      <div class="who" title="${esc(o.by)}" aria-label="Ordered by ${esc(o.by)}">${avatar(o.by)}</div>
       <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
       <div class="amount num">${money.format(o.amount)}</div>
     </button>`;
@@ -1456,12 +1457,6 @@ $("#storeList2").addEventListener("keydown", e => { if (e.key === "Enter" && (e.
 $("#list").addEventListener("click", e => {
   const t = e.target.closest(".mono"); if (!t) return;
   e.stopPropagation(); openStore(orders.find(o => o.id === +t.closest(".row").dataset.id).store);
-}, true);
-// On a computer or tablet, a person's avatar on an order opens their profile, the way a store's logo opens the store
-// (phones show no avatar on the rows)
-$("#list").addEventListener("click", e => {
-  const a = e.target.closest(".who .av"); if (!a) return;
-  e.stopPropagation(); openPerson(orders.find(o => o.id === +a.closest(".row").dataset.id)?.by);
 }, true);
 $("#dClose").addEventListener("click", closeStore);
 $("#drawerBg").addEventListener("click", closeStore);

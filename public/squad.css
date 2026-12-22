@@ -160,9 +160,6 @@ button.sq-rec:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .sq-rec-v { margin-top: 6px; font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sq-rec .stat-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* every row is this person's: the avatar column would only repeat them */
-.sq-profile .row .who { visibility: hidden; }
-
 .sq-otools { display: flex; gap: 10px; align-items: center; }
 .sq-otools .search { flex: 1; min-width: 0; }
 .sq-otools .search input { width: 100%; }
