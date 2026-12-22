@@ -2,6 +2,8 @@
 // (checks, metadata, replace-then-delete), owner resets, paused members, Require sign-in, and that orders and their
 // history don't change. Throwaway database with made-up people (SEED=demo: Maya the owner, Theo, Jules, Rory, Nina);
 // nothing can be sent: SEASON_PUSH and WRAPPED_PUSH are off and Railway's variables are removed.
+// PROFILES_TEST_PG=postgres://… runs the same tests on a real, empty, throwaway Postgres instead of the embedded one
+// (for two saves at once: Postgres runs them truly at the same time). It must be a database made for this.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -18,6 +20,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "store-lists-profiles-"));
 const KEY = "test-recovery-key-0123456789";
 let p, port;
+const PG = process.env.PROFILES_TEST_PG || "";
 
 function browser(ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1") {
   const jar = new Map();
@@ -76,6 +79,7 @@ async function start() {
     const s = net.createServer().once("error", reject).listen(0, "127.0.0.1", () => { const n = s.address().port; s.close(() => resolve(n)); });
   });
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "DATABASE_URL" && k !== "PRIVATE_ACCESS" && !k.startsWith("RAILWAY_")));
+  if (PG) env.DATABASE_URL = PG;
   p = spawn(process.execPath, ["server/index.js"], {
     cwd: root, env: { ...env, PGLITE_DIR: dir, PORT: String(port), SEED: "demo", SEASON_PUSH: "off", WRAPPED_PUSH: "off", OWNER_RECOVERY_KEY: KEY },
     stdio: ["ignore", "pipe", "pipe"],
@@ -156,12 +160,13 @@ test("an out-of-date save is refused, and two saves at once can't both win", asy
   assert.equal((await save(theo, { version: v, bio: "stale" })).status, 409);
 });
 
-test("display names: nobody else's account or display name, whatever the case, spacing or lookalike letters", async () => {
-  for (const name of ["Maya", "MAYA", "M a y a", "Mаya" /* Cyrillic а */, "maya.", "Jules", "jüles"]) {
+test("display names: nobody else's account or display name, whatever the case, spacing, accents or lookalike letters", async () => {
+  for (const name of ["Maya", "MAYA", "M a y a", "Mаya" /* Cyrillic а */, "maya.", "Jules", "jüles", "Mayá", "Ⓜaya"]) {
     const r = await save(nina, { version: await versionOf("Nina"), display: name });
-    if (name === "jüles") { assert.equal(r.status, 200, `${name}: ü is a different letter`); continue; }
     assert.equal(r.status, 400, `${name} should be refused`);
   }
+  // a name that merely contains someone's name is fine
+  assert.equal((await save(nina, { version: await versionOf("Nina"), display: "Mayan" })).status, 200);
   const theirs = await save(nina, { version: await versionOf("Nina"), display: "teddy bear" });
   assert.equal(theirs.status, 400);
   assert.match(theirs.json.error, /Theo already goes by/);
@@ -328,8 +333,9 @@ test("saved profiles survive a restart, and no unused image is left behind", asy
   const st = await stateOf();
   await stop();
   // Look in the database directly while the server is stopped
-  const { PGlite } = await import("@electric-sql/pglite");
-  const db = new PGlite(dir);
+  let db;
+  if (PG) { const { default: pg } = await import("pg"); db = new pg.Client({ connectionString: PG }); await db.connect(); db.close = () => db.end(); }
+  else { const { PGlite } = await import("@electric-sql/pglite"); db = new PGlite(dir); }
   const { rows: photos } = await db.query("select id, slot, bytes from profile_photos order by id");
   const { rows: used } = await db.query("select picture_id, banner_id from profiles");
   const inUse = new Set(used.flatMap((r) => [r.picture_id, r.banner_id]).filter(Boolean));

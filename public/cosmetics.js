@@ -50,7 +50,7 @@
   // Display names: a name nobody else is called. The comparison ignores case, spaces, dots and lookalike letters,
   // so "Ab ram", "ABRAM" and "Аbram" (with a Cyrillic А) all count as Abram.
   const LOOKALIKE = { "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "ɡ": "g", "ⅼ": "l", "ı": "i", "0": "o", "1": "l" };
-  const nameKey = (s) => String(s || "").normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}\p{M}\p{C}]/gu, "")
+  const nameKey = (s) => String(s || "").normalize("NFKD").toLowerCase().replace(/[\s\p{P}\p{S}\p{M}\p{C}]/gu, "")
     .replace(/./gu, (c) => LOOKALIKE[c] || c);
   // Typed text: one line, no control or invisible characters, single spaces, trimmed, at most `max` characters
   const clean = (s, max) => [...String(s ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, " ")

@@ -19,7 +19,7 @@ const ProfileEdit = (() => {
     trash: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>`,
     check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>`,
   };
-  let busy = false, err = "", base = 0, orig = {}; // base: the version of the profile this edit started from
+  let pageY = 0, busy = false, err = "", base = 0, orig = {}; // base: the version of the profile this edit started from
   let name = null, draft = null, saved = "", src = { pic: null, banner: null }, info = { pic: "", banner: "" }, pushed = false, closing = false, prevTab = "profile", compare = false, lastFocus = null;
   const dirty = () => !!draft && JSON.stringify(clean(draft)) !== saved;
   const clean = d => Object.fromEntries(Object.entries(d).filter(([k, v]) => k in P.DEFAULT && v !== P.DEFAULT[k] && v !== "" && v != null));
@@ -37,6 +37,7 @@ const ProfileEdit = (() => {
     src = { pic: null, banner: null }; info = { pic: "", banner: "" }; prevTab = "profile"; compare = false;
     lastFocus = document.activeElement;
     el.innerHTML = shell(); el.hidden = false;
+    pageY = scrollY; // the page behind can't scroll while the editor is open; it's put back where it was after
     document.documentElement.classList.add("pe-open");
     requestAnimationFrame(() => el.classList.add("open"));
     drawAll();
@@ -48,13 +49,14 @@ const ProfileEdit = (() => {
     if (busy) return;
     if (!force && dirty()) return confirmDiscard();
     el.classList.remove("open"); document.documentElement.classList.remove("pe-open");
+    scrollTo(0, pageY);
     setTimeout(() => { if (!el.classList.contains("open")) { el.hidden = true; el.innerHTML = ""; } }, 220);
     if (pushed) { pushed = false; closing = true; history.back(); }
     name = null; draft = null;
     lastFocus?.focus?.({ preventScroll: true });
   }
   addEventListener("popstate", () => {
-    if (closing) { closing = false; return; }
+    if (closing) { closing = false; requestAnimationFrame(() => scrollTo(0, pageY)); return; }
     if (!name) return;
     if (dirty() || busy) { history.pushState({ ...history.state, pe: 1 }, ""); if (!busy) confirmDiscard(); return; } // stay, and ask
     pushed = false; close(true);
@@ -249,8 +251,10 @@ const ProfileEdit = (() => {
   const cmpOn = e => { if (!e.target.closest?.("[data-act=compare]")) return; e.preventDefault(); compare = true; drawPrev(); };
   const cmpOff = () => { if (!compare) return; compare = false; drawPrev(); };
   el.addEventListener("pointerdown", cmpOn); el.addEventListener("pointerup", cmpOff); el.addEventListener("pointercancel", cmpOff); el.addEventListener("pointerleave", cmpOff, true);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && name && !el.hidden && !q(".pe-dlg-bg.open") && Cropper.closed) { e.preventDefault(); close(); }
+  });
   el.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !q(".pe-dlg-bg.open")) { e.preventDefault(); return close(); }
     if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-tap]")) { e.preventDefault(); tapMenu(e.target.dataset.tap, e.target); }
     if (e.key === "Enter" && e.target.id === "peBio") e.preventDefault(); // one paragraph
     if (e.key === "Tab") trap(e, el);
@@ -297,8 +301,7 @@ const ProfileEdit = (() => {
         base = P.versionOf(who);
         err = "Your profile was just changed on another device. Your edits are still here: Save again to use them.";
       } else err = e.message || "Couldn't save. Your changes are still here; try again.";
-      if (name === who) { drawErr(); syncSave(); q("#peErr").scrollIntoView?.({ block: "nearest" }); }
-      toast(err, "warn");
+      if (name === who) { drawErr(); syncSave(); } // shown at the top of the editor (a toast would cover the choices)
     }
   }
 
@@ -382,7 +385,12 @@ const ProfileEdit = (() => {
       <div class="${list ? "pe-dlg-list" : "c-actions"}">${list ? "" : `<button type="button" class="btn btn-ghost" data-i="-1">${cancel}</button>`}${actions.map((a, i) => `<button type="button" class="btn ${list ? "btn-ghost " : ""}${a.cls || (list ? "" : "btn-primary")}" data-i="${i}">${a.label}</button>`).join("")}
       ${list ? `<button type="button" class="btn btn-ghost pe-dlg-close" data-i="-1">${cancel}</button>` : ""}</div></div>`;
     dlg.classList.add("open");
-    const done = i => { dlg.classList.remove("open"); dlg.onclick = dlg.onkeydown = null; (back || q(".pe-save", el))?.focus?.({ preventScroll: true }); if (i >= 0) actions[i].run(); };
+    const done = i => {
+      dlg.classList.remove("open"); dlg.onclick = dlg.onkeydown = null;
+      const to = [back, q(".pe-save:not([disabled])", el), q("#peTitle", el)].find(x => x?.isConnected);
+      to?.focus?.({ preventScroll: true });
+      if (i >= 0) actions[i].run();
+    };
     dlg.onclick = e => { const b = e.target.closest("[data-i]"); if (b) done(+b.dataset.i); else if (e.target === dlg) done(-1); };
     dlg.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); done(-1); } if (e.key === "Tab") trap(e, dlg); };
     setTimeout(() => q("[data-i]:not([data-i='-1'])", dlg)?.focus(), 30);
@@ -561,5 +569,5 @@ const Cropper = (() => {
     if (size(data) > max) return resolve({ error: "That photo is too detailed to save small enough. Try another one." });
     resolve({ data, w, h, type, bytes: size(data), crop: { x: st.x, y: st.y, z: st.z, s0: st.s0 } });
   }
-  return { open };
+  return { open, get closed() { return el.hidden; } };
 })();
