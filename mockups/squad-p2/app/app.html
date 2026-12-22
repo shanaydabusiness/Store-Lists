@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Store Lists · Squad Phase 2 prototype</title>
+<meta name="claude:search" content="A clickable preview of a dark order-tracker web app's new navigation: a floating bottom dock on phones, a Squad page with member cards and read-only member profiles with Overview, Statistics and Orders tabs. Runs the app's real code with made-up sample data; nothing is saved. Also a mobile app prototype or tab bar demo.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<!-- Opened from the Home Screen it runs full-screen like an app (needed for notifications on iPhone) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Store Lists">
+<!-- The app draws behind the status bar; the solid top bar extends up behind the clock (see .bar in styles.css). -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#161618">
+<meta name="description" content="Log orders, rate stores and plan the next haul together.">
+<!-- Link previews (iMessage, Discord, Telegram, etc.).  is filled in by the server. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Store Lists">
+<meta property="og:description" content="Log orders, rate stores and plan the next haul together.">
+<meta property="og:url" content="/">
+<meta property="og:image" content="/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Squiggas: Where to shop.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="squad.css">
+<link rel="stylesheet" href="p2.css">
+<!-- Seasonal themes: season.js loads Christmas or New Year's only while it is on. The server lists their files and
+     every seasonal window here, with its own time (season-config.js), so a wrong phone clock can't change the season. -->
+<script>
+/* Preview only: the real app's files, with made-up data and nothing saved. Every /api/ call is answered here. */
+(() => {
+  const STATE = {"people":[{"name":"Abram","bg":"linear-gradient(135deg, #7d5cff, #bf5af2)","fg":"#ffffff"},{"name":"Alex","bg":"linear-gradient(135deg, #12a150, #2fc79a)","fg":"#ffffff"},{"name":"Jaxon","bg":"linear-gradient(135deg, #e6335a, #ff6b8b)","fg":"#ffffff"},{"name":"Preston","bg":"linear-gradient(135deg, #0a84ff, #40c8e0)","fg":"#ffffff"},{"name":"Isaac","bg":"linear-gradient(135deg, #e8740c, #ffad33)","fg":"#ffffff"},{"name":"Caleb","bg":"linear-gradient(135deg, #c99a06, #f2cc4f)","fg":"#ffffff"},{"name":"Kadyn","bg":"linear-gradient(135deg, #b8139f, #ee5fd0)","fg":"#ffffff"},{"name":"Simon","bg":"linear-gradient(135deg, #55606e, #a3adba)","fg":"#ffffff"},{"name":"Logan","bg":"linear-gradient(135deg, #4f8a10, #a6d94a)","fg":"#ffffff"}],"categories":[{"id":1,"name":"Clothing","stores":[{"id":1,"name":"Abercrombie & Fitch","domain":"abercrombie.com","added":null},{"id":2,"name":"Acne Studios","domain":"acnestudios.com","added":null},{"id":3,"name":"Banana Republic","domain":"bananarepublic.com","added":null},{"id":4,"name":"Buck Mason","domain":"buckmason.com","added":null},{"id":5,"name":"Calvin Klein","domain":"calvinklein.us","added":null},{"id":6,"name":"Comfrt","domain":"comfrt.com","added":null},{"id":7,"name":"Elwood","domain":"elwoodclothing.com","added":null},{"id":8,"name":"Fanatics","domain":"fanatics.com","added":null},{"id":9,"name":"Gap","domain":"gap.com","added":null},{"id":10,"name":"H&M","domain":"hm.com","added":null},{"id":11,"name":"Hollister","domain":"hollisterco.com","added":null},{"id":12,"name":"J.Crew","domain":"jcrew.com","added":null},{"id":13,"name":"Levi's","domain":"levi.com","added":null},{"id":14,"name":"Macy's","domain":"macys.com","added":null},{"id":15,"name":"Madewell","domain":"madewell.com","added":null},{"id":16,"name":"mnml","domain":"mnml.la","added":null},{"id":91,"name":"Quince","domain":"quince.com","added":"2026-12-22T03:52:48.686Z"},{"id":17,"name":"Ralph Lauren","domain":"ralphlauren.com","added":null},{"id":18,"name":"Skims","domain":"skims.com","added":null},{"id":19,"name":"True Classic","domain":"trueclassictees.com","added":null},{"id":20,"name":"Uniqlo","domain":"uniqlo.com","added":null},{"id":21,"name":"Urban Outfitters","domain":"urbanoutfitters.com","added":null},{"id":22,"name":"Vineyard Vines","domain":"vineyardvines.com","added":null},{"id":23,"name":"Zara","domain":"zara.com","added":null}]},{"id":2,"name":"Shoes & Accessories","stores":[{"id":24,"name":"Adidas","domain":"adidas.com","added":null},{"id":25,"name":"Allbirds","domain":"allbirds.com","added":null},{"id":26,"name":"Asics","domain":"asics.com","added":null},{"id":27,"name":"Birkenstock","domain":"birkenstock.com","added":null},{"id":28,"name":"Bombas","domain":"bombas.com","added":null},{"id":29,"name":"Boot Barn","domain":"bootbarn.com","added":null},{"id":30,"name":"Brooks Running","domain":"brooksrunning.com","added":null},{"id":31,"name":"Coach","domain":"coach.com","added":null},{"id":32,"name":"New Balance","domain":"newbalance.com","added":null},{"id":33,"name":"Nike","domain":"nike.com","added":null},{"id":34,"name":"Olukai","domain":"olukai.com","added":null},{"id":35,"name":"Pandora","domain":"pandora.net","added":null},{"id":36,"name":"SNKRS","domain":"nike.com","added":null},{"id":37,"name":"Swarovski","domain":"swarovski.com","added":null},{"id":38,"name":"Timberland","domain":"timberland.com","added":null}]},{"id":3,"name":"Electronics & Tech","stores":[{"id":39,"name":"B&H Photo","domain":"bhphotovideo.com","added":null},{"id":40,"name":"Back Market","domain":"backmarket.com","added":null},{"id":41,"name":"Corsair","domain":"corsair.com","added":null},{"id":42,"name":"Govee","domain":"govee.com","added":null},{"id":43,"name":"HyperX","domain":"hyperx.com","added":null},{"id":44,"name":"Keychron","domain":"keychron.com","added":null},{"id":45,"name":"Logitech","domain":"logitech.com","added":null},{"id":46,"name":"Meta","domain":"meta.com","added":null},{"id":47,"name":"OHsnap","domain":"ohsnap.com","added":null},{"id":48,"name":"Oura","domain":"ouraring.com","added":null},{"id":49,"name":"Quad Lock","domain":"quadlockcase.com","added":null},{"id":50,"name":"Sonos","domain":"sonos.com","added":null},{"id":51,"name":"Sony","domain":"sony.com","added":null},{"id":52,"name":"SteelSeries","domain":"steelseries.com","added":null}]},{"id":4,"name":"Outdoor & Activewear","stores":[{"id":53,"name":"Alo Yoga","domain":"aloyoga.com","added":null},{"id":54,"name":"Arc'teryx","domain":"arcteryx.com","added":null},{"id":55,"name":"Benchmade","domain":"benchmade.com","added":null},{"id":56,"name":"DFYNE","domain":"dfyne.com","added":null},{"id":57,"name":"Gymshark","domain":"gymshark.com","added":null},{"id":58,"name":"Lululemon","domain":"lululemon.com","added":null},{"id":59,"name":"O'Neill","domain":"oneill.com","added":null},{"id":60,"name":"Patagonia","domain":"patagonia.com","added":null},{"id":61,"name":"Salomon","domain":"salomon.com","added":null},{"id":62,"name":"The North Face","domain":"thenorthface.com","added":null},{"id":95,"name":"TYR","domain":"tyr.com","added":"2026-12-22T03:52:48.686Z"}]},{"id":5,"name":"Sports & Golf","stores":[{"id":63,"name":"Callaway","domain":"callawaygolf.com","added":null},{"id":64,"name":"Dick's Sporting Goods","domain":"dickssportinggoods.com","added":null},{"id":65,"name":"Golf Galaxy","domain":"golfgalaxy.com","added":null},{"id":66,"name":"Titleist","domain":"titleist.com","added":null}]},{"id":6,"name":"Beauty & Wellness","stores":[{"id":67,"name":"Aesop","domain":"aesop.com","added":null},{"id":68,"name":"Carpe","domain":"mycarpe.com","added":null},{"id":69,"name":"Chanel","domain":"chanel.com","added":null},{"id":70,"name":"FragranceNet","domain":"fragrancenet.com","added":null},{"id":71,"name":"iHerb","domain":"iherb.com","added":null},{"id":92,"name":"Manscaped","domain":"manscaped.com","added":"2026-12-22T03:52:48.686Z"},{"id":72,"name":"Sephora","domain":"sephora.com","added":null},{"id":73,"name":"Ultima","domain":"ultimareplenisher.com","added":null}]},{"id":7,"name":"Suits & Menswear","stores":[{"id":74,"name":"Bonobos","domain":"bonobos.com","added":null},{"id":75,"name":"Brooks Brothers","domain":"brooksbrothers.com","added":null},{"id":76,"name":"Peter Millar","domain":"petermillar.com","added":null},{"id":77,"name":"Suitsupply","domain":"suitsupply.com","added":null}]},{"id":8,"name":"Eyewear","stores":[{"id":78,"name":"Oakley","domain":"oakley.com","added":null},{"id":79,"name":"Ray-Ban","domain":"ray-ban.com","added":null}]},{"id":9,"name":"Home & Office","stores":[{"id":80,"name":"Bed Bath & Beyond","domain":"bedbathandbeyond.com","added":null},{"id":81,"name":"Brooklinen","domain":"brooklinen.com","added":null},{"id":94,"name":"Hatch Sleep","domain":"hatch.co","added":"2026-12-22T03:52:48.686Z"},{"id":82,"name":"Hedley & Bennett","domain":"hedleyandbennett.com","added":null},{"id":83,"name":"Nectar Sleep","domain":"nectarsleep.com","added":null},{"id":90,"name":"Oasis Lighting","domain":null,"added":"2026-12-22T03:52:48.686Z"},{"id":84,"name":"Staples","domain":"staples.com","added":null},{"id":93,"name":"The Framery","domain":null,"added":"2026-12-22T03:52:48.686Z"}]},{"id":10,"name":"Auto","stores":[{"id":85,"name":"RockAuto","domain":"rockauto.com","added":null},{"id":86,"name":"Valvetronic","domain":"valvetronicdesigns.com","added":null}]},{"id":11,"name":"Marketplaces","stores":[{"id":87,"name":"Amazon","domain":"amazon.com","added":null},{"id":88,"name":"eBay","domain":"ebay.com","added":null},{"id":89,"name":"Instacart","domain":"instacart.com","added":null}]}],"orders":[{"id":71,"store":"Target","amount":27.4,"date":"2026-12-19","status":"ordered","by":"Kadyn","steps":[{"id":107,"s":"ordered","on":"2026-12-19","at":1797911606482}]},{"id":1,"store":"Zara","amount":115.22,"date":"2026-12-16","status":"credited","by":"Jaxon","resolved":"2026-12-20","steps":[{"id":1,"s":"ordered","on":"2026-12-16","at":1797911568573},{"id":2,"s":"credited","on":"2026-12-20","at":1797911568573}]},{"id":70,"store":"Uniqlo","amount":64,"date":"2026-12-15","status":"ordered","by":"Caleb","steps":[{"id":106,"s":"ordered","on":"2026-12-15","at":1797911606481}]},{"id":3,"store":"Zara","amount":282.97,"date":"2026-12-06","status":"shipped","by":"Alex","steps":[{"id":5,"s":"ordered","on":"2026-12-06","at":1797911568573},{"id":6,"s":"shipped","at":1797911568573}]},{"id":2,"store":"Skims","amount":253.45,"date":"2026-12-06","status":"credited","by":"Abram","resolved":"2026-12-09","steps":[{"id":3,"s":"ordered","on":"2026-12-06","at":1797911568573},{"id":4,"s":"credited","on":"2026-12-09","at":1797911568573}]},{"id":4,"store":"Uniqlo","amount":357.93,"date":"2026-12-04","status":"credited","by":"Isaac","resolved":"2026-12-12","steps":[{"id":7,"s":"ordered","on":"2026-12-04","at":1797911568573},{"id":8,"s":"credited","on":"2026-12-12","at":1797911568573}]},{"id":67,"store":"Nike","amount":129.99,"date":"2026-12-03","status":"shipped","by":"Caleb","steps":[{"id":100,"s":"ordered","on":"2026-12-03","at":1797911606479},{"id":101,"s":"shipped","at":1797911606479}]},{"id":5,"store":"Gap","amount":88.74,"date":"2026-11-25","status":"shipped","by":"Jaxon","steps":[{"id":9,"s":"ordered","on":"2026-11-25","at":1797911568573},{"id":10,"s":"shipped","at":1797911568573}]},{"id":6,"store":"Lululemon","amount":43.78,"date":"2026-11-24","status":"failed","by":"Alex","resolved":"2026-12-01","steps":[{"id":11,"s":"ordered","on":"2026-11-24","at":1797911568573},{"id":12,"s":"failed","on":"2026-12-01","at":1797911568573}]},{"id":68,"store":"Amazon","amount":42.5,"date":"2026-11-18","status":"delivered","by":"Caleb","resolved":"2026-11-21","steps":[{"id":102,"s":"ordered","on":"2026-11-18","at":1797911606480},{"id":103,"s":"delivered","on":"2026-11-21","at":1797911606480}]},{"id":7,"store":"Banana Republic","amount":159.61,"date":"2026-11-11","status":"delivered","by":"Abram","steps":[{"id":13,"s":"ordered","on":"2026-11-11","at":1797911568573},{"id":14,"s":"delivered","at":1797911568573}]},{"id":8,"store":"Skims","amount":95.29,"date":"2026-11-03","status":"exchange","by":"Abram","resolved":"2026-11-06","steps":[{"id":15,"s":"ordered","on":"2026-11-03","at":1797911568573},{"id":16,"s":"exchange","on":"2026-11-06","at":1797911568573}]},{"id":9,"store":"H&M","amount":223.17,"date":"2026-11-02","status":"delivered","by":"Jaxon","steps":[{"id":17,"s":"ordered","on":"2026-11-02","at":1797911568573},{"id":18,"s":"delivered","at":1797911568573}]},{"id":10,"store":"Bombas","amount":183.39,"date":"2026-10-12","status":"credited","by":"Alex","resolved":"2026-10-19","steps":[{"id":19,"s":"ordered","on":"2026-10-12","at":1797911568573},{"id":20,"s":"credited","on":"2026-10-19","at":1797911568573}]},{"id":69,"store":"Amazon","amount":18.25,"date":"2026-10-02","status":"credited","by":"Caleb","resolved":"2026-10-09","steps":[{"id":104,"s":"ordered","on":"2026-10-02","at":1797911606481},{"id":105,"s":"credited","on":"2026-10-09","at":1797911606481}]},{"id":11,"store":"Gap","amount":300.65,"date":"2026-09-26","status":"credited","by":"Isaac","resolved":"2026-10-03","steps":[{"id":21,"s":"ordered","on":"2026-09-26","at":1797911568573},{"id":22,"s":"credited","on":"2026-10-03","at":1797911568573}]},{"id":12,"store":"The North Face","amount":397.89,"date":"2026-09-12","status":"credited","by":"Preston","resolved":"2026-09-16","steps":[{"id":23,"s":"ordered","on":"2026-09-12","at":1797911568573},{"id":24,"s":"credited","on":"2026-09-16","at":1797911568573}]},{"id":13,"store":"Urban Outfitters","amount":170.48,"date":"2026-08-15","status":"credited","by":"Preston","resolved":"2026-08-21","steps":[{"id":25,"s":"ordered","on":"2026-08-15","at":1797911568573},{"id":26,"s":"credited","on":"2026-08-21","at":1797911568573}]},{"id":14,"store":"The North Face","amount":182.82,"date":"2026-08-14","status":"credited","by":"Preston","resolved":"2026-08-21","steps":[{"id":27,"s":"ordered","on":"2026-08-14","at":1797911568573},{"id":28,"s":"credited","on":"2026-08-21","at":1797911568573}]},{"id":15,"store":"Banana Republic","amount":369.56,"date":"2026-08-12","status":"credited","by":"Isaac","resolved":"2026-08-19","steps":[{"id":29,"s":"ordered","on":"2026-08-12","at":1797911568573},{"id":30,"s":"credited","on":"2026-08-19","at":1797911568573}]},{"id":16,"store":"J.Crew","amount":200.8,"date":"2026-07-21","status":"failed","by":"Abram","resolved":"2026-07-26","steps":[{"id":31,"s":"ordered","on":"2026-07-21","at":1797911568573},{"id":32,"s":"failed","on":"2026-07-26","at":1797911568573}]},{"id":17,"store":"Skims","amount":350.68,"date":"2026-07-17","status":"credited","by":"Preston","resolved":"2026-07-25","steps":[{"id":33,"s":"ordered","on":"2026-07-17","at":1797911568573},{"id":34,"s":"credited","on":"2026-07-25","at":1797911568573}]},{"id":18,"store":"Skims","amount":153.2,"date":"2026-07-13","status":"failed","by":"Abram","resolved":"2026-07-16","steps":[{"id":35,"s":"ordered","on":"2026-07-13","at":1797911568573},{"id":36,"s":"failed","on":"2026-07-16","at":1797911568573}]},{"id":19,"store":"Target","amount":192.62,"date":"2026-07-05","status":"credited","by":"Alex","resolved":"2026-07-09","steps":[{"id":37,"s":"ordered","on":"2026-07-05","at":1797911568573},{"id":38,"s":"credited","on":"2026-07-09","at":1797911568573}]},{"id":20,"store":"Urban Outfitters","amount":182.88,"date":"2026-06-27","status":"credited","by":"Jaxon","resolved":"2026-07-04","steps":[{"id":39,"s":"ordered","on":"2026-06-27","at":1797911568573},{"id":40,"s":"credited","on":"2026-07-04","at":1797911568573}]},{"id":21,"store":"Gap","amount":304.56,"date":"2026-05-24","status":"credited","by":"Alex","resolved":"2026-05-29","steps":[{"id":41,"s":"ordered","on":"2026-05-24","at":1797911568573},{"id":42,"s":"credited","on":"2026-05-29","at":1797911568573}]},{"id":22,"store":"Madewell","amount":268.93,"date":"2026-04-21","status":"exchange","by":"Isaac","resolved":"2026-04-27","steps":[{"id":43,"s":"ordered","on":"2026-04-21","at":1797911568573},{"id":44,"s":"exchange","on":"2026-04-27","at":1797911568573}]},{"id":23,"store":"Lululemon","amount":180.92,"date":"2026-04-16","status":"delivered","by":"Preston","steps":[{"id":45,"s":"ordered","on":"2026-04-16","at":1797911568573},{"id":46,"s":"delivered","at":1797911568573}]},{"id":24,"store":"The North Face","amount":240.65,"date":"2026-04-12","status":"delivered","by":"Preston","steps":[{"id":47,"s":"ordered","on":"2026-04-12","at":1797911568573},{"id":48,"s":"delivered","at":1797911568573}]},{"id":25,"store":"Target","amount":279.19,"date":"2026-03-25","status":"credited","by":"Isaac","resolved":"2026-03-30","steps":[{"id":49,"s":"ordered","on":"2026-03-25","at":1797911568573},{"id":50,"s":"credited","on":"2026-03-30","at":1797911568573}]},{"id":26,"store":"Bombas","amount":82.61,"date":"2026-03-24","status":"credited","by":"Jaxon","resolved":"2026-03-29","steps":[{"id":51,"s":"ordered","on":"2026-03-24","at":1797911568573},{"id":52,"s":"credited","on":"2026-03-29","at":1797911568573}]},{"id":27,"store":"Uniqlo","amount":286.21,"date":"2026-03-11","status":"credited","by":"Jaxon","resolved":"2026-03-18","steps":[{"id":53,"s":"ordered","on":"2026-03-11","at":1797911568573},{"id":54,"s":"credited","on":"2026-03-18","at":1797911568573}]},{"id":28,"store":"Gap","amount":247.88,"date":"2026-02-14","status":"failed","by":"Isaac","resolved":"2026-02-21","steps":[{"id":55,"s":"ordered","on":"2026-02-14","at":1797911568573},{"id":56,"s":"failed","on":"2026-02-21","at":1797911568573}]},{"id":29,"store":"Nike","amount":138.18,"date":"2026-02-06","status":"credited","by":"Preston","resolved":"2026-02-10","steps":[{"id":57,"s":"ordered","on":"2026-02-06","at":1797911568573},{"id":58,"s":"credited","on":"2026-02-10","at":1797911568573}]},{"id":31,"store":"Uniqlo","amount":364.02,"date":"2026-01-25","status":"credited","by":"Abram","resolved":"2026-02-02","steps":[{"id":61,"s":"ordered","on":"2026-01-25","at":1797911568573},{"id":62,"s":"credited","on":"2026-02-02","at":1797911568573}]},{"id":30,"store":"Zara","amount":302.57,"date":"2026-01-25","status":"delivered","by":"Jaxon","steps":[{"id":59,"s":"ordered","on":"2026-01-25","at":1797911568573},{"id":60,"s":"delivered","at":1797911568573}]},{"id":32,"store":"Levi's","amount":51.78,"date":"2026-01-21","status":"credited","by":"Abram","resolved":"2026-01-28","steps":[{"id":63,"s":"ordered","on":"2026-01-21","at":1797911568573},{"id":64,"s":"credited","on":"2026-01-28","at":1797911568573}]},{"id":33,"store":"Bombas","amount":319.89,"date":"2026-01-12","status":"credited","by":"Preston","resolved":"2026-01-16","steps":[{"id":65,"s":"ordered","on":"2026-01-12","at":1797911568573},{"id":66,"s":"credited","on":"2026-01-16","at":1797911568573}]},{"id":34,"store":"Madewell","amount":144.73,"date":"2026-01-09","status":"credited","by":"Alex","resolved":"2026-01-13","steps":[{"id":67,"s":"ordered","on":"2026-01-09","at":1797911568573},{"id":68,"s":"credited","on":"2026-01-13","at":1797911568573}]},{"id":35,"store":"J.Crew","amount":373.19,"date":"2026-01-07","status":"exchange","by":"Jaxon","resolved":"2026-01-15","steps":[{"id":69,"s":"ordered","on":"2026-01-07","at":1797911568573},{"id":70,"s":"exchange","on":"2026-01-15","at":1797911568573}]},{"id":36,"store":"Nike","amount":43.42,"date":"2026-01-04","status":"credited","by":"Preston","resolved":"2026-01-07","steps":[{"id":71,"s":"ordered","on":"2026-01-04","at":1797911568573},{"id":72,"s":"credited","on":"2026-01-07","at":1797911568573}]},{"id":37,"store":"Urban Outfitters","amount":216.17,"date":"2026-01-01","status":"credited","by":"Preston","resolved":"2026-01-05","steps":[{"id":73,"s":"ordered","on":"2026-01-01","at":1797911568573},{"id":74,"s":"credited","on":"2026-01-05","at":1797911568573}]}],"plans":[],"budgets":{},"followUps":[],"activity":[{"id":6,"k":"store","at":1797911568686,"store":"TYR","cat":"Outdoor & Activewear"},{"id":5,"k":"store","at":1797911568686,"store":"Hatch Sleep","cat":"Home & Office"},{"id":4,"k":"store","at":1797911568686,"store":"The Framery","cat":"Home & Office"},{"id":3,"k":"store","at":1797911568686,"store":"Manscaped","cat":"Beauty & Wellness"},{"id":2,"k":"store","at":1797911568686,"store":"Quince","cat":"Clothing"},{"id":1,"k":"store","at":1797911568686,"store":"Oasis Lighting","cat":"Home & Office"}],"deleted":0};
+  try { delete window.PushManager; } catch (e) {}
+  try { localStorage.setItem("me", "Preston"); localStorage.setItem("pushCardSeen", "1"); } catch (e) {}
+  const real = window.fetch.bind(window);
+  const json = (b, st = 200, h = {}) => new Response(JSON.stringify(b), { status: st, headers: { "content-type": "application/json", ...h } });
+  window.fetch = (u, o = {}) => {
+    const url = typeof u === "string" ? u : u.url, m = (o.method || "GET").toUpperCase();
+    if (!/^\/api\//.test(url)) return real(u, o);
+    if (m === "GET" && url.startsWith("/api/state")) return Promise.resolve(json(STATE, 200, { "x-server-now": String(Date.now()) }));
+    if (m === "GET") return Promise.resolve(json({ error: "Not in the preview." }, 404));
+    return Promise.resolve(json({ error: "This is a preview with made-up data: nothing is saved." }, 400));
+  };
+})();
+</script>
+<script>var ME = null; /* who is signed in: set by profiles.js (Phase 1B identity) */</script>
+<script src="season.js"></script>
+</head>
+<body>
+<div style="position:fixed;top:0;left:0;right:0;z-index:100;pointer-events:none;text-align:center;font:600 11px/1 -apple-system,system-ui,sans-serif;color:#fff"><span style="display:inline-block;margin-top:calc(env(safe-area-inset-top,0px) + 2px);padding:3px 8px;border-radius:0 0 8px 8px;background:#ff9f0a;color:#1c1c1e">Prototype · sample data · nothing is saved</span></div>
+
+<header class="bar">
+  <div class="wrap">
+    <button type="button" class="brand" id="brandBtn" title="Notifications" aria-label="Store Lists: notification settings">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+      </div>
+      <span>Store Lists</span>
+    </button>
+    <nav class="seg" aria-label="Sections">
+      <button data-view="orders" aria-pressed="true">Orders</button>
+      <button data-view="stores" aria-pressed="false">Stores</button>
+      <button data-view="next" aria-pressed="false">Up Next</button>
+      <button data-view="squad" aria-pressed="false">Squad</button>
+    </nav>
+    <div class="bar-end">
+      <button class="btn btn-primary new" id="newBtn" title="New order (N)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="lbl">New Order</span><kbd>N</kbd>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ORDERS -->
+  <section id="view-orders" class="wrap">
+    <div class="hero hero-row">
+      <div>
+        <p class="eyebrow" id="today"></p>
+        <h1>Orders</h1>
+      </div>
+      <div class="hero-pills">
+      <!-- Updates: what everyone else changed since this device last looked (only while something is new) -->
+      <button type="button" class="fu-pill up-pill" id="upPill" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="lbl">Updates</span><span class="fu-pill-n" id="upPillN"></span></button>
+      <!-- Follow-ups: this button normally; the strip below instead while one is overdue -->
+      <button type="button" class="fu-pill" id="fuPill" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>Follow up<span class="fu-pill-n" id="fuPillN"></span></button>
+      </div>
+    </div>
+
+    <button type="button" class="fu-strip" id="fuStrip" hidden>
+      <span class="fu-ic big"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg></span>
+      <span class="fu-strip-t"><b id="fuStripTitle"></b><small id="fuStripSub"></small></span><svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+
+    <div class="push-card" id="pushCard" hidden>
+      <div class="push-card-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+      </div>
+      <div class="push-card-text">
+        <strong>Get notified about new orders</strong>
+        <span>Fulfilled, failed and exchanged orders and new stores too. Change it any time by tapping the logo.</span>
+      </div>
+      <div class="push-card-actions">
+        <button type="button" class="btn btn-ghost" id="pushCardLater">Not now</button>
+        <button type="button" class="btn btn-primary" id="pushCardOn">Turn on</button>
+      </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="toolbar">
+      <div class="filters" id="filters" role="group" aria-label="Filter orders"></div>
+      <div class="tool-end">
+        <div id="sortWrap"></div>
+        <label class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Search stores or people" autocomplete="off">
+        </label>
+      </div>
+    </div>
+
+    <div class="fsum" id="fsum" hidden></div>
+    <div class="fmenu-bg" id="fmenuBg"></div>
+    <div class="fmenu" id="fmenu" role="menu" hidden></div>
+
+    <div id="list"></div>
+    <div class="trash-wrap" id="trashWrap" hidden><button type="button" class="linkbtn" id="trashLink"></button></div>
+  </section>
+
+  <!-- STORES -->
+  <section id="view-stores" class="wrap" hidden>
+    <div class="stores-hero">
+      <p class="eyebrow">The List</p>
+      <h1>Where to <span class="gradtext">shop.</span></h1>
+      <p class="sub" id="storeCount"></p>
+      <div class="cats" id="cats"></div>
+    </div>
+    <div class="stores-tools">
+      <span class="tools-spacer" aria-hidden="true"></span>
+      <div class="tools-mid">
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="sq" type="search" placeholder="Find a store" autocomplete="off">
+      </label>
+      <span class="legend"><i></i>Ordered from in the last 30 days</span>
+      <button type="button" class="legend legend-btn" id="legendNew" hidden><i class="fresh"></i>Added in the last 30 days</button>
+      </div>
+      <button type="button" class="btn btn-ghost manage-btn" id="storesBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        Stores
+      </button>
+    </div>
+    <div class="cards" id="cards"></div>
+    <p class="foot">Tap a store to see its orders and ratings</p>
+  </section>
+  <!-- UP NEXT -->
+  <section id="view-next" class="wrap" hidden>
+    <div class="hero">
+      <p class="eyebrow" id="nextSummary"></p>
+      <h1>Up Next</h1>
+    </div>
+    <div class="pls-grid" id="plans"></div>
+    <p class="foot">Type a store and press return · commas add several · everyone can see every list</p>
+  </section>
+  <!-- SQUAD: everyone, and each person's profile (squad.js) -->
+  <section id="view-squad" class="wrap" hidden>
+    <div id="sqHome">
+      <div class="hero">
+        <p class="eyebrow" id="sqSummary"></p>
+        <h1>Squad</h1>
+      </div>
+      <div id="sqMe"></div>
+      <div class="group-head sq-head"><h2>Members</h2><span class="num" id="sqCount"></span></div>
+      <div class="sq-grid" id="sqGrid"></div>
+    </div>
+    <div class="sq-profile" id="sqProfile" hidden></div>
+  </section>
+</main>
+
+<!-- New / edit order sheet -->
+<!-- A card's breakdown (Orders). Before the order sheet so an order opened from here shows on top of it. -->
+<div class="backdrop" id="statBackdrop">
+  <div class="sheet stat-sheet" role="dialog" aria-modal="true" aria-labelledby="statTitle">
+    <div class="sheet-head">
+      <div><h3 id="statTitle"></h3><p class="sheet-sub" id="statSub"></p></div>
+      <button type="button" class="icon-btn" id="statClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="stat-body" id="statBody"></div>
+    <div class="stat-foot" id="statFoot" hidden></div>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop">
+  <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" autocomplete="off">
+    <div class="sheet-head">
+      <h3 id="sheetTitle">New Order</h3>
+      <button type="button" class="icon-btn" id="closeBtn" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <label class="amount-input">
+      <span>$</span><input id="fAmount" inputmode="decimal" placeholder="0.00" aria-label="Amount">
+    </label>
+
+    <div class="fgroup">
+      <label class="frow"><span>Store</span><input id="fStore" placeholder="Where'd you order?" list="storeList"></label>
+      <label class="frow"><span>Date</span><input id="fDate" type="date"></label>
+      <button type="button" class="frow by-row" id="byBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="byMenu">
+        <span>Ordered by</span><span class="by-val"><span id="byVal"></span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+      </button>
+      <div class="by-menu" id="byMenu" role="listbox" aria-label="Ordered by" hidden></div>
+    </div>
+    <datalist id="storeList"></datalist>
+
+    <div class="flabel">Status</div>
+    <div class="status-pick" id="fStatus" role="group" aria-label="Status"></div>
+    <div class="reveal" id="resolveWrap">
+      <div>
+        <div class="fgroup">
+          <label class="resolve-row" id="resolveRow"><span id="resolveLabel">Delivered on</span><input id="fResolved" type="date"></label>
+          <div class="resolve-row" id="rateRow"><span>Rating</span><div class="rate" id="fRate" role="radiogroup" aria-label="Rating"></div></div>
+        </div>
+        <p class="resolve-hint" id="resolveHint"></p>
+      </div>
+    </div>
+    <div id="trkWrap" hidden></div>
+
+    <div class="sheet-foot">
+      <button type="button" class="btn btn-danger" id="deleteBtn" hidden>Delete</button>
+      <button type="button" class="fu-sq" id="fuAddBtn" aria-label="Follow up" title="Follow up"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg></button>
+      <button type="submit" class="btn btn-primary" id="saveBtn">Add Order</button>
+    </div>
+  </form>
+</div>
+
+<div class="backdrop" id="storeBackdrop">
+  <div class="sheet stores-sheet" id="storeSheet" role="dialog" aria-modal="true" aria-labelledby="storeSheetTitle">
+    <div class="sheet-head">
+      <h3 id="storeSheetTitle">Stores</h3>
+      <button type="button" class="icon-btn" id="storeClose" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <form id="addStoreForm" autocomplete="off">
+      <div class="flabel">Add a store</div>
+      <div class="fgroup">
+        <label class="frow"><span>Name</span><input id="sName" placeholder="Store name"></label>
+        <label class="frow"><span>Category</span><select id="sCat"></select></label>
+        <label class="frow"><span>Website</span><input id="sDomain" placeholder="For the logo, e.g. gap.com"></label>
+      </div>
+      <div class="add-row">
+        <p class="add-error" id="sError" role="alert"></p>
+        <button type="submit" class="btn btn-primary">Add</button>
+      </div>
+    </form>
+
+    <div class="s-section">
+      <div class="flabel" id="sListLabel">All stores</div>
+      <label class="search mini">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="sFind" type="search" placeholder="Find" autocomplete="off">
+      </label>
+    </div>
+    <div class="store-list" id="storeList2"></div>
+  </div>
+</div>
+
+<div class="backdrop" id="psBackdrop">
+  <div class="sheet" id="psSheet" role="dialog" aria-modal="true" aria-labelledby="psTitle">
+    <div class="sheet-head ps-head">
+      <span id="psTile"></span>
+      <div><h3 id="psTitle"></h3><p class="sheet-sub" id="psSub"></p></div>
+      <button type="button" class="icon-btn" id="psClose" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="psBody"></div>
+    <div class="sheet-foot">
+      <button type="button" class="btn btn-danger" data-act="remove-plan">Remove</button>
+      <button type="button" class="btn btn-primary" data-act="ordered">Mark as ordered</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="itemBackdrop">
+  <form class="sheet" id="itemSheet" role="dialog" aria-modal="true" aria-labelledby="itemTitle" autocomplete="off">
+    <div class="sheet-head">
+      <h3 id="itemTitle">Add Item</h3>
+      <button type="button" class="icon-btn" id="itemClose" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="photo-pick" id="photoPick">
+      <input type="file" accept="image/*" id="iPhoto" class="sr-only">
+      <span id="photoPreview"></span>
+    </label>
+    <div class="fgroup" style="margin-top:14px">
+      <label class="frow"><span>Link</span><input id="iLink" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Paste a product link to fill this in"><a class="open-link" id="iOpen" target="_blank" rel="noopener noreferrer" hidden>Open<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a></label>
+      <label class="frow"><span>Item</span><input id="iName" placeholder="What is it?"></label>
+      <label class="frow"><span>Details</span><input id="iDetails" placeholder="Size, color"></label>
+      <label class="frow"><span>Price</span><input id="iPrice" inputmode="decimal" placeholder="$0.00"></label>
+    </div>
+    <p class="item-hint" id="iHint" role="status"></p>
+    <p class="budget-hint" id="iBudgetHint"></p>
+    <p class="add-error" id="iError" role="alert"></p>
+    <div class="sheet-foot" style="margin-top:8px">
+      <button type="button" class="btn btn-danger" id="iDelete" hidden>Delete</button>
+      <button type="submit" class="btn btn-primary" id="iSave">Add to List</button>
+    </div>
+  </form>
+</div>
+
+<div class="backdrop" id="newBackdrop">
+  <div class="sheet stores-sheet" role="dialog" aria-modal="true" aria-labelledby="newTitle">
+    <div class="sheet-head">
+      <div><h3 id="newTitle">New stores</h3><p class="sheet-sub">Added to the list in the last 30 days</p></div>
+      <button type="button" class="icon-btn" id="newClose" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="store-list new-list" id="newList"></div>
+  </div>
+</div>
+
+<div class="backdrop" id="budgetBackdrop">
+  <form class="sheet" id="budgetSheet" role="dialog" aria-modal="true" aria-labelledby="budgetTitle" autocomplete="off">
+    <div class="sheet-head">
+      <h3 id="budgetTitle">Budget</h3>
+      <button type="button" class="icon-btn" id="budgetClose" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="amount-input">
+      <span>$</span><input id="bAmount" inputmode="decimal" placeholder="0" aria-label="Budget amount">
+    </label>
+    <p class="budget-hint center" id="bHint"></p>
+    <p class="add-error" id="bError" role="alert"></p>
+    <div class="sheet-foot">
+      <button type="button" class="btn btn-danger" id="bClear" hidden>Remove budget</button>
+      <button type="submit" class="btn btn-primary" id="bSave">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="backdrop" id="pushBackdrop">
+  <div class="sheet" id="pushSheet" role="dialog" aria-modal="true" aria-labelledby="pushTitle">
+    <div class="sheet-head">
+      <div><h3 id="pushTitle">Notifications</h3><p class="sheet-sub" id="pushSub">Just for this device. Find this again by tapping the logo.</p></div>
+      <button type="button" class="icon-btn" id="pushClose" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="pushBody"></div>
+    <div id="seasonPrefs" class="season-prefs" hidden></div>
+  </div>
+</div>
+
+<!-- Set / change a follow-up -->
+<div class="backdrop" id="fuBackdrop">
+  <form class="sheet" id="fuSheet" role="dialog" aria-modal="true" aria-labelledby="fuTitle" autocomplete="off">
+    <div class="sheet-head">
+      <div><h3 id="fuTitle">Follow up</h3><p class="sheet-sub" id="fuSub"></p></div>
+      <button type="button" class="icon-btn" id="fuClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="flabel">Remind me after</div>
+    <div class="fu-days" id="fuDays" role="group" aria-label="Business days"></div>
+    <div class="fgroup" style="margin-top:10px">
+      <label class="frow"><span>Remind on</span><input id="fuDate" type="date"></label>
+    </div>
+    <p class="resolve-hint" id="fuHint"></p>
+    <div class="flabel">At</div>
+    <div class="fu-times" id="fuTimes">
+      <span class="fu-chips" id="fuTimeChips"></span>
+      <label class="fu-time add" id="fuTimeAdd">+ Add time<input type="time" id="fuTimeIn" aria-label="Add a reminder time"></label>
+    </div>
+    <div class="fgroup fu-rep"><label class="frow"><span>Repeat every business day</span><input type="checkbox" class="switch" role="switch" id="fuDaily"></label></div>
+    <div class="flabel">What's it about?</div>
+    <div class="fgroup"><textarea class="fu-text" id="fuNote" rows="2" maxlength="200" placeholder="E.g. wrong size, ask for an exchange"></textarea></div>
+    <div class="flabel">Remind<span class="by-name" id="fuByName"></span></div>
+    <div class="people" id="fuPeople"></div>
+    <p class="push-hint" id="fuWho"></p>
+    <p class="add-error" id="fuError" role="alert"></p>
+    <div class="sheet-foot" style="margin-top:8px">
+      <button type="button" class="btn btn-danger" id="fuRemove" hidden>Remove</button>
+      <button type="button" class="btn fu-done-btn" id="fuDoneBtn" hidden>Done</button>
+      <button type="submit" class="btn btn-primary" id="fuSave">Set reminder</button>
+    </div>
+  </form>
+</div>
+
+<!-- Every open follow-up -->
+<div class="backdrop" id="fuListBackdrop">
+  <div class="sheet stores-sheet" role="dialog" aria-modal="true" aria-labelledby="fuListTitle">
+    <div class="sheet-head">
+      <div><h3 id="fuListTitle">Follow up</h3><p class="sheet-sub" id="fuListSub"></p></div>
+      <button type="button" class="icon-btn" id="fuListClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="fu-list in-sheet" id="fuList"></div>
+    <p class="push-hint">Set a new one from any order. Only the person picked gets the reminder.</p>
+  </div>
+</div>
+
+<!-- Recently Deleted: deleted orders are kept here for 30 days -->
+<div class="backdrop" id="trashBackdrop">
+  <div class="sheet stores-sheet" role="dialog" aria-modal="true" aria-labelledby="trashTitle">
+    <div class="sheet-head">
+      <div><h3 id="trashTitle">Recently Deleted</h3><p class="sheet-sub" id="trashSub"></p></div>
+      <button type="button" class="icon-btn" id="trashClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="fu-list in-sheet" id="trashList"></div>
+    <p class="push-hint">Restoring brings back the order with its steps, rating and follow-up. Nobody gets a notification.</p>
+  </div>
+</div>
+
+<!-- Updates -->
+<div class="backdrop" id="upBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+    <div class="sheet-head">
+      <div><h3 id="upTitle">Updates</h3><p class="sheet-sub" id="upSub"></p></div>
+      <button type="button" class="icon-btn" id="upClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="up-list" id="upList"></div>
+    <div class="up-foot"><span>Your own changes don't show here</span><button type="button" class="linkbtn" id="upEarlier">Earlier updates</button></div>
+  </div>
+</div>
+
+<div class="confirm-bg" id="confirmBg">
+  <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText">
+    <div id="cTile"></div>
+    <h3 id="cTitle">Delete this order?</h3>
+    <p id="cText"></p>
+    <div class="c-actions">
+      <button type="button" class="btn btn-ghost" id="cCancel">Cancel</button>
+      <button type="button" class="btn c-delete" id="cDelete">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Asked once, the first time this device saves a change without a name picked -->
+<div class="confirm-bg" id="whoBg">
+  <div class="confirm who-ask" role="dialog" aria-modal="true" aria-labelledby="whoTitle" aria-describedby="whoText">
+    <h3 id="whoTitle">Who's using this device?</h3>
+    <p id="whoText">So Updates can show everyone who made this change. You're only asked once.</p>
+    <div class="who-pick" id="whoPick"></div>
+    <p class="who-foot">Change it any time by tapping the logo.</p>
+  </div>
+</div>
+
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="d-head">
+    <div id="dTile"></div>
+    <div><h2 id="dTitle"></h2><p id="dSub"></p></div>
+    <button type="button" class="icon-btn" id="dClose" aria-label="Close">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="d-stats" id="dStats"></div>
+  <h3 class="d-title">Orders</h3>
+  <div class="group" id="dList"></div>
+  <div class="d-actions">
+    <button type="button" class="btn btn-primary" id="dNew">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New order</button>
+    <a class="btn btn-ghost" id="dSite" target="_blank" rel="noopener noreferrer" hidden></a>
+    <button type="button" class="btn btn-ghost" id="dAddSite" hidden>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add website</button>
+  </div>
+</aside>
+
+<!-- Phones: the dock (squad.js, squad.css). Computers and tablets keep the tabs in the top bar. -->
+<nav class="dock" id="dock" aria-label="Sections">
+  <div class="dock-in">
+    <button type="button" class="dk" data-view="orders" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-2.5-1.6L14 21l-2-1.6L10 21l-2.5-1.6L5 21V4.5a1 1 0 0 1 1-1Z"/><path d="M9 8.5h6M9 12.5h6"/></svg><span>Orders</span></button>
+    <button type="button" class="dk" data-view="stores"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h16L18.6 4H5.4L4 9.5Z"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20"/></svg><span>Stores</span></button>
+    <button type="button" class="dk-new" id="dockNew" aria-label="New order"><span class="fab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button type="button" class="dk" data-view="next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10a1 1 0 0 1 1 1v16.2l-6-3.8-6 3.8V4.5a1 1 0 0 1 1-1Z"/><path d="m9.5 10 1.8 1.8 3.4-3.6"/></svg><span>Up Next</span></button>
+    <button type="button" class="dk" data-view="squad"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><circle cx="5.2" cy="10" r="2.3"/><circle cx="18.8" cy="10" r="2.3"/><path d="M6.6 19.5a5.4 5.4 0 0 1 10.8 0M1.8 18.5a3.6 3.6 0 0 1 4.6-3.4M22.2 18.5a3.6 3.6 0 0 0-4.6-3.4"/></svg><span>Squad</span></button>
+  </div>
+</nav>
+<script src="art.js"></script>
+<script src="sample.js"></script>
+<script src="profiles.js"></script>
+<script src="squad.js"></script>
+<script src="profile-edit.js"></script>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
+  <span id="toastText"></span>
+  <button type="button" class="toast-act" id="toastAct" hidden></button>
+</div>
+
+<script src="business-days.js"></script>
+<script src="tracker.js"></script>
+<script src="app.js"></script>
+<script>/* the preview page around this one drives these */ Object.assign(window, { Squad, Profiles, ProfileEdit });</script>
+</body>
+</html>

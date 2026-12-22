@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squad Phase 2 · Profile customization</title>
+<meta name="claude:search" content="An interactive prototype of profile customization for a small group's order-tracking app: a floating dock, a Squad directory, member profiles with banners, themes, frames and accent colours, and an Edit Profile screen with photo cropping. Switch who is signed in, the screen size, and compare before and after. All data is made up.">
+<style>
+:root { color-scheme: dark; --bg: #0e0e10; --panel: #19191c; --line: rgba(255,255,255,.09); --ink: #f5f5f7; --ink2: #a1a1a6; --ink3: #8e8e93; --acc: #0a84ff; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+h1 small { display: block; color: var(--ink3); font-size: 12px; font-weight: 500; }
+.grp { display: flex; align-items: center; gap: 6px; }
+.grp > span { color: var(--ink3); font-size: 12px; font-weight: 600; }
+.seg { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(118,118,128,.24); }
+.seg button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink2); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: #2c2c30; color: var(--ink); }
+select, .btn { min-height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(118,118,128,.24); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+select { padding-right: 8px; }
+.btn:hover, .seg button:hover { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.jump { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.jump .btn { min-height: 32px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink2); }
+.jump .btn:hover { color: var(--ink); background: rgba(118,118,128,.16); }
+.jump .note { margin-left: auto; color: var(--ink3); font-size: 12px; align-self: center; }
+main { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; gap: 28px; padding: 20px 16px; overflow: auto; }
+.dev { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; }
+.dev figcaption { color: var(--ink2); font-size: 12px; font-weight: 600; }
+.dev figcaption b { color: var(--ink); }
+.box { position: relative; overflow: hidden; border-radius: 34px; box-shadow: 0 0 0 8px #232326, 0 0 0 9px #3a3a3e, 0 30px 60px rgba(0,0,0,.5); background: #161618; }
+.box.desk, .box.tab { border-radius: 12px; box-shadow: 0 0 0 1px #3a3a3e, 0 30px 60px rgba(0,0,0,.5); }
+.box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #161618; }
+figure { margin: 0; }
+/* on a phone itself: the prototype fills the screen */
+body.solo header .grp.size, body.solo header .grp.lay, body.solo .jump .note { display: none; }
+body.solo header { padding: 8px 12px; gap: 8px; flex-wrap: nowrap; } body.solo h1 { font-size: 14px; flex: 1; overflow: hidden; text-overflow: ellipsis; } body.solo header .grp > span { display: none; }
+body.solo .jump { flex-wrap: nowrap; overflow-x: auto; padding: 6px 12px; scrollbar-width: none; }
+body.solo .jump .btn { flex: none; }
+body.solo main { padding: 0; }
+body.solo .box { border-radius: 0; box-shadow: none; }
+body.solo .dev figcaption { display: none; }
+@media (max-width: 640px) { header { gap: 8px 12px; } h1 small { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Squad Phase 2 · Profiles<small>Sample data. Photos you try stay in this page.</small></h1>
+  <label class="grp"><span>Signed in as</span><select id="who"></select></label>
+  <div class="grp lay"><span>Layout</span><div class="seg" id="layout">
+    <button type="button" data-l="one" aria-pressed="true">Phone</button>
+    <button type="button" data-l="both" aria-pressed="false">Phone + computer</button>
+    <button type="button" data-l="ba" aria-pressed="false">Before · after</button></div></div>
+  <div class="grp size"><span>Screen</span><div class="seg" id="size">
+    <button type="button" data-w="320" aria-pressed="false">320</button><button type="button" data-w="375" aria-pressed="false">375</button>
+    <button type="button" data-w="390" aria-pressed="true">390</button><button type="button" data-w="430" aria-pressed="false">430</button>
+    <button type="button" data-w="820" aria-pressed="false">Tablet</button><button type="button" data-w="1280" aria-pressed="false">Desktop</button></div></div>
+</header>
+<nav class="jump" aria-label="Jump to">
+  <button type="button" class="btn" data-go="squad">Squad</button>
+  <button type="button" class="btn" data-go="mine">My profile</button>
+  <button type="button" class="btn" data-go="edit">Edit my profile</button>
+  <button type="button" class="btn" data-go="visit">Someone else's profile</button>
+  <button type="button" class="btn" data-go="orders">Orders</button>
+  <button type="button" class="btn" data-go="reset">Reset sample</button>
+  <span class="note">Tap around: every screen works. Saving changes every preview at once.</span>
+</nav>
+<main id="stage"></main>
+
+<script src="app/art.js"></script>
+<script src="app/sample.js"></script>
+<script>
+{
+  // The shared profiles every preview frame reads (app/profiles.js). Nothing leaves this page.
+  const P2 = window.P2 = { data: P2SAMPLE(), me: "Preston", subs: new Set() };
+  P2.notify = () => P2.subs.forEach(f => { try { f(); } catch (e) {} });
+  const NAMES = ["Preston", "Abram", "Alex", "Isaac", "Jaxon", "Caleb", "Kadyn", "Simon", "Logan"];
+  const SIZES = { 320: 568, 375: 667, 390: 844, 430: 932, 820: 1180, 1280: 800 };
+  const ui = { layout: "one", w: 390 };
+  const $ = s => document.querySelector(s), stage = $("#stage");
+  const solo = matchMedia("(max-width: 560px)");
+
+  $("#who").innerHTML = NAMES.map(n => `<option value="${n}">${n}${n === "Preston" ? " (owner)" : ""}</option>`).join("") + `<option value="">Not signed in</option>`;
+  $("#who").addEventListener("change", e => { P2.me = e.target.value || null; P2.notify(); });
+
+  // Each frame: [label, width, height, url]
+  function frames() {
+    if (solo.matches) return [["", innerWidth, stage.clientHeight || innerHeight - 120, ""]];
+    if (ui.layout === "both") return [["Phone", 390, 844, ""], ["Computer", 1280, 800, ""]];
+    if (ui.layout === "ba") return [["Before: <b>Phase 1, as approved</b>", ui.w <= 430 ? ui.w : 390, SIZES[ui.w <= 430 ? ui.w : 390], "?look=before"], ["After: <b>Phase 2</b>", ui.w <= 430 ? ui.w : 390, SIZES[ui.w <= 430 ? ui.w : 390], ""]];
+    return [[ui.w > 430 ? (ui.w === 820 ? "Tablet" : "Computer") : `${ui.w} px`, ui.w, SIZES[ui.w], ""]];
+  }
+  function draw(keepHash) {
+    document.body.classList.toggle("solo", solo.matches);
+    const hash = keepHash || "#squad";
+    const list = frames(), availW = stage.clientWidth - 32, availH = stage.clientHeight - 60;
+    const total = list.reduce((a, [, w]) => a + w, 0) + (list.length - 1) * 28;
+    stage.innerHTML = "";
+    list.forEach(([label, w, h, qs]) => {
+      let k = solo.matches ? 1 : Math.min(1, availH / h, (availW * (w / total)) / w);
+      if (w <= 430 && !solo.matches) k = Math.max(k, Math.min(1, availH / h, .62)); // phones stay readable
+      const fig = document.createElement("figure"); fig.className = "dev";
+      fig.innerHTML = `<div class="box ${w >= 1000 ? "desk" : w > 430 ? "tab" : ""}" style="width:${Math.round(w * k)}px;height:${Math.round(h * k)}px"><iframe title="${label.replace(/<[^>]+>/g, "") || "Prototype"}" src="app/app.html${qs}${hash}" style="width:${w}px;height:${h}px;transform:scale(${k})"></iframe></div>${label ? `<figcaption>${label}${k < .99 ? ` · ${Math.round(k * 100)}%` : ""}</figcaption>` : ""}`;
+      stage.append(fig);
+    });
+  }
+  const press = (sel, attr, v) => document.querySelectorAll(`${sel} button`).forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === String(v)));
+  $("#layout").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ui.layout = b.dataset.l; press("#layout", "l", ui.layout); draw(); });
+  $("#size").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ui.w = +b.dataset.w; if (ui.layout === "both") { ui.layout = "one"; press("#layout", "l", "one"); } press("#size", "w", ui.w); draw(); });
+
+  // Jump to a screen in every frame that runs Phase 2
+  const apps = () => [...stage.querySelectorAll("iframe")].map(f => f.contentWindow).filter(w => w && w.Squad);
+  const visitWho = () => NAMES.find(n => n !== P2.me && n === "Jaxon") || "Abram";
+  $(".jump").addEventListener("click", e => {
+    const go = e.target.closest("[data-go]")?.dataset.go; if (!go) return;
+    if (go === "reset") { P2.data = P2SAMPLE(); P2.notify(); return draw(); }
+    apps().forEach(w => {
+      try {
+        if (w.ProfileEdit?.open_) w.ProfileEdit.close(true);
+        if (go === "squad") w.Squad.go("squad"), w.Squad.profile && w.Squad.closeProfile();
+        if (go === "orders") w.Squad.go("orders");
+        if (go === "mine") P2.me ? w.Squad.openProfile(P2.me) : w.Squad.go("squad");
+        if (go === "visit") w.Squad.openProfile(visitWho());
+        if (go === "edit") { if (!P2.me) return w.toast?.("Signed out: nobody can edit. Pick who's signed in first.", "warn"); if (!w.Profiles.off) { w.Squad.openProfile(P2.me); setTimeout(() => w.ProfileEdit.open(P2.me), 60); } }
+      } catch (err) { console.warn(err); }
+    });
+  });
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => draw(), 150); });
+  draw();
+}
+</script>
+</body>
+</html>
