@@ -38,7 +38,7 @@ const Squad = (() => {
     nav.view = v; nav.profile = v === "squad" ? p || null : null;
     if (nav.profile && tab) nav.tab = tab;
     if (v !== was || state.view !== v) setView(v); else window.scrollTo({ top: 0 });
-    render();
+    if (v === "squad") render(); // (the other views are already drawn, and kept up to date by app.js)
     $("#sqHome").hidden = !!nav.profile; $("#sqProfile").hidden = !nav.profile;
     const y = scroll === "top" ? 0 : scrolls.get(page()) || 0;
     window.scrollTo({ top: y });
