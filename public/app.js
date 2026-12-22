@@ -1314,16 +1314,16 @@ function renderTracker() {
     <i class="ht-rail" style="left:${50 / n}%;right:${50 / n}%"></i>${steps}${gaps}</div></div>${foot}</div>`;
 }
 
-// "Ordered by": one row that drops down a list of everyone
+// "Ordered by": one row that opens in place into a grid of everyone, so nobody is cut off or scrolled out of view
 function renderByMenu() {
   $("#byMenu").innerHTML = Object.keys(PEOPLE).map(p =>
-    `<button type="button" class="fitem${p === fBy ? " on" : ""}" role="option" aria-selected="${p === fBy}" data-p="${esc(p)}">
-      <span class="fcheck">${p === fBy ? FCHECK : ""}</span><span class="fi-label">${avatar(p)}${esc(p)}</span><span></span></button>`).join("");
+    `<button type="button" class="by-opt" role="option" aria-selected="${p === fBy}" data-p="${esc(p)}">${avatar(p)}<span>${esc(p)}</span></button>`).join("");
 }
 function openBy() {
   renderByMenu();
   $("#byMenu").hidden = false; $("#byBtn").setAttribute("aria-expanded", "true");
-  ($("#byMenu .fitem.on") || $("#byMenu .fitem"))?.focus({ preventScroll: true });
+  ($("#byMenu [aria-selected=true]") || $("#byMenu .by-opt"))?.focus({ preventScroll: true });
+  $("#byMenu").scrollIntoView({ block: "nearest" });
 }
 function closeBy(focusBack = true) {
   if ($("#byMenu").hidden) return;
@@ -1589,12 +1589,13 @@ $("#byMenu").addEventListener("click", e => {
   fBy = b.dataset.p; closeBy(); renderSheetControls();
 });
 $("#byMenu").addEventListener("keydown", e => {
-  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  const items = [...$("#byMenu").querySelectorAll(".by-opt")], i = items.indexOf(document.activeElement);
+  const cols = items.filter(x => x.offsetTop === items[0].offsetTop).length;
+  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+  if (!step || i < 0) return;
   e.preventDefault();
-  const items = [...$("#byMenu").querySelectorAll(".fitem")], i = items.indexOf(document.activeElement);
-  items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+  items[i + step]?.focus();
 });
-document.addEventListener("mousedown", e => { if (!$("#byMenu").hidden && !e.target.closest("#byMenu, #byBtn")) closeBy(false); });
 $("#fStatus").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   fStatus = b.dataset.st;
