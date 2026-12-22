@@ -1,10 +1,7 @@
 # Drafts for the Store Lists 2.0 release (not published)
 
-These drafts are for the day Store Lists 2.0 ships. Nothing here is live. When it ships:
-- the changelog text goes into `mockups/changelog/index.html` and the "What's new" artifact (see CLAUDE.md);
-- the guide text goes into the "Welcome to The Squiggas" guide.
-
-Take the screenshots then, from the local demo server with made-up data.
+**Superseded:** the finished drafts, with their screenshots, are now `drafts/changelog-2.0/` and `drafts/guide-2.0/`,
+and how to publish them is in `RELEASE-2.0.md`. This file is the earlier text, kept for reference.
 
 ---
 

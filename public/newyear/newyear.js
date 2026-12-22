@@ -225,7 +225,7 @@
     el.setAttribute("data-ny", "");
     el.insertAdjacentHTML("beforeend", svg);
   }
-  function headings() { ["#view-orders .hero h1", "#view-next .hero h1"].forEach((sel, n) => { const el = document.querySelector(sel); if (el) heading(el, n); }); }
+  function headings() { ["#view-orders .hero h1", "#view-next .hero h1", "#sqHome .hero h1"].forEach((sel, n) => { const el = document.querySelector(sel); if (el) heading(el, n); }); }
   // a light passing across the heading's gold: on load, after the celebration, and every 14 seconds while in view
   function glint() {
     if (reduce.matches || !ph) return;
@@ -460,6 +460,7 @@
   const ro = new ResizeObserver(() => { if (!ph || root.clientWidth === lastW) return; clearTimeout(rz); rz = setTimeout(build, 120); });
   // the app shows another view: dress it
   on(document, "appview", () => setTimeout(() => { if (ph) { headings(); sky(); } }, 40));
+  on(document, "squadhome", () => setTimeout(() => { if (ph) headings(); }, 40)); // back to Squad from a profile
   // the January 1 notification was opened: the celebration, if this device hasn't seen it
   on(document, "newyearlink", () => { if (ph === "new" && !store.get(SEEN) && now() < JAN2 && !playing) wantCelebrate(); });
 

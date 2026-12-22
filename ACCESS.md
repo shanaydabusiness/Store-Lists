@@ -126,7 +126,8 @@ Manage Store says so. Remove the variable to go back.
 
 ## Rollout
 
-The plan, after the New Year's theme ends (5 January 2027):
+The plan (dates and checklists in `RELEASE-2.0.md`): deploy on **27 December 2026**, during Grand Midnight but outside
+both of its notification windows, and a few days before Store Lists 2.0.
 
 1. **Deploy** with Require sign-in off: the site keeps working for everyone exactly as before. Then set up the owner
    (above).
@@ -135,6 +136,8 @@ The plan, after the New Year's theme ends (5 January 2027):
 2. **Invite** each friend, and check they've joined (Manage Store › Members).
 3. **Check:** everyone who needs it has their phone and Home Screen app signed in, and notifications still arrive.
 4. **The owner turns on Require sign-in** in Manage Store › Access. Nothing turns it on automatically.
+   Not before 2 January 2027: while it's on, a phone whose notifications aren't yet linked to a signed-in device
+   would miss New Year's notification.
 
 ### What the database change does
 

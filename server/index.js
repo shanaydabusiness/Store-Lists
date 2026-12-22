@@ -12,6 +12,7 @@ import * as followups from "./followups.js";
 import * as stale from "./stale.js";
 import * as wrapped from "./wrapped.js";
 import * as seasons from "./seasons.js";
+import * as announce from "./announce.js";
 import * as seasonConfig from "./season-config.js";
 import * as delivery from "./delivery.js";
 import * as trash from "./trash.js";
@@ -809,6 +810,7 @@ followups.start();
 stale.start();
 wrapped.start();
 seasons.start();
+announce.start(); // one-time announcements: nothing is enabled until announce-config.js says so
 delivery.start();
 // A redeploy stops this server: finish the notification being sent and send any still in their one-minute hold.
 // (Railway waits RAILWAY_DEPLOYMENT_DRAINING_SECONDS between SIGTERM and SIGKILL; 0 unless set. delivery.js copes

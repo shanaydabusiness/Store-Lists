@@ -40,7 +40,10 @@ const Squad = (() => {
     if (nav.profile && tab) nav.tab = tab;
     if (v !== was || state.view !== v) setView(v); else window.scrollTo({ top: 0 });
     if (v === "squad") render(); // (the other views are already drawn, and kept up to date by app.js)
+    const homeWas = $("#sqHome").hidden || $("#view-squad").hidden;
     $("#sqHome").hidden = !!nav.profile; $("#sqProfile").hidden = !nav.profile;
+    // the Squad page came back from a profile: a seasonal theme may draw on its heading (it can't while hidden)
+    if (v === "squad" && !nav.profile && homeWas && v === was) document.dispatchEvent(new CustomEvent("squadhome"));
     const y = scroll === "top" ? 0 : scrolls.get(page()) || 0;
     window.scrollTo({ top: y });
     syncDock();

@@ -99,15 +99,13 @@ Two new tables in `server/schema.sql`. They're created at start-up if missing, a
 ## Releasing Store Lists 2.0
 
 Squad Phase 1 and 2 are on `claude/squad-2-integration`. That branch is Phase 1B (private access), plus Squad
-Phase 1, plus Phase 2.
+Phase 1, plus Phase 2. The release plan, with dates, checklists, the changelog, the guide, the 2.0 notification and
+rollback for each step, is in `RELEASE-2.0.md`. In short:
 
-1. **Phase 1B first, on its own.** Deploy `claude/phase-1b-access` after Christmas ends (Dec 26) and away from the
-   New Year's and Grand Midnight window. Invite everyone and give it a few days. Require sign-in stays off until
-   you decide.
+1. **Private access first, on its own** (Dec 27). Invite everyone. Require sign-in stays off until after January 1.
 2. **Bring this branch up to date.** Merge the new `main` into `claude/squad-2-integration`, then run `npm test`,
    `npm run check:seasons` and the profile tests on Postgres.
-3. **Store Lists 2.0.** Merge into `main` (Railway deploys it), then publish the changelog and the guide's new
-   section.
+3. **Store Lists 2.0** (Dec 30). Merge into `main` (Railway deploys it), then publish the changelog and the guide.
 
 ## Rolling back
 

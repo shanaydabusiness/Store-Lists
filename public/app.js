@@ -2281,6 +2281,7 @@ function openFromLink(href) {
   else if (who && PEOPLE[who]) openPerson(who);
   else if (store) { setView("stores"); openStore(store); }
   else if (u.searchParams.get("view") === "stores") setView("stores");
+  else if (u.searchParams.get("view") === "squad") Squad.go("squad"); // the Store Lists 2.0 announcement
   // the New Year's notification: the celebration plays if this device hasn't seen it (never again if it has)
   if (u.searchParams.has("newyear")) document.dispatchEvent(new CustomEvent("newyearlink"));
   if (u.search && location.search) history.replaceState(history.state, "", location.pathname + location.hash);
