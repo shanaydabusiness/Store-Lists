@@ -432,6 +432,8 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .by-menu[hidden] { display: none; }
 /* With many people the list scrolls inside itself instead of running off the sheet */
 .by-menu { max-height: min(360px, 52vh); overflow-y: auto; overscroll-behavior: contain; }
+/* On a computer it floats over the sheet instead of being cut off by it (placed by placeBy in app.js) */
+@media (min-width: 641px) { .by-menu { position: fixed; max-height: calc(100vh - 16px); } }
 .by-menu .fitem { font-size: 15px; padding: 10px; }
 .by-menu .fitem .av { width: 24px; height: 24px; font-size: 10px; }
 .seg.full { display: flex; }

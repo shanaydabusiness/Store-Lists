@@ -1323,7 +1323,17 @@ function renderByMenu() {
 function openBy() {
   renderByMenu();
   $("#byMenu").hidden = false; $("#byBtn").setAttribute("aria-expanded", "true");
+  placeBy();
   ($("#byMenu .fitem.on") || $("#byMenu .fitem"))?.focus({ preventScroll: true });
+}
+// On a computer the list floats over the sheet (fixed, see .by-menu) so the sheet's edge can't cut it off:
+// under the row, moved up if the window is too short
+function placeBy() {
+  const m = $("#byMenu"), b = $("#byBtn").getBoundingClientRect();
+  m.style.top = m.style.right = "";
+  if (m.hidden || getComputedStyle(m).position !== "fixed") return;
+  m.style.right = document.documentElement.clientWidth - b.right + 8 + "px";
+  m.style.top = Math.max(8, Math.min(b.bottom - 4, innerHeight - 8 - m.offsetHeight)) + "px";
 }
 function closeBy(focusBack = true) {
   if ($("#byMenu").hidden) return;
@@ -1583,6 +1593,8 @@ $("#closeBtn").addEventListener("click", closeSheet);
 $("#backdrop").addEventListener("mousedown", e => { if (e.target.id === "backdrop") closeSheet(); });
 $("#sheet").addEventListener("submit", save);
 $("#fAmount").addEventListener("input", sizeAmount);
+$("#sheet").addEventListener("scroll", placeBy, { passive: true });
+window.addEventListener("resize", placeBy);
 $("#byBtn").addEventListener("click", () => $("#byMenu").hidden ? openBy() : closeBy());
 $("#byMenu").addEventListener("click", e => {
   const b = e.target.closest("[data-p]"); if (!b) return;
