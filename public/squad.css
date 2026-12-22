@@ -1,0 +1,212 @@
+/* Store Lists · Squad: the phone's dock, the Squad page and profiles (squad.js). Loaded after styles.css. */
+
+/* ---------------- the dock: phones only; computers and tablets keep the tabs in the top bar ---------------- */
+.dock { display: none; }
+@media (max-width: 640px) {
+  :root {
+    --dock-h: 64px;
+    /* clear of the iPhone's Home indicator in the Home Screen app, close to the edge in Safari (whose toolbar is below) */
+    --dock-gap: max(10px, calc(env(safe-area-inset-bottom, 0px) - 8px));
+    --dock-space: calc(var(--dock-h) + var(--dock-gap) + 24px);
+  }
+  .bar nav, .bar #newBtn { display: none; }
+  .brand span { display: inline; }
+  /* room under the last order for the dock (on body: a seasonal theme sets main's own padding) */
+  body { padding-bottom: var(--dock-space); }
+  .toast { bottom: calc(var(--dock-h) + var(--dock-gap) + 12px); }
+
+  /* Fixed, one size, nothing tied to scrolling: it never moves, shrinks or hides while the page scrolls. Its own
+     compositor layer, so scrolling under it doesn't repaint it. No background blur: a live blur re-filters the list
+     under it on every frame of a scroll (it cost about a tenth of the frame rate in testing). A faintly see-through
+     glassy fill looks the same over this dark app for nothing. */
+  .dock {
+    display: block; position: fixed; left: 12px; right: 12px; bottom: var(--dock-gap); z-index: 30;
+    pointer-events: none; transform: translateZ(0);
+  }
+  .dock-in {
+    pointer-events: auto; position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
+    height: var(--dock-h); max-width: 440px; margin: 0 auto; padding: 0 6px; border-radius: 32px;
+    background: linear-gradient(180deg, rgba(54, 54, 59, .94), rgba(34, 34, 38, .95));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), inset 0 1px 0 rgba(255, 255, 255, .07), 0 10px 28px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+  }
+  @media (prefers-reduced-transparency: reduce) { .dock-in { background: linear-gradient(180deg, #36363b, #222226); } }
+
+  .dk {
+    position: relative; border: 0; background: none; height: 52px; min-width: 0; border-radius: 26px; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: rgba(235, 235, 245, .6); font-size: 10px; font-weight: 600; letter-spacing: .01em;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: color .15s;
+  }
+  .dk svg, .dk span { position: relative; }
+  .dk span { white-space: nowrap; }
+  /* the selected place: a soft pill behind it (fades, never slides) */
+  .dk::before { content: ""; position: absolute; inset: 0 2px; border-radius: inherit; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); opacity: 0; transition: opacity .15s; }
+  .dk[aria-current="page"] { color: #fff; }
+  .dk[aria-current="page"]::before { opacity: 1; }
+  .dk:active svg { transform: scale(.9); }
+  .dk svg { transition: transform .1s; }
+  .dk:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .dk-new { border: 0; background: none; display: grid; place-items: center; height: var(--dock-h); padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .dk-new .fab {
+    width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(180deg, #2b95ff, #0a74e8);
+    box-shadow: 0 6px 18px rgba(10, 132, 255, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+    transform: translateY(-10px); transition: transform .1s;
+  }
+  .dk-new:active .fab { transform: translateY(-10px) scale(.92); }
+  .dk-new:focus-visible { outline: none; }
+  .dk-new:focus-visible .fab { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* typing: out of the way (no slide, so nothing jumps while the keyboard comes up) */
+  body.kb-open .dock { visibility: hidden; }
+  /* the filter menu is a sheet from the bottom drawn inside main (which a seasonal theme layers below the dock) */
+  body:has(.fmenu-bg.open) .dock { visibility: hidden; }
+  body.kb-open .toast { bottom: 28px; }
+}
+@media (max-width: 340px) { .dk { font-size: 9.5px; } .dk-new .fab { width: 46px; height: 46px; } }
+@media (prefers-reduced-motion: reduce) { .dk, .dk::before, .dk svg, .dk-new .fab { transition: none; } }
+
+/* ---------------- the Squad page ---------------- */
+/* A seasonal theme draws scenery for Orders, Stores and Up Next only: on Squad it steps back (kept, just not shown) */
+body.sq-view [data-xkv] { display: none !important; }
+.sq-you { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 980px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; font-style: normal; letter-spacing: .01em; vertical-align: 3px; }
+.sq-head { padding-top: 24px; }
+
+/* a person's colour (--pc) makes their banner: deep, with a soft light from the top corner */
+.sq-me-banner, .sq-card-banner, .sq-banner {
+  display: block; background:
+    radial-gradient(110% 150% at 88% -30%, color-mix(in srgb, var(--pc2) 70%, transparent) 0%, transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--pc) 78%, #000), color-mix(in srgb, var(--pc) 28%, var(--surface)));
+}
+
+.sq-me {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 14px; width: 100%;
+  margin: 0 0 4px; padding: 64px 18px 16px; border: 0; border-radius: 22px; overflow: hidden; text-align: left; color: var(--text);
+  background: var(--surface); box-shadow: var(--shadow); cursor: pointer; transition: transform .15s;
+}
+.sq-me:active { transform: scale(.99); }
+.sq-me-banner { position: absolute; left: 0; right: 0; top: 0; height: 78px; }
+.sq-me-av { position: relative; width: 72px; height: 72px; font-size: 26px; box-shadow: 0 0 0 4px var(--surface); }
+.sq-me-t { position: relative; min-width: 0; padding-bottom: 2px; }
+.sq-me-t .sq-you { margin: 0 0 4px; vertical-align: 0; }
+.sq-me-t b { display: block; font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-me-t small { display: block; color: var(--text-2); font-size: 13px; margin-top: 2px; }
+.sq-me-go { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 980px; background: var(--fill); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.sq-me:hover .sq-me-go { background: var(--fill-2); }
+.sq-me:focus-visible, .sq-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* everyone: as many columns as fit, two on a phone; a new member is just one more card */
+.sq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.sq-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 40px 12px 16px;
+  border: 0; border-radius: 20px; overflow: hidden; text-align: center; color: var(--text); background: var(--surface);
+  box-shadow: var(--shadow); cursor: pointer; transition: transform .15s, background .15s;
+}
+.sq-card:hover { background: var(--surface-hover); }
+.sq-card:active { transform: scale(.98); }
+.sq-card-banner { position: absolute; left: 0; right: 0; top: 0; height: 58px; }
+.sq-card-av { position: relative; width: 60px; height: 60px; font-size: 22px; box-shadow: 0 0 0 4px var(--surface); }
+.sq-card:hover .sq-card-av { box-shadow: 0 0 0 4px var(--surface-hover); }
+.sq-card-name { margin-top: 10px; max-width: 100%; font-weight: 600; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-card-name .sq-you { margin-left: 6px; vertical-align: 1px; }
+.sq-card-n { margin-top: 2px; color: var(--text); font-size: 13px; font-weight: 500; }
+.sq-card-sub { margin-top: 1px; max-width: 100%; color: var(--text-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------------- a profile ---------------- */
+.sq-profile { padding-top: 16px; }
+.sq-top { display: flex; align-items: center; min-height: 44px; }
+.sq-back {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -6px; padding: 0 12px 0 8px;
+  border: 0; border-radius: 980px; background: none; color: var(--accent); font-size: 15px; font-weight: 500;
+}
+.sq-back:hover { background: var(--fill); }
+.sq-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+
+.sq-hero { position: relative; margin-top: 4px; border-radius: 24px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow); padding: 0 20px 18px; }
+.sq-banner { height: 120px; margin: 0 -20px; }
+.sq-pf-av { position: relative; width: 96px; height: 96px; margin-top: -48px; font-size: 34px; box-shadow: 0 0 0 5px var(--surface); text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.sq-id h2 { margin: 12px 0 0; font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; overflow-wrap: anywhere; }
+.sq-id p { margin: 4px 0 0; color: var(--text-2); font-size: 14px; }
+.sq-id .pf-badges { margin-top: 12px; }
+
+/* the profile's sections: stay in reach under the top bar while its page scrolls */
+.sq-tabs {
+  position: sticky; top: calc(57px + env(safe-area-inset-top, 0px)); z-index: 5; display: flex; gap: 2px; margin: 16px 0 0; padding: 2px;
+  border-radius: 12px; background: var(--fill); box-shadow: 0 0 0 6px var(--bg);
+}
+.sq-tabs button {
+  flex: 1 1 0; min-width: 0; min-height: 36px; border: 0; border-radius: 10px; background: none; padding: 6px 8px;
+  font-size: 14px; font-weight: 500; color: var(--text-2); white-space: nowrap;
+}
+.sq-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.sq-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sq-panel { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
+.sq-panel .d-title { margin: 8px 4px -6px; }
+.sq-panel .group-head { padding-top: 12px; }
+.sq-panel .group + .group-head { padding-top: 20px; }
+.sq-panel #sqList { display: flex; flex-direction: column; }
+.sq-panel .wr-pf { margin: 0; }
+.sq-panel .d-actions { margin-top: -6px; }
+
+.sq-recs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sq-rec {
+  display: flex; flex-direction: column; min-width: 0; padding: 14px 16px 16px; border: 0; border-radius: 18px;
+  background: var(--surface); color: var(--text); text-align: left; font: inherit;
+}
+button.sq-rec { cursor: pointer; transition: background .15s; }
+button.sq-rec:hover { background: var(--surface-hover); }
+button.sq-rec:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sq-rec-v { margin-top: 6px; font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-rec .stat-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* every row is this person's: the avatar column would only repeat them */
+.sq-profile .row .who { visibility: hidden; }
+
+.sq-otools { display: flex; gap: 10px; align-items: center; }
+.sq-otools .search { flex: 1; min-width: 0; }
+.sq-otools .search input { width: 100%; }
+.sq-otools .btn { flex: none; min-height: 40px; }
+
+.sq-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 20px; border-radius: 20px; background: var(--surface); text-align: center; color: var(--text-2); }
+.sq-empty strong { color: var(--text); font-size: 17px; margin-top: 8px; }
+.sq-empty .btn { margin-top: 10px; }
+.sq-empty-av { width: 56px; height: 56px; font-size: 21px; opacity: .55; }
+.sq-panel .sq-empty + .wr-pf { margin-top: 0; }
+
+/* the order sheet, editing: whose order, a tap from their profile */
+.sheet-who {
+  margin-left: auto; margin-right: 10px; display: inline-flex; align-items: center; gap: 7px; min-height: 32px; max-width: 50%;
+  padding: 4px 10px 4px 5px; border: 0; border-radius: 980px; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 500;
+}
+.sheet-who .av { width: 24px; height: 24px; font-size: 10px; flex: none; }
+.sheet-who span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-who .chev { color: var(--text-3); flex: none; }
+.sheet-who:hover { background: var(--fill-2); }
+.sheet-who:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .sq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sq-card { padding: 34px 8px 14px; }
+  .sq-card-banner { height: 50px; }
+  .sq-card-av { width: 54px; height: 54px; font-size: 20px; }
+  .sq-me { grid-template-columns: auto minmax(0, 1fr); padding: 56px 16px 14px; }
+  .sq-me-banner { height: 70px; }
+  .sq-me-av { width: 64px; height: 64px; font-size: 23px; }
+  .sq-me-go { grid-column: 1 / -1; justify-content: center; }
+  .sq-profile { padding-top: 8px; }
+  .sq-hero { padding: 0 16px 16px; }
+  .sq-banner { height: 104px; margin: 0 -16px; }
+  .sq-pf-av { width: 84px; height: 84px; margin-top: -42px; font-size: 30px; }
+  .sq-id h2 { font-size: 25px; }
+  .sq-rec { padding: 12px 14px 14px; }
+  .sq-rec-v { font-size: 19px; }
+  .sq-otools .btn { padding: 8px 12px; font-size: 13px; }
+}
+@media (max-width: 359px) {
+  .sq-grid { gap: 8px; }
+  .sq-card-name { font-size: 15px; }
+  .sq-recs { gap: 8px; }
+  .sq-tabs button { font-size: 13px; padding: 6px 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .sq-me, .sq-card, button.sq-rec { transition: none; } }

@@ -25,6 +25,11 @@ const { plan: planSteps } = globalThis.Tracker;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.disable("x-powered-by");
+// One address for everyone: the short one goes to www (browsers keep sign-ins and notifications separately for each).
+app.use((req, res, next) => {
+  if (!/^thesquiggas\.store(:\d+)?$/i.test(req.headers.host || "")) return next();
+  res.redirect(308, "https://www.thesquiggas.store" + req.originalUrl);
+});
 // Compress text responses (scripts, styles, the page, JSON): about 80% less to download. Photos and logos are already compressed.
 app.use(compression());
 app.use(express.json({ limit: "6mb" }));
@@ -747,6 +752,7 @@ const seasonAssets = {
     : {},
 };
 const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
+  .replace('href="/squad.css"', `href="/squad.css?v=${version("squad.css")}"`)
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
   .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`)
   .replace("__MANAGE_V__", version("manage.js"))

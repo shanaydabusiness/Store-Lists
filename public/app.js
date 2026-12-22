@@ -558,7 +558,7 @@ function row(o) {
       ${tile(o.store)}
       <div class="info">
         <div class="name">${esc(o.store)}</div>
-        <div class="meta num">${dates}<span class="who-inline">${avatar(o.by)}</span>${o.rating && stepsOf(o).length <= 2 ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${xmark(o)}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}</div>
+        <div class="meta num">${dates}${o.rating && stepsOf(o).length <= 2 ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${xmark(o)}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}</div>
       </div>
       <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
       <div class="who" title="${esc(o.by)}" aria-label="Ordered by ${esc(o.by)}">${avatar(o.by)}</div>
@@ -579,14 +579,13 @@ let drawerStore = null;
 const sameStore = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 function openStore(name) {
-  closePerson();
   drawerStore = name;
   renderDrawer();
   $("#drawer").classList.add("open"); $("#drawerBg").classList.add("open");
   $("#drawer").scrollTop = 0;
   setTimeout(() => $("#dClose").focus(), 50);
 }
-function closeStore() { drawerStore = null; $("#drawer").classList.remove("open"); if (!pfUI.name) $("#drawerBg").classList.remove("open"); }
+function closeStore() { drawerStore = null; $("#drawer").classList.remove("open"); $("#drawerBg").classList.remove("open"); }
 
 function renderDrawer() {
   if (!drawerStore) return;
@@ -636,10 +635,8 @@ function renderDrawer() {
   }).join("") : `<div class="d-empty">No orders from ${esc(name)} yet.</div>`;
 }
 
-/* ---------------- A person's profile ---------------- */
-// Tap someone's avatar on an order (or View profile in Top shopper): their totals, how fast their orders get
-// delivered and fulfilled compared with everyone, exchanges, where everything stands, then month by month.
-const pfUI = { name: null, month: null };
+/* ---------------- A person's numbers ---------------- */
+// How fast orders get delivered and fulfilled, and exchanges: for the stats and for each person's profile (squad.js).
 const firstOn = (o, st) => stepsOf(o).find(x => x.s === st && x.on)?.on;
 const toDeliver = o => { const d = firstOn(o, "delivered"); return d ? days(o.date, d) : null; };
 const toFulfill = o => { const d = firstOn(o, "credited"); return d ? days(o.date, d) : null; };
@@ -650,130 +647,9 @@ const avgDays = (list, fn) => avgOf(list.map(fn).filter(v => v !== null));
 const fmtD = v => v === null ? "—" : `${Math.round(v * 10) / 10}d`;
 const monthLabel = k => k.startsWith(TODAY.slice(0, 4)) ? parse(k + "-01").toLocaleDateString("en-US", { month: "long" }) : monthName(k, true);
 
-function openPerson(name) {
-  if (!name) return;
-  closeStore();
-  pfUI.name = name; pfUI.month = null;
-  renderPerson();
-  $("#pf").classList.add("open"); $("#drawerBg").classList.add("open");
-  $("#pf").scrollTop = 0;
-  setTimeout(() => $("#pfClose")?.focus(), 50);
-}
-function closePerson() { if (!pfUI.name) return; pfUI.name = null; $("#pf").classList.remove("open"); if (!drawerStore) $("#drawerBg").classList.remove("open"); }
-
-function renderPerson() {
-  const name = pfUI.name; if (!name) return;
-  const list = orders.filter(o => o.by === name).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-  const head = `
-    <div class="d-head pf-head">${avatar(name).replace('class="av"', 'class="av pf-av"')}
-      <div><h2 id="pfTitle">${esc(name)}</h2><p>${list.length ? `${nOrders(list.length)} since ${monthName(list[list.length - 1].date.slice(0, 7), true)}` : "No orders yet"}</p></div>
-      <button type="button" class="icon-btn" id="pfClose" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
-  if (!list.length) { $("#pf").innerHTML = head + wrProfileRow(name) + `<div class="d-empty">${esc(name)} hasn't ordered anything yet.</div>`; return; }
-
-  // Badges: rank this month and all time, and their most-ordered store
-  const monthKey = TODAY.slice(0, 7);
-  const rankIn = pool => shopperRanks(pool).find(r => r.name === name)?.rank;
-  const rMonth = rankIn(orders.filter(o => o.date.startsWith(monthKey))), rAll = rankIn(orders);
-  const byStore = new Map();
-  list.forEach(o => { const k = o.store.toLowerCase(); if (!byStore.has(k)) byStore.set(k, { store: o.store, l: [] }); byStore.get(k).l.push(o); });
-  const stores = [...byStore.values()].map(x => ({ ...x, amt: sumAmt(x.l) }));
-  const fav = [...stores].sort((a, b) => b.l.length - a.l.length || b.amt - a.amt)[0];
-  const badges = [
-    rMonth ? `<span class="pf-badge${rMonth === 1 ? " first" : ""}">#${rMonth} this month</span>` : "",
-    rAll ? `<span class="pf-badge">#${rAll} all time</span>` : "",
-    fav.l.length > 1 ? `<span class="pf-badge">Shops most at ${esc(fav.store)}</span>` : "",
-  ].join("");
-
-  // Tiles
-  const total = sumAmt(list);
-  const [fy, fm] = list[list.length - 1].date.split("-").map(Number), [ty, tm] = TODAY.split("-").map(Number);
-  const span = (ty - fy) * 12 + (tm - fm) + 1;
-  const del = avgDays(list, toDeliver), ful = avgDays(list, toFulfill);
-  const allDel = avgDays(orders, toDeliver), allFul = avgDays(orders, toFulfill);
-  const cmp = (v, all) => {
-    if (v === null || all === null) return "";
-    const d = Math.round((all - v) * 10) / 10;
-    return d > 0 ? `<span class="cmp good">${d}d faster</span> than everyone` : d < 0 ? `<span class="cmp bad">${-d}d slower</span> than everyone` : "Same as everyone";
-  };
-  const xo = list.filter(o => exchanges(o)), settle = avgOf(list.flatMap(settleTimes));
-  const failed = list.filter(o => o.status === "failed");
-  const nDel = list.filter(o => toDeliver(o) !== null).length, nFul = list.filter(o => toFulfill(o) !== null).length;
-  const tiles = [
-    ["Total spent", `<span class="grad">${money.format(total)}</span>`, `${money.format(total / span)} a month on average`],
-    ["Orders", list.length, `${money.format(total / list.length)} average order`],
-    ["Avg to deliver", fmtD(del), del === null ? "Nothing delivered yet" : cmp(del, allDel) || `From ${nOrders(nDel)}`],
-    ["Avg to fulfill", fmtD(ful), ful === null ? "Nothing fulfilled yet" : cmp(ful, allFul) || `From ${nOrders(nFul)}`],
-    ["Exchanges", xo.length, xo.length ? `${Math.round(xo.length / list.length * 100)}% of orders${settle !== null ? ` · settled in ${fmtD(settle)} on average` : ""}` : "None"],
-    ["Failed", failed.length, failed.length ? `${esc(failed[0].store)}, ${parse(failed[0].date).toLocaleDateString("en-US", { month: "short" })}` + (failed.length > 1 ? ` · +${failed.length - 1} more` : "") : "None"],
-  ].map(([l, v, sub]) => `<div class="stat"><div class="stat-label">${l}</div><div class="stat-value num">${v}</div><div class="stat-sub">${sub}</div></div>`).join("");
-
-  // Where everything stands now
-  const mix = STATUSES.map(st => [st, list.filter(o => o.status === st).length]).filter(([, n]) => n);
-  const mixHtml = `
-    <div class="pf-card"><div class="pf-card-h"><h4>Where they stand</h4><span>${nOrders(list.length)}</span></div>
-      <div class="mix" role="img" aria-label="${mix.map(([st, n]) => `${n} ${LABEL[st]}`).join(", ")}">${mix.map(([st, n]) => `<i data-s="${st}" style="flex:${n}"></i>`).join("")}</div>
-      <div class="mix-key">${mix.map(([st, n]) => `<span><i class="fdot" data-s="${st}"></i>${LABEL[st]} <b class="num">${n}</b></span>`).join("")}</div></div>`;
-
-  // Month by month (tap one for its orders)
-  const months = [...new Set(list.map(o => o.date.slice(0, 7)))];
-  const max = Math.max(...months.map(k => sumAmt(list.filter(o => o.date.startsWith(k)))));
-  const monthRows = months.map(k => {
-    const l = list.filter(o => o.date.startsWith(k)), amt = sumAmt(l), on = pfUI.month === k;
-    const d = avgDays(l, toDeliver), f = avgDays(l, toFulfill), x = l.filter(o => exchanges(o)).length, fl = l.filter(o => o.status === "failed").length;
-    const kpis = [
-      d !== null ? `<span class="kpi" data-s="delivered">Deliver <b>${fmtD(d)}</b></span>` : "",
-      f !== null ? `<span class="kpi" data-s="credited">Fulfill <b>${fmtD(f)}</b></span>` : "",
-      x ? `<span class="kpi" data-s="exchange">${SWAP(11)}<b>${x}</b> exchanged</span>` : "",
-      fl ? `<span class="kpi" data-s="failed"><b>${fl}</b> failed</span>` : "",
-    ].join("") || `<span class="kpi muted">Nothing delivered yet</span>`;
-    return `
-      <div class="pm-wrap${on ? " on" : ""}">
-        <button type="button" class="pm" data-month="${k}" aria-expanded="${on}">
-          <span class="pm-l"><b>${monthLabel(k)}</b><small class="num">${nOrders(l.length)}</small></span>
-          ${bar(amt, max)}
-          <span class="amount num">${money.format(amt)}</span>${CHEV_DOWN}
-          <span class="pm-k">${kpis}</span>
-        </button>
-        ${on ? `<div class="rk-orders">${l.map(o => xrow(o)).join("")}</div>` : ""}
-      </div>`;
-  }).join("");
-
-  // Top stores, by what they spent
-  const top = [...stores].sort((a, b) => b.amt - a.amt).slice(0, 5);
-  const storeRows = top.map(t => `
-      <button type="button" class="xs" data-store="${esc(t.store)}">${tile(t.store)}
-        <span class="rk-who"><span class="rk-name">${esc(t.store)}</span><span class="rk-sub num">${nOrders(t.l.length)}</span></span>
-        ${bar(t.amt, top[0].amt)}
-        <span class="amount num">${money.format(t.amt)}</span>
-      </button>`).join("");
-
-  $("#pf").innerHTML = head + wrProfileRow(name) + (badges ? `<div class="pf-badges">${badges}</div>` : "") + `
-    <div class="d-stats pf-tiles">${tiles}</div>
-    ${mixHtml}
-    <h3 class="d-title">Month by month</h3>
-    <div class="pf-list">${monthRows}</div>
-    <h3 class="d-title">Top stores</h3>
-    <div class="pf-list">${storeRows}</div>
-    <div class="d-actions solo"><button type="button" class="btn btn-ghost" id="pfAll">See all of ${esc(name)}'s orders</button></div>`;
-}
-
-$("#pf").addEventListener("click", e => {
-  const t = e.target;
-  if (t.closest("#pfClose")) return closePerson();
-  const m = t.closest(".pm");
-  if (m) {
-    pfUI.month = pfUI.month === m.dataset.month ? null : m.dataset.month; renderPerson();
-    document.querySelector(`#pf .pm[data-month="${m.dataset.month}"]`)?.scrollIntoView({ block: "nearest" });
-    return;
-  }
-  const r = t.closest(".xrow"); if (r) return openSheet(+r.dataset.id);
-  const st = t.closest(".xs"); if (st) return openStore(st.dataset.store);
-  if (t.closest("#pfAll")) {
-    const name = pfUI.name; closePerson(); setView("orders");
-    resetFilters(); state.f.person.add(name); applyFilters();
-    $("#filters").scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-});
+// A person's profile is a page in Squad (squad.js). It opens from an order, the Top Shopper card, Up Next and a store.
+function openPerson(name) { if (name && PEOPLE[name]) Squad.openProfile(name); }
+function renderPerson() { Squad.render(); }
 
 /* ---------------- Stores ---------------- */
 const STORE_LIMIT = 20;
@@ -1243,6 +1119,7 @@ function openSheet(id, presetStore, preset = {}) {
 
 function renderSheetControls() {
   $("#byVal").innerHTML = `${avatar(fBy)}${esc(fBy)}`;
+  Squad.sheetWho(editing ? fBy : null); // editing: their name by the title opens their profile
   if (!$("#byMenu").hidden) renderByMenu();
   const step = TRACK.indexOf(fStatus);
   const btn = (s, cls) => `<button type="button" class="${cls}" data-st="${s}" aria-pressed="${fStatus === s}">${LABEL[s]}</button>`;
@@ -1336,7 +1213,17 @@ function renderByMenu() {
 function openBy() {
   renderByMenu();
   $("#byMenu").hidden = false; $("#byBtn").setAttribute("aria-expanded", "true");
+  placeBy();
   ($("#byMenu .fitem.on") || $("#byMenu .fitem"))?.focus({ preventScroll: true });
+}
+// On a computer the list floats over the sheet (fixed, see .by-menu) so the sheet's edge can't cut it off:
+// under the row, moved up if the window is too short
+function placeBy() {
+  const m = $("#byMenu"), b = $("#byBtn").getBoundingClientRect();
+  m.style.top = m.style.right = "";
+  if (m.hidden || getComputedStyle(m).position !== "fixed") return;
+  m.style.right = document.documentElement.clientWidth - b.right + 8 + "px";
+  m.style.top = Math.max(8, Math.min(b.bottom - 4, innerHeight - 8 - m.offsetHeight)) + "px";
 }
 function closeBy(focusBack = true) {
   if ($("#byMenu").hidden) return;
@@ -1400,13 +1287,15 @@ function hideToast() { $("#toast").classList.remove("show"); toastFn = null; $("
 $("#toastAct").addEventListener("click", () => { const fn = toastFn; hideToast(); fn?.(); });
 
 /* ---------------- Wiring ---------------- */
+// The top tabs and the phone's dock go through Squad.go (squad.js), which also keeps each view's scroll position and
+// the address (#stores, #squad/Name); anything calling this directly is followed there too.
 function setView(v) {
   closeMenu(false);
   if (state.view === "orders" && v !== "orders" && (filtersOn() || state.sort !== "new" || state.q)) { resetFilters(); applyFilters(); }
   state.view = v;
   if (state.activeCat) { state.activeCat = null; renderStores(); } // leaving clears the highlighted category
   document.querySelectorAll(".bar nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
-  ["orders", "stores", "next"].forEach(k => $("#view-" + k).hidden = v !== k);
+  ["orders", "stores", "next", "squad"].forEach(k => $("#view-" + k).hidden = v !== k);
   window.scrollTo({ top: 0 });
   document.dispatchEvent(new CustomEvent("appview", { detail: v })); // a seasonal theme swaps its scenery
 }
@@ -1416,7 +1305,7 @@ function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); w
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
-document.querySelector(".bar nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setView(b.dataset.view); });
+document.querySelector(".bar nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) Squad.go(b.dataset.view); });
 $("#filters").addEventListener("click", e => { const b = e.target.closest(".fbtn"); if (b) openMenu(b.dataset.k); });
 $("#sortWrap").addEventListener("click", e => { if (e.target.closest(".fbtn")) openMenu("sort"); });
 $("#fmenu").addEventListener("click", e => {
@@ -1568,13 +1457,14 @@ $("#list").addEventListener("click", e => {
   const t = e.target.closest(".mono"); if (!t) return;
   e.stopPropagation(); openStore(orders.find(o => o.id === +t.closest(".row").dataset.id).store);
 }, true);
-// A person's avatar on an order opens their profile, the way a store's logo opens the store
+// On a computer or tablet, a person's avatar on an order opens their profile, the way a store's logo opens the store
+// (phones show no avatar on the rows)
 $("#list").addEventListener("click", e => {
-  const a = e.target.closest(".who .av, .who-inline .av"); if (!a) return;
+  const a = e.target.closest(".who .av"); if (!a) return;
   e.stopPropagation(); openPerson(orders.find(o => o.id === +a.closest(".row").dataset.id)?.by);
 }, true);
 $("#dClose").addEventListener("click", closeStore);
-$("#drawerBg").addEventListener("click", () => { closeStore(); closePerson(); });
+$("#drawerBg").addEventListener("click", closeStore);
 $("#dList").addEventListener("click", e => {
   const r = e.target.closest(".drow"); if (!r) return;
   if (e.target.closest(".av")) return openPerson(orderById(+r.dataset.id)?.by);
@@ -1596,6 +1486,8 @@ $("#closeBtn").addEventListener("click", closeSheet);
 $("#backdrop").addEventListener("mousedown", e => { if (e.target.id === "backdrop") closeSheet(); });
 $("#sheet").addEventListener("submit", save);
 $("#fAmount").addEventListener("input", sizeAmount);
+$("#sheet").addEventListener("scroll", placeBy, { passive: true });
+window.addEventListener("resize", placeBy);
 $("#byBtn").addEventListener("click", () => $("#byMenu").hidden ? openBy() : closeBy());
 $("#byMenu").addEventListener("click", e => {
   const b = e.target.closest("[data-p]"); if (!b) return;
@@ -1663,9 +1555,8 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape" && $("#backdrop").classList.contains("open")) closeSheet();
   else if (e.key === "Escape" && statUI.open) closeStat();
   else if (e.key === "Escape" && drawerStore) closeStore();
-  else if (e.key === "Escape" && pfUI.name) closePerson();
   else if (!typing && !e.metaKey && !e.ctrlKey && (e.key === "n" || e.key === "N") && !document.querySelector(".backdrop.open, .confirm-bg.open")) { e.preventDefault(); openSheet(); }
-  else if (!typing && e.key === "/") { e.preventDefault(); (state.view === "orders" ? $("#q") : $("#sq")).focus(); }
+  else if (!typing && e.key === "/" && (state.view === "orders" || state.view === "stores")) { e.preventDefault(); (state.view === "orders" ? $("#q") : $("#sq")).focus(); }
 });
 
 /* ---------------- Link autofill (Up Next items) ---------------- */
@@ -2397,7 +2288,7 @@ function openFromLink(href) {
   else if (u.searchParams.get("view") === "stores") setView("stores");
   // the New Year's notification: the celebration plays if this device hasn't seen it (never again if it has)
   if (u.searchParams.has("newyear")) document.dispatchEvent(new CustomEvent("newyearlink"));
-  if (u.search && location.search) history.replaceState(null, "", location.pathname);
+  if (u.search && location.search) history.replaceState(history.state, "", location.pathname + location.hash);
 }
 if (PUSH_OK) navigator.serviceWorker.addEventListener("message", e => {
   if (e.data?.type === "open") refresh().catch(() => {}).then(() => openFromLink(e.data.url));
@@ -2536,7 +2427,7 @@ document.addEventListener("click", e => {
   if (!WR) return;
   const t = e.target.closest("#wrBanner .wr-banner, #wrIcon, .wr-pf");
   if (!t) return;
-  if (t.matches(".wr-pf")) { const name = t.dataset.wrPerson; closePerson(); wrOpen(name); }
+  if (t.matches(".wr-pf")) wrOpen(t.dataset.wrPerson);
   else wrOpen();
 });
 
@@ -2604,6 +2495,7 @@ addEventListener("online", () => poll().catch(() => {}));
   }
   await wrDevStart();
   renderAll();
+  Squad.start(); // the view or profile in the address (#squad/Name), after a reload or relaunch
   if (location.search) openFromLink(location.href);
   renderPushCard();
   if (PUSH_OK && Notification.permission === "granted") pushRefresh().catch(() => {});
