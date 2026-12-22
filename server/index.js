@@ -687,6 +687,7 @@ const seasonAssets = {
     : {},
 };
 const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
+  .replace('href="/squad.css"', `href="/squad.css?v=${version("squad.css")}"`)
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
   .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`)
   .replace("<!--XMAS_ASSETS-->", `<script type="application/json" id="xmasAssets">${JSON.stringify(xmasAssets)}</script>`);

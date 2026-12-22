@@ -30,6 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/squad.css">
 <!-- Seasonal themes: season.js loads Christmas or New Year's only while it is on. The server lists their files and
      every seasonal window here, with its own time (season-config.js), so a wrong phone clock can't change the season. -->
 <!--XMAS_ASSETS-->
@@ -51,6 +52,7 @@
       <button data-view="orders" aria-pressed="true">Orders</button>
       <button data-view="stores" aria-pressed="false">Stores</button>
       <button data-view="next" aria-pressed="false">Up Next</button>
+      <button data-view="squad" aria-pressed="false">Squad</button>
     </nav>
     <div class="bar-end">
       <button class="btn btn-primary new" id="newBtn" title="New order (N)">
@@ -151,6 +153,19 @@
     </div>
     <div class="pls-grid" id="plans"></div>
     <p class="foot">Type a store and press return · commas add several · everyone can see every list</p>
+  </section>
+  <!-- SQUAD: everyone, and each person's profile (squad.js) -->
+  <section id="view-squad" class="wrap" hidden>
+    <div id="sqHome">
+      <div class="hero">
+        <p class="eyebrow" id="sqSummary"></p>
+        <h1>Squad</h1>
+      </div>
+      <div id="sqMe"></div>
+      <div class="group-head sq-head"><h2>Members</h2><span class="num" id="sqCount"></span></div>
+      <div class="sq-grid" id="sqGrid"></div>
+    </div>
+    <div class="sq-profile" id="sqProfile" hidden></div>
   </section>
 </main>
 
@@ -446,8 +461,17 @@
   </div>
 </aside>
 
-<!-- A person's profile (opens like a store) -->
-<aside class="drawer pf" id="pf" role="dialog" aria-modal="true" aria-labelledby="pfTitle"></aside>
+<!-- Phones: the dock (squad.js, squad.css). Computers and tablets keep the tabs in the top bar. -->
+<nav class="dock" id="dock" aria-label="Sections">
+  <div class="dock-in">
+    <button type="button" class="dk" data-view="orders" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-2.5-1.6L14 21l-2-1.6L10 21l-2.5-1.6L5 21V4.5a1 1 0 0 1 1-1Z"/><path d="M9 8.5h6M9 12.5h6"/></svg><span>Orders</span></button>
+    <button type="button" class="dk" data-view="stores"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h16L18.6 4H5.4L4 9.5Z"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20"/></svg><span>Stores</span></button>
+    <button type="button" class="dk-new" id="dockNew" aria-label="New order"><span class="fab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button type="button" class="dk" data-view="next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10a1 1 0 0 1 1 1v16.2l-6-3.8-6 3.8V4.5a1 1 0 0 1 1-1Z"/><path d="m9.5 10 1.8 1.8 3.4-3.6"/></svg><span>Up Next</span></button>
+    <button type="button" class="dk" data-view="squad"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><circle cx="5.2" cy="10" r="2.3"/><circle cx="18.8" cy="10" r="2.3"/><path d="M6.6 19.5a5.4 5.4 0 0 1 10.8 0M1.8 18.5a3.6 3.6 0 0 1 4.6-3.4M22.2 18.5a3.6 3.6 0 0 0-4.6-3.4"/></svg><span>Squad</span></button>
+  </div>
+</nav>
+<script src="/squad.js"></script>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>

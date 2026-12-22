@@ -75,9 +75,12 @@ const state = (page) => page.evaluate(() => {
     seen: localStorage.getItem("ny-2027-celebrated"), phase: window.NewYear ? window.NewYear.phase : null,
   };
 });
+// The views and New Order: the top bar's on computers and tablets, the dock's on phones (whichever is showing)
+const goView = (page, view) => page.click(`.bar nav button[data-view="${view}"]:visible, #dock .dk[data-view="${view}"]:visible`);
+const newOrder = (page) => page.click("#newBtn:visible, #dockNew:visible");
 // someone filling in a new order
 async function startOrder(page, storeName) {
-  await page.click("#newBtn");
+  await newOrder(page);
   await page.waitForSelector("#backdrop.open");
   await page.fill("#fAmount", "42.50");
   await page.fill("#fStore", storeName);
@@ -405,19 +408,21 @@ const CHECKS = {
       await a.page.click('#filters .fbtn'); await a.page.waitForSelector("#fmenu:not([hidden]), .fmenu-bg.open").catch(() => {}); await a.page.keyboard.press("Escape").catch(() => {});
       await a.page.mouse.click(5, 300);
       // Stores
-      await a.page.click('.bar nav button[data-view="stores"]'); await sleep(400);
+      await goView(a.page, "stores"); await sleep(400);
       check("Stores: dressed (sky)", await a.page.evaluate(() => !!document.querySelector(".ny-sky") && !document.getElementById("view-stores").hidden));
       await a.page.click("#cards .chip"); await a.page.waitForSelector("#drawer.open");
       check("Stores: a store's panel opens", await a.page.isVisible("#drawer.open"));
       await a.page.click("#dClose"); await sleep(300);
       // Up Next
-      await a.page.click('.bar nav button[data-view="next"]'); await sleep(400);
+      await goView(a.page, "next"); await sleep(400);
       check("Up Next: gold heading", await a.page.evaluate(() => !!document.querySelector("#view-next .hero h1 .ny-head")));
-      await a.page.click('.bar nav button[data-view="orders"]'); await sleep(300);
+      await goView(a.page, "orders"); await sleep(300);
       // a profile
-      await a.page.evaluate(() => openPerson(Object.keys(PEOPLE)[0])); await a.page.waitForSelector("#pf.open"); // (a name in a row, at phone width)
-      check("Orders: a profile opens", await a.page.isVisible("#pf.open"));
-      await a.page.evaluate(() => closePerson()); await sleep(300);
+      // a profile: a page in Squad, and Back returns to Orders
+      await a.page.evaluate(() => openPerson(Object.keys(PEOPLE)[0])); await a.page.waitForSelector("#sqProfile:not([hidden]) #sqName");
+      check("Squad: a profile opens", await a.page.isVisible("#view-squad #sqName"));
+      await a.page.goBack(); await sleep(300);
+      check("Squad: Back returns to Orders", await a.page.isVisible("#view-orders"));
       // settings: turning it off and on, in place
       await a.page.click("#brandBtn"); await a.page.waitForSelector("#pushBackdrop.open");
       await a.page.waitForFunction(() => !document.getElementById("pushBody").textContent.includes("Loading"), null, { timeout: 8000 }).catch(() => {});
@@ -470,7 +475,7 @@ const CHECKS = {
       for (const [w, h, touch] of sizes) {
         for (const view of ["orders", "stores", "next"]) {
           const a = await open(srv, { context: { viewport: { width: w, height: h }, isMobile: touch && w < 1024, hasTouch: touch }, init: { fn: () => localStorage.setItem("ny-2027-celebrated", "1") } });
-          if (view !== "orders") await a.page.click(`.bar nav button[data-view="${view}"]`);
+          if (view !== "orders") await goView(a.page, view);
           await sleep(900);
           const r = await a.page.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, sky: !!document.querySelector(".ny-sky"),
             head: [...document.querySelectorAll(".ny-head")].some((e) => !e.closest("[hidden]")), year: [...document.querySelectorAll(".ny-sky text")].some((t) => /^\d{4}$/.test(t.textContent)) }));
