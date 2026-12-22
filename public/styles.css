@@ -418,7 +418,8 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .person[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .person:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .flabel .by-name { color: var(--text); margin-left: 4px; }
-/* "Ordered by": a row in the Store and Date box that opens into a grid of everyone */
+/* "Ordered by": a row in the Store and Date box that drops down a list of everyone */
+.fgroup:has(.by-row) { position: relative; }
 .by-row { width: 100%; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .by-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); border-radius: 14px; }
 .by-val { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
@@ -426,16 +427,13 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .by-val .av { width: 24px; height: 24px; font-size: 10px; }
 .by-val > svg { color: var(--text-3); transition: transform .2s; }
 .by-row[aria-expanded="true"] .by-val > svg { transform: rotate(180deg); }
-.by-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 4px; padding: 2px 10px 12px; }
+.by-menu { position: absolute; right: 8px; top: calc(100% - 4px); z-index: 6; min-width: 210px; padding: 6px; border-radius: 14px;
+  background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--sheet-shadow); }
 .by-menu[hidden] { display: none; }
-.by-opt { min-width: 0; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 9px 2px 7px; border-radius: 12px; transition: background .15s; }
-.by-opt .av { width: 38px; height: 38px; font-size: 14px; }
-.by-opt > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.by-opt:hover { background: var(--fill); }
-.by-opt[aria-selected="true"] { background: var(--fill); color: var(--text); font-weight: 600; }
-.by-opt[aria-selected="true"] .av { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
-.by-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* With many people the list scrolls inside itself instead of running off the sheet */
+.by-menu { max-height: min(360px, 52vh); overflow-y: auto; overscroll-behavior: contain; }
+.by-menu .fitem { font-size: 15px; padding: 10px; }
+.by-menu .fitem .av { width: 24px; height: 24px; font-size: 10px; }
 .seg.full { display: flex; }
 /* Order sheet status: the journey as a progress track, the other outcomes as small links underneath */
 .status-pick .track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -799,7 +797,7 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   .card { padding: 24px; border-radius: 24px; }
   .backdrop { place-items: end center; padding: 0; }
   .sheet { border-radius: 24px 24px 0 0; max-height: 92vh; }
-  /* New Order is as tall as Edit Order, so opening "Ordered by" has room; the buttons sit at the bottom */
+  /* New Order is as tall as Edit Order, so the "Ordered by" list has room; the buttons sit at the bottom */
   #sheet { display: flex; flex-direction: column; height: 92vh; height: 92dvh; max-height: none; }
   #sheet > * { flex-shrink: 0; }
   #sheet > .sheet-foot { margin-top: auto; padding-top: 24px; }

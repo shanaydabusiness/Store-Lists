@@ -85,7 +85,7 @@ async function startOrder(page, storeName) {
 }
 async function finishOrder(page) {
   if (!(await page.evaluate(() => document.getElementById("byVal")?.textContent.trim()))) {
-    await page.click("#byBtn"); await page.click("#byMenu .by-opt");
+    await page.click("#byBtn"); await page.click("#byMenu .fitem");
   }
   await page.click("#saveBtn");
   // a device's first save asks who's using it (once)
