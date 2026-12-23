@@ -385,6 +385,7 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .amount-input input {
   border: 0; outline: none; background: none; font-family: var(--font-display);
   font-size: 56px; font-weight: 600; letter-spacing: -.04em; width: 4ch; max-width: 80%; text-align: left;
+  padding: 0; /* iOS pads inputs by about half a character each side, which cropped the last digit */
 }
 .amount-input input::placeholder { color: var(--text-3); opacity: .5; }
 .fgroup { background: var(--fill-2); border-radius: 14px; }
@@ -431,6 +432,8 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .by-menu[hidden] { display: none; }
 /* With many people the list scrolls inside itself instead of running off the sheet */
 .by-menu { max-height: min(360px, 52vh); overflow-y: auto; overscroll-behavior: contain; }
+/* On a computer it floats over the sheet instead of being cut off by it (placed by placeBy in app.js) */
+@media (min-width: 641px) { .by-menu { position: fixed; max-height: calc(100vh - 16px); } }
 .by-menu .fitem { font-size: 15px; padding: 10px; }
 .by-menu .fitem .av { width: 24px; height: 24px; font-size: 10px; }
 .seg.full { display: flex; }
@@ -796,6 +799,10 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   .card { padding: 24px; border-radius: 24px; }
   .backdrop { place-items: end center; padding: 0; }
   .sheet { border-radius: 24px 24px 0 0; max-height: 92vh; }
+  /* New Order is as tall as Edit Order, so the "Ordered by" list has room; the buttons sit at the bottom */
+  #sheet { display: flex; flex-direction: column; height: 92vh; height: 92dvh; max-height: none; }
+  #sheet > * { flex-shrink: 0; }
+  #sheet > .sheet-foot { margin-top: auto; padding-top: 24px; }
 }
 
 /* ---------- Live logos ---------- */
