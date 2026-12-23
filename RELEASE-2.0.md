@@ -159,6 +159,15 @@ so nothing in the database needs undoing; deploying private access again later p
 - [ ] The changelog still has the Grand Midnight update as its latest, until 2.0's goes up.
 - [ ] A backup was taken today.
 
+Already checked on Dec 23, on this branch with the release branch merged in (to be repeated after Dec 27's `main`):
+
+- `npm test` 154/154, `npm run check:seasons` 99/99, browser sweep 154/154 (320 px to desktop, Safari and Home
+  Screen layouts, keyboard, back, scroll, uploads, reduced motion).
+- One database taken through today's site, then private access, then 2.0, then 2.0 again: the nine people, their
+  colours, all 42 orders (same amounts, statuses and dates) and the notification subscriptions are identical at
+  every step. Each person keeps the same permanent id. `profiles` is created empty.
+- The Squad page's gold styling is gone at 00:00 on January 5, including on a page left open across midnight.
+
 ### Deploy
 
 1. Merge `claude/squad-2-integration` into `main` and push. Railway deploys it. On start, the `profiles` and
