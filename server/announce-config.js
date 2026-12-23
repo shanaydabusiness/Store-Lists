@@ -12,11 +12,14 @@ export const ANNOUNCEMENTS = {
   list: [
     {
       id: "store_lists_2_0",
-      enabled: false,                         // prepared for review: NOT scheduled. Turn on only once 2.0 is live.
-      at: "2026-12-30T18:00:00-05:00",        // proposed: 6 PM on release day, after the release has been checked
+      // Approved wording. Stays false in the 2.0 release itself. It's switched on by a separate one-line change
+      // only once 2.0 is approved, deployed and checked (RELEASE-2.0.md). If 2.0 slips past Dec 30, the window
+      // has passed and it never goes out, so it can't advertise something that isn't there.
+      enabled: false,
+      at: "2026-12-30T18:00:00-05:00",        // 6 PM on release day
       until: "2026-12-31T00:00:00-05:00",     // that evening only; a device that turns notifications on later doesn't get it
       title: "Store Lists 2.0 is here 🎉",
-      body: "Meet the Squad. Customize your profile, choose a banner, equip a frame and explore everyone's new profiles.",
+      body: "The biggest update yet. Meet the Squad, customize your profile, choose your banner and make it yours.",
       url: "/?view=squad",                    // opens the Squad page
     },
   ],

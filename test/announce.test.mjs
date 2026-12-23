@@ -36,7 +36,7 @@ test("the Store Lists 2.0 announcement is prepared but not scheduled", () => {
   assert.ok(n, "it's in the config");
   assert.equal(n.enabled, false, "switched off until it's turned on on purpose");
   assert.equal(n.title, "Store Lists 2.0 is here 🎉");
-  assert.match(n.body, /^Meet the Squad\./);
+  assert.match(n.body, /^The biggest update yet\. Meet the Squad, customize your profile, choose your banner and make it yours\.$/);
   assert.equal(n.url, "/?view=squad");
   // with the real config nothing is ever due, at any moment
   for (const t of ["2026-12-30T17:59:00-05:00", "2026-12-30T18:00:00-05:00", "2026-12-30T23:59:00-05:00", "2027-01-01T10:00:00-05:00"]) {
