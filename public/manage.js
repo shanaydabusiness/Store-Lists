@@ -21,17 +21,23 @@
   const byId = id => M.data.members.find(m => m.id === id);
   const devicesOf = id => M.data.devices.filter(d => d.person === id);
   const pendingOf = id => M.data.invites.filter(i => i.person === id && i.state === "pending");
+  // the newest invitation that ran out unused, if nothing newer is waiting
+  const expiredOf = id => pendingOf(id).length ? null : M.data.invites.filter(i => i.person === id && i.state === "expired").sort((a, b) => b.expires - a.expires)[0];
+  const joined = m => devicesOf(m.id).length > 0;
 
   function status(m) {
     if (m.suspended) return `<span class="mg-st paused">Paused</span>`;
     const devs = devicesOf(m.id), inv = pendingOf(m.id)[0];
     if (devs.length) return `<span class="mg-st on">Signed in</span> · ${plural(devs.length, "device")} · active ${seenAgo(Math.max(...devs.map(d => d.seen)))}`;
     if (inv) return `<span class="mg-st wait">Invited</span> · link expires ${day(inv.expires)}`;
+    const ex = expiredOf(m.id);
+    if (ex) return `<span class="mg-st late">Invitation expired</span> · ${day(ex.expires)}`;
     return `<span class="mg-st">Not invited yet</span>`;
   }
 
   function members() {
-    const ms = M.data.members, inCount = ms.filter(m => devicesOf(m.id).length).length;
+    const ms = M.data.members, active = ms.filter(m => !m.suspended), inCount = active.filter(joined).length;
+    const waiting = M.data.invites.filter(i => i.state === "pending").length, lapsed = active.filter(m => !joined(m) && expiredOf(m.id)).length;
     const link = M.link ? `
       <div class="push-note mg-link"><strong>Invitation for ${esc(M.link.person)}</strong>
         <p>Send this to ${esc(M.link.person)} (a text is fine). It works once, until ${day(M.link.expiresAt)}. Opening it doesn't use it: only tapping Join does.</p>
@@ -47,8 +53,10 @@
         <div class="acct-actions"><button type="button" class="btn btn-ghost" data-act="add-cancel">Cancel</button><button class="btn btn-primary">Add member</button></div>
       </form>` : `<button type="button" class="btn btn-ghost mg-addbtn" data-act="add">+ Add a member</button>`;
     return link + `
-      <p class="mg-summary">${inCount} of ${plural(ms.length, "member")} signed in${M.data.invites.filter(i => i.state === "pending").length ? ` · ${plural(M.data.invites.filter(i => i.state === "pending").length, "invitation")} waiting` : ""}</p>
-      <div class="fgroup mg-list">${ms.map(m => {
+      <p class="mg-summary">${inCount} of ${plural(active.length, "member")} joined${waiting ? ` · ${plural(waiting, "invitation")} waiting` : ""}${lapsed ? ` · ${lapsed} expired` : ""}</p>
+      ${[["Joined", active.filter(joined)], ["Not joined yet", active.filter(m => !joined(m))], ["Paused", ms.filter(m => m.suspended)]]
+        .filter(([, g]) => g.length).map(([label, g]) => `<div class="flabel">${label} · ${g.length}</div>
+      <div class="fgroup mg-list">${g.map(m => {
         const open = M.open === m.id, devs = devicesOf(m.id), inv = pendingOf(m.id);
         return `
         <div class="mg-row${open ? " open" : ""}${m.suspended ? " paused" : ""}" data-id="${m.id}">
@@ -63,7 +71,7 @@
                 : `<button type="button" class="btn btn-danger" data-act="suspend">Pause access</button>`}
             </div></div>` : ""}
         </div>`;
-      }).join("")}</div>` + add +
+      }).join("")}</div>`).join("")}` + add +
       `<p class="push-hint">Nobody is deleted here, so everyone's orders and history stay. Pausing stops someone's devices until you reactivate them.</p>`;
   }
 
@@ -75,7 +83,8 @@
         </div>${i.state === "pending" ? `<div class="mg-detail"><div class="acct-actions">${savedLink(i.id) ? `<button type="button" class="btn btn-ghost mg-mini" data-act="copy-inv">Copy link</button>` : ""}
           <button type="button" class="btn btn-ghost mg-mini" data-act="replace">Replace</button>
           <button type="button" class="btn btn-ghost mg-mini danger" data-act="revoke">Revoke</button></div></div>` : ""}</div>`; };
-    return `<p class="mg-summary">Each link is for one person and one device, and works once for 7 days. Copy is only on the device that made it; elsewhere, Replace makes a new one.</p>
+    const expired = past.filter(i => i.state === "expired").length;
+    return `<p class="mg-summary">${plural(pending.length, "invitation")} waiting${expired ? ` · ${expired} expired` : ""}. Each link is for one person and one device, and works once for 7 days. Copy is only on the device that made it; elsewhere, Replace makes a new one.</p>
       <div class="fgroup mg-list">${pending.length ? pending.map(row).join("") : `<div class="fu-empty">No invitations waiting. Invite someone from Members.</div>`}</div>
       ${past.length ? `<div class="flabel">Last 30 days</div><div class="fgroup mg-list past">${past.map(row).join("")}</div>` : ""}`;
   }
