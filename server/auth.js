@@ -265,6 +265,16 @@ export async function recover(key, req, app) {
   });
 }
 
+// Whether recovery can be used, without saying anything about the key itself: "missing" (not set, or under 20
+// characters), "used" (this key already signed a device in) or "ready". Lets the release check confirm the
+// variable is there without anyone reading it, and lets the recovery page say so before a try is spent.
+export async function recoveryState() {
+  const set = (process.env.OWNER_RECOVERY_KEY || "").trim();
+  if (set.length < 20) return "missing";
+  const { rows } = await query("select 1 from meta where key = 'recovery_used' and value = $1", [sha(set)]);
+  return rows.length ? "used" : "ready";
+}
+
 /* ---------------- Manage Store › Activity ---------------- */
 // actor: req.me (or { personId, deviceId }), or null for someone not signed in. refs: { person (id), order, detail }
 export function log(actor, action, refs = {}, q = query) {

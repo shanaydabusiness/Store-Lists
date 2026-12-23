@@ -97,6 +97,9 @@ test("until sign-in is required, the site works as it always has for someone not
 });
 
 test("first-time owner setup: the recovery key signs this device in as the owner (and only the right key)", async () => {
+  const st = (await browser().call("GET", "/api/auth/status")).json;
+  assert.equal(st.recovery, "ready", "anyone can see recovery is set up, never the key");
+  assert.ok(!JSON.stringify(st).includes(KEY));
   assert.equal((await owner.call("POST", "/api/auth/recover", { key: "not-the-key-not-the-key" })).status, 403);
   const r = await owner.call("POST", "/api/auth/recover", { key: KEY });
   assert.equal(r.status, 200, r.text);
@@ -105,6 +108,7 @@ test("first-time owner setup: the recovery key signs this device in as the owner
   const s = (await owner.call("GET", "/api/auth/status")).json;
   assert.equal(s.me.name, "Maya"); assert.equal(s.me.role, "owner"); assert.equal(s.me.device, "Mac · Safari");
   assert.equal((await browser().call("POST", "/api/auth/recover", { key: KEY })).status, 403, "the same key doesn't work twice");
+  assert.equal((await browser().call("GET", "/api/auth/status")).json.recovery, "used");
   const ov = (await owner.call("GET", "/api/admin/overview")).json;
   assert.equal(ov.members.length, 5);
   assert.equal(ov.access.recovery, true);

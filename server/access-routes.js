@@ -35,12 +35,12 @@ export function routes(app, { HttpError, bad, id, text }) {
   }
 
   /* ---------- signing in ---------- */
-  app.get("/api/auth/status", (req, res) => {
+  app.get("/api/auth/status", wrap(async (req, res) => {
     res.set("cache-control", "no-store").json({
-      signedIn: !!req.me, state: req.auth, private: req.private,
+      signedIn: !!req.me, state: req.auth, private: req.private, recovery: await auth.recoveryState(),
       me: req.me ? { name: req.me.name, role: req.me.role, device: req.me.label, deviceId: req.me.deviceId } : null,
     });
-  });
+  }));
   app.post("/api/auth/invite", wrap(async (req, res) => {
     if (auth.tooMany("peek:" + req.ip, 30, 600e3)) throw new HttpError(429, "Too many tries. Wait a few minutes.");
     auth.hit("peek:" + req.ip);

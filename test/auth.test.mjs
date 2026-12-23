@@ -112,16 +112,20 @@ test("6-digit codes: wrong guesses are limited per device and in all", async () 
 
 test("owner recovery: needs the Railway key, signs in the owner, works once per key", async () => {
   delete process.env.OWNER_RECOVERY_KEY;
+  assert.equal(await auth.recoveryState(), "missing");
   await assert.rejects(auth.recover("anything", req(), false), (e) => e.status === 403);
   process.env.OWNER_RECOVERY_KEY = "short";
+  assert.equal(await auth.recoveryState(), "missing", "a short key doesn't count as set");
   await assert.rejects(auth.recover("short", req(), false), (e) => e.status === 403, "a short key doesn't count as set");
   auth.resetLimits();
   process.env.OWNER_RECOVERY_KEY = "a-long-enough-recovery-key-123";
+  assert.equal(await auth.recoveryState(), "ready");
   await assert.rejects(auth.recover("wrong-key-wrong-key-wrong", req(), false), (e) => e.status === 403);
   const out = await auth.recover(" a-long-enough-recovery-key-123 ", req(), false);
   const me = await meOf(out.raw);
   assert.equal(me.name, "Maya"); assert.equal(me.role, "owner");
   await assert.rejects(auth.recover("a-long-enough-recovery-key-123", req(), false), (e) => /already used/.test(e.message));
+  assert.equal(await auth.recoveryState(), "used");
   process.env.OWNER_RECOVERY_KEY = "a-different-recovery-key-456";
   assert.equal((await auth.recover("a-different-recovery-key-456", req(), false)).name, "Maya", "a new key works");
   auth.resetLimits();

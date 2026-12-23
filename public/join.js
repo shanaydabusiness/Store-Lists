@@ -73,6 +73,11 @@
       catch (err) { $("#recErr").textContent = err.message; b.disabled = false; }
     });
     setTimeout(() => $("#key")?.focus(), 50);
+    // say so up front, instead of costing one of the five tries
+    fetch("/api/auth/status", { cache: "no-store" }).then(r => r.json()).then(st => {
+      if (st.recovery === "missing") $("#recErr").textContent = "Owner recovery isn't set up yet. Add OWNER_RECOVERY_KEY in Railway first (see ACCESS.md).";
+      else if (st.recovery === "used") $("#recErr").textContent = "This recovery key was already used. To use recovery again, set a new OWNER_RECOVERY_KEY in Railway.";
+    }).catch(() => {});
   }
 
   function avatar(p) {

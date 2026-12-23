@@ -1196,7 +1196,7 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .mg-name { display: flex; align-items: center; }
 .mg-row.paused .mg-line > .av { opacity: .45; }
 .mg-st { font-weight: 600; color: var(--text-3); }
-.mg-st.on { color: var(--s-delivered); } .mg-st.wait { color: var(--star); } .mg-st.paused { color: var(--s-failed); }
+.mg-st.on { color: var(--s-delivered); } .mg-st.wait { color: var(--star); } .mg-st.paused { color: var(--s-failed); } .mg-st.late { color: var(--s-failed); }
 .mg-mini { padding: 6px 11px; font-size: 13px; flex: none; }
 .mg-mini.danger { color: var(--s-failed); }
 .mg-more { flex: none; background: none; }
