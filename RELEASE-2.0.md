@@ -2,11 +2,14 @@
 
 Two separate deployments, in this order:
 
-1. **Private access (Phase 1B)**: invitations, remembered devices and Manage Store › Members. Planned for **27 December 2026**.
+1. **Private access (Phase 1B)**: invitations, remembered devices and Manage Store › Members. **Approved and
+   scheduled for 27 December 2026, 12:00 PM** (Indianapolis), from the branch `claude/phase-1b-release`.
 2. **Store Lists 2.0, the Squad Update**: the floating dock, the Squad page and profiles people can personalize
-   (Squad Phase 1 and 2 together). Planned for **30 December 2026**.
+   (Squad Phase 1 and 2 together), from `claude/squad-2-integration`. Target **30 December 2026**, but it needs its
+   **own approval** first. Nothing deploys it automatically.
 
-Nothing here happens by itself. Every step is done on purpose, by a person.
+Apart from the approved Dec 27 deploy, nothing here happens by itself. Every other step is done on purpose, by a
+person. Nobody but Preston creates or sends invitations, claims the owner account or turns on Require sign-in.
 
 ## The calendar
 
@@ -17,12 +20,13 @@ All times are Indianapolis time, the server's season clock.
 | Dec 26, 00:00 | Christmas and Wrapped end; Grand Midnight starts (`season-config.js`) | no |
 | Dec 26, 10:00 | Grand Midnight's "countdown" notification (until midnight) | no |
 | Dec 26, 10:00 | The scheduled task updates the changelog with Grand Midnight (it's a page, not the site) | no |
-| **Dec 27** | **Private access** goes live, with Require sign-in **off**. Owner setup, then invitations | yes |
+| Dec 27, 09:00 | Scheduled pre-flight: tests, Grand Midnight, changelog, rollback point; asks for the recovery phrase | no |
+| **Dec 27, 12:00** | **Private access** goes live (scheduled), with Require sign-in **off**. Then owner setup and invitations, by Preston | yes |
 | Dec 27–29 | Everyone joins; check phones, Home Screen apps and notifications | no |
-| **Dec 30** | **Store Lists 2.0** goes live; changelog and guide; the 2.0 notification at 6 PM if you switch it on | yes |
-| Dec 31–Jan 2 | New Year's Eve, midnight, the "happy" notification (Jan 1, 10:00 to midnight) | **no deploys** |
+| **Dec 30** | **Store Lists 2.0**, only once approved; changelog and guide; then the 2.0 notification at 6 PM, only once 2.0 is live and checked | yes, if approved |
+| Dec 31–Jan 2 | New Year's Eve, midnight, the "happy" notification (Jan 1, 10:00 to midnight) | **no deploys**, unless approved for a critical issue |
 | Jan 5, 00:00 | Grand Midnight ends by itself; Squad stays | no |
-| Jan 5 or later | Turn on Require sign-in, if you want it, once everyone's in | no (a switch) |
+| Around Jan 5 | Preston reviews who has joined, then turns on Require sign-in himself if he wants it. Never automatic | no (a switch) |
 
 ### What could get in the way
 
@@ -33,9 +37,9 @@ All times are Indianapolis time, the server's season clock.
   themselves the next time that phone (or Home Screen app) opens the site signed in.
 - **Railway variables redeploy.** Adding `OWNER_RECOVERY_KEY` redeploys the site, so do it on Dec 27, not Dec 26. If
   Railway shows it as a staged change, deploy it together with the Phase 1B merge.
-- **The changelog source isn't on `main`.** The Grand Midnight version that the Dec 26 task publishes lives on
-  `claude/loving-gates-y04vhh` (commit `f788fe5`). The 2.0 changelog is built on that version (see below), not on
-  `main`'s older copy.
+- **The changelog source.** The Grand Midnight version that the Dec 26 task publishes lives on
+  `claude/loving-gates-y04vhh` (commit `f788fe5`). The release branch carries that same `mockups/changelog`, so
+  `main` has it from Dec 27, and the 2.0 changelog is built on it. The Dec 26 task itself is untouched.
 - **The short address.** Invitation links always use `https://www.thesquiggas.store`, so they work whether or not
   the short address (the Namecheap reminder) is fixed yet.
 - **Grand Midnight and the Squad page.** 2.0 launches during the New Year's theme. The dock, the Squad page's
@@ -47,11 +51,19 @@ All times are Indianapolis time, the server's season clock.
 
 ### Before
 
-- [ ] `main` is what's live, and Grand Midnight is showing.
-- [ ] Merge `claude/phase-1b-access` into a copy of `main` and run `npm test` and `npm run check:seasons` on the
-      result. (The Phase 1B branch doesn't have `main`'s last five commits, the Ordered by fixes and the short-address
-      redirect. It merges cleanly, and those stay.)
-- [ ] A backup was taken today (see `BACKUPS.md`).
+`claude/phase-1b-release` is `claude/phase-1b-access` with `main` merged in (the Ordered by fixes and the
+short-address redirect), plus three release additions: the recovery check below, a clearer Members tab, and the
+Grand Midnight changelog source. `claude/phase-1b-access` itself is unchanged.
+
+The scheduled pre-flight (09:00) does these and reports back:
+
+- [ ] `main` hasn't moved since the release branch was made (`226fd22`). If it has, `main` is merged into the release
+      branch again first.
+- [ ] `npm test` and `npm run check:seasons` pass on the release branch.
+- [ ] The live site shows Grand Midnight (its page settings have the New Year's window and no Christmas).
+- [ ] The public changelog shows the Grand Midnight update (the Dec 26 task ran).
+- [ ] The rollback point is written down: `main`'s commit before the merge, and Railway's deployment before it.
+- [ ] A backup was taken today (see `BACKUPS.md`), by Preston.
 
 ### 1. The owner's recovery phrase
 
@@ -60,14 +72,27 @@ All times are Indianapolis time, the server's season clock.
 2. Railway › the Store Lists project › the app service › **Variables** › **New Variable**.
 3. Name: `OWNER_RECOVERY_KEY`. Value: the phrase. Add it.
 4. Railway redeploys (or shows **Deploy** for the staged change). Wait for the deploy to finish.
+5. Reply **key set** in the Claude chat. The phrase is never needed there.
+
+Do this on the morning of Dec 27, before 12:00. **Without that reply, the 12:00 deploy waits** and Claude lets you
+know. After the deploy it's checked without seeing the phrase:
+`https://www.thesquiggas.store/api/auth/status` says `"recovery": "ready"` (or `"missing"` if it isn't set, or
+`"used"` once you've signed in with it).
 
 ### 2. Deploy
 
-Merge the Phase 1B branch into `main` and push. Railway deploys it. On start, the database gets its new tables and
-columns by itself (all additive; see ACCESS.md). Then check:
+At 12:00 the scheduled task merges `claude/phase-1b-release` into `main` (a merge commit, so it can be reverted in one
+step) and pushes. Railway deploys it. On start, the database gets its new tables and columns by itself (all
+additive; see ACCESS.md). Then it checks:
 
 - [ ] The site opens and works exactly as before for someone who isn't signed in.
-- [ ] Manage Store › Access shows **Require sign-in: off**.
+- [ ] `/api/auth/status` says `"private": false` and `"recovery": "ready"`.
+- [ ] Grand Midnight is still showing.
+
+Then it updates the public guide to the invitation version (`drafts/guide-1b/`): today's guide with the "Your
+invitation and sign-in" section, new screenshots, and no Squad topics. Preview: https://claude.ai/artifact/88ScrzdHz4sHz3sYfMZXnH
+
+It does nothing else: no invitations, no owner sign-in, no notifications, and Require sign-in stays off.
 
 ### 3. Your own devices
 
@@ -89,7 +114,9 @@ Abram, Alex, Isaac, Jaxon, Caleb, Kadyn, Simon and Logan:
    works once, and lasts 7 days.
 3. They open it, check it says their name, and tap **Join as (name)**.
 4. On iPhone, the welcome page then shows a code for the Home Screen app: they open the app and enter it.
-5. Manage Store › **Members** shows who has joined; **Devices** shows their devices.
+5. Manage Store › **Members** groups everyone under **Joined**, **Not joined yet** and **Paused**, with a summary
+   line ("3 of 9 members joined · 4 invitations waiting · 1 expired"). An expired invitation says so in red.
+   **Invitations** lists the waiting and expired ones; **Devices** lists every signed-in device.
 
 ### Notifications and devices
 
@@ -121,10 +148,15 @@ so nothing in the database needs undoing; deploying private access again later p
 
 ### Before
 
+- [ ] **Preston approves the 2.0 deploy** (separately from Dec 27).
 - [ ] Private access has been live since Dec 27 without problems.
 - [ ] Merge the new `main` into `claude/squad-2-integration`. Run `npm test`, `npm run check:seasons` and the profile
       tests against Postgres (`PROFILES_TEST_PG`; see `PROFILES.md`).
 - [ ] The physical iPhone checklist below passes on the preview (or is accepted as a known risk).
+- [ ] Members, account names and order history are unchanged after the migration (main → private access → 2.0).
+- [ ] Notification subscriptions are all still there (`push_subs` count unchanged).
+- [ ] Grand Midnight's styling around Squad ends at 00:00 on January 5 (checked with the season clock).
+- [ ] The changelog still has the Grand Midnight update as its latest, until 2.0's goes up.
 - [ ] A backup was taken today.
 
 ### Deploy
@@ -151,31 +183,38 @@ There's a private copy to review first: https://claude.ai/artifact/We7ovgCRmwwxG
 
 ### The guide
 
-The private draft (https://claude.ai/artifact/NiT8eRXxgsnwAJmu9dcqPi) has everything from today's guide plus a new **Squad and profiles** section (12 topics: the Squad
-page, profiles, editing, pictures, banners, themes, frames, colours, unsaved changes and signing in). It also
-updates the topics that described the top bar, and the two-minute tour. Its sources are in `drafts/guide-2.0/`.
+There are two complete versions, each with every screenshot retaken: the nine real names, made-up orders and
+amounts, and the current interface.
 
-- The guide's text is in `content.js`; `shots.js` and `shots/*.webp` are its pictures.
-- To publish: copy `drafts/guide-2.0/{content.js, shots.js, index.html}` and `drafts/guide-2.0/shots/*` over the
-  public guide's files, keeping the rest. Set `PREVIEW: false` first. `LIVE_MODE` is already `"invite"`.
-- `index.html` has one fix: the "Preview only" banner now shows only while the preview switch is on.
-- Suggested: on **Dec 27**, make just the two-line change in the public guide (`PREVIEW: false`,
-  `LIVE_MODE: "invite"`, plus that banner fix), so the invitation topics are there the day invitations go out. Add
-  the Squad section on Dec 30.
+| | Sources | Private draft | Goes up |
+|---|---|---|---|
+| Invitations | `drafts/guide-1b/` | https://claude.ai/artifact/88ScrzdHz4sHz3sYfMZXnH | Dec 27, after the deploy is checked |
+| Store Lists 2.0 | `drafts/guide-2.0/` | https://claude.ai/artifact/NiT8eRXxgsnwAJmu9dcqPi | Dec 30, only once 2.0 is live |
+
+- The Dec 27 version shows the top bar, as the site will then. The 2.0 version shows the dock throughout and adds a
+  **Squad and profiles** section (12 topics).
+- Both have `PREVIEW: false` and `LIVE_MODE: "invite"`, so friends see one guide with no switch.
+- `index.html` has two fixes: the "Preview only" banner and the preview switch only show while `PREVIEW` is on.
+- To put one up: `publish_files` to the public guide (slug `39c9c4ff-967c-4d9b-8cd7-24cf52c38644`, title "Welcome to
+  The Squiggas", `shared_live: "public"`), mode `replace`, with every file in that folder.
+- The screenshots come from a local demo with made-up data (`gguide.cjs`), never the live site.
 
 ### The 2.0 notification
 
 `server/announce-config.js` has it, switched **off**:
 
 - Title: **Store Lists 2.0 is here 🎉**
-- Body: **Meet the Squad. Customize your profile, choose a banner, equip a frame and explore everyone's new
-  profiles.**
+- Body: **The biggest update yet. Meet the Squad, customize your profile, choose your banner and make it yours.**
 - Tapping it opens the Squad page (`/?view=squad`).
 - Window: Dec 30, 6 PM to midnight (Indianapolis time).
 
 It has its own key (`announce:store_lists_2_0`) and its own switch, and never mixes with the seasonal ones:
-`ANNOUNCE_PUSH=off` stops it without touching New Year's. To send it, set `enabled: true` in the 2.0 merge (or in a
-follow-up deploy before 6 PM). Each device gets it once, even across restarts. Only the live site sends it.
+`ANNOUNCE_PUSH=off` stops it without touching New Year's. Each device gets it once, even across restarts. Only the
+live site sends it.
+
+It goes out only in this order: 2.0 is approved, deployed and checked; then a separate one-line commit sets
+`enabled: true` and is deployed before 6 PM. If 2.0 isn't live by then, that commit isn't made and the window passes
+at midnight with nothing sent. It is never switched on in the same deploy as 2.0.
 
 ### Rollback
 

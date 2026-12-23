@@ -18,9 +18,9 @@ window.GUIDE = {
   changelogUrl: "https://claude.ai/artifact/9mLZkTaL1DJCMs4NrJztEJ",
   guideUrl: "https://claude.ai/artifact/88tGJqYKGkAZCKPcM3saLb",  // used by "Copy link to this guide"
 
-  // PREVIEW: true shows the switch between today's site and the invitation-only guide. Set false before sharing.
-  // LIVE_MODE: which guide people get. "invite" from Store Lists 2.0 on: editing a profile needs a sign-in.
-  PREVIEW: true,
+  // PREVIEW: true shows the switch between the two guides below. Set false before sharing.
+  // LIVE_MODE: which guide people get. "invite" from December 27, 2026 on: editing a profile needs a sign-in.
+  PREVIEW: false,
   LIVE_MODE: "invite",
 
   cats: [
@@ -66,7 +66,7 @@ window.GUIDE = {
     { id: "logo-menu", cat: "start", title: "The logo opens your settings", sum: "Who you are and your notifications live here", k: "settings menu logo top left",
       steps: [
         { s: "home-me", h: [0], t: "Tap the logo in the top left any time." },
-        { s: "settings", h: [0], t: "Pick yourself, so it knows whose phone this is." },
+        { s: "settings", h: [0], t: "The top shows who this device belongs to." },
         { s: "settings", h: [1], t: "Choose what you want to hear about, then turn notifications on." },
       ] },
     { id: "who-am-i", cat: "start", title: "Tell it who you are", sum: "One tap, once per device", k: "name identity who is using this device pick yourself", mode: "current",
@@ -165,7 +165,8 @@ window.GUIDE = {
       steps: [
         { s: "b-private", h: [0], t: "Anyone who isn't signed in only sees This store is private." },
         { s: "home-me", h: [], t: "Signed in? Nothing changes. Everything works exactly like before, and notifications keep coming to your signed-in devices." },
-      ] },
+      ],
+      after: "This isn't switched on yet. Until it is, the site works for everyone just like today, so join whenever it suits you." },
 
     /* ---------------- Orders ---------------- */
     { id: "new-order", cat: "orders", title: "Add a new order", sum: "Takes about ten seconds", k: "create add log order plus new",
