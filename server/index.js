@@ -19,6 +19,7 @@ import * as trash from "./trash.js";
 import { can, mayRestore } from "./access.js";
 import * as auth from "./auth.js";
 import * as money from "./money.js";
+import * as fits from "./fits.js";
 import { routes as accessRoutes } from "./access-routes.js";
 import * as profiles from "./profiles.js";
 import "../public/tracker.js";
@@ -200,7 +201,7 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, looks, owed] = await Promise.all([
+  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, looks, owed, outfits] = await Promise.all([
     query("select id, name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
@@ -222,6 +223,7 @@ app.get("/api/state", async (req, res) => {
            order by a.created_at desc, a.id desc limit 300`),
     profiles.all(), // Profiles 2.0: only the people who changed theirs (server/profiles.js)
     money.see(req.me), // Where's my money?: only what this person may see (server/money.js)
+    fits.cards(), // Fits (server/fits.js)
   ]);
   // A deleted order (Recently Deleted) is left out everywhere: its steps and follow-up aren't sent, and the
   // statistics, worked out on each device from this list, never see it.
@@ -273,6 +275,8 @@ app.get("/api/state", async (req, res) => {
     })),
     deleted,
     money: owed,
+    fits: outfits,
+    fitFinder: fits.enabled(), // New Fit shows only when its keys are set
   });
 });
 
@@ -734,6 +738,7 @@ app.get("/healthz", async (req, res) => {
 accessRoutes(app, { HttpError, bad, id, text });
 profiles.routes(app, { HttpError, bad, id });
 money.routes(app, { HttpError, bad, allow, id, text, cents, date });
+fits.routes(app, { HttpError, bad, id, text, normalizeLink, savePhoto, person, actorName, logActivity });
 
 /* ---------------- web app ---------------- */
 // The page is served with the site's own address filled in, because link previews need full image URLs.
@@ -762,6 +767,7 @@ const seasonAssets = {
 };
 const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
   .replace('href="/squad.css"', `href="/squad.css?v=${version("squad.css")}"`)
+  .replace('href="/fits.css"', `href="/fits.css?v=${version("fits.css")}"`)
   .replace('href="/profiles.css"', `href="/profiles.css?v=${version("profiles.css")}"`)
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
   .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`)
@@ -796,9 +802,12 @@ app.use((err, req, res, next) => {
 
 const seeded = await migrate();
 await addRequestedStores();
+await fits.addStarters();
+await fits.start();
 // Photos read from links but never saved to an item are removed after a day.
 await query(`delete from photos where created_at < now() - interval '1 day'
-             and id not in (select photo_id from plan_items where photo_id is not null)`);
+             and id not in (select photo_id from plan_items where photo_id is not null)
+             and id not in (select photo_id from fits)`);
 await push.vapidKeys();
 // Updates are kept for 30 days (a little longer, so nothing vanishes early)
 // Once a day: old Updates, deleted orders past their 30 days, and old notification records
@@ -808,6 +817,7 @@ const daily = async () => {
   if (gone) console.log(`Removed ${gone} order${gone === 1 ? "" : "s"} deleted more than ${trash.KEEP_DAYS} days ago.`);
   await delivery.prune();
   await auth.prune().catch(() => {});
+  await fits.prune().catch(() => {});
 };
 daily(); setInterval(daily, 864e5).unref();
 followups.start();

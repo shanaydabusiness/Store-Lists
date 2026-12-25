@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/squad.css">
 <link rel="stylesheet" href="/profiles.css">
+<link rel="stylesheet" href="/fits.css">
 <!-- Seasonal themes: season.js loads Christmas or New Year's only while it is on. The server lists their files and
      every seasonal window here, with its own time (season-config.js), so a wrong phone clock can't change the season. -->
 <!--XMAS_ASSETS-->
@@ -148,14 +149,24 @@
   </section>
   <!-- UP NEXT -->
   <section id="view-next" class="wrap" hidden>
+    <div id="nextHome">
     <div class="hero">
       <p class="eyebrow" id="nextSummary"></p>
       <h1>Up Next</h1>
     </div>
+    <div class="ft-bar" id="nextTabs">
+      <div class="seg" role="group" aria-label="Show"><button type="button" data-tab="lists" aria-pressed="true">Lists</button><button type="button" data-tab="fits" aria-pressed="false">Fits</button></div>
+      <button type="button" class="btn btn-primary" id="fitNew" hidden></button>
+    </div>
+    <div id="nextLists">
     <div id="money"></div>
     <div class="pls-grid" id="plans"></div>
     <div class="pl-start" id="planStart" hidden></div>
     <p class="foot">Type a store and press return · commas add several · everyone can see every list</p>
+    </div>
+    <div id="nextFits" hidden></div>
+    </div>
+    <div id="fitPage" hidden></div>
   </section>
   <!-- SQUAD: everyone, and each person's profile (squad.js) -->
   <section id="view-squad" class="wrap" hidden>
@@ -278,6 +289,9 @@
     </div>
   </div>
 </div>
+
+<!-- Fits (fits.js): New Fit, one piece's options, Edit -->
+<div class="backdrop" id="fitBackdrop"><div class="sheet" id="fitSheet" role="dialog" aria-modal="true" aria-labelledby="fitSheetTitle"></div></div>
 
 <div class="backdrop" id="itemBackdrop">
   <form class="sheet" id="itemSheet" role="dialog" aria-modal="true" aria-labelledby="itemTitle" autocomplete="off">
@@ -510,6 +524,7 @@
 <script src="/tracker.js"></script>
 <script src="/app.js"></script>
 <script src="/money.js"></script>
+<script src="/fits.js"></script>
 <meta name="manage-js" content="/manage.js?v=__MANAGE_V__">
 </body>
 </html>

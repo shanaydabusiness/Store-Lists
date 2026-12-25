@@ -75,6 +75,7 @@ async function load() {
   followUps = st.followUps || [];
   activity = st.activity || [];
   moneyData = st.money || null;
+  window.Fits?.load(st);
   pruneFilters();
   lastState = body;
   return true;
@@ -907,7 +908,7 @@ let planJustAdded = new Set(); // plan ids to flash once after they're added
 function renderPlans() {
   const total = plans.reduce((t, p) => t + planTotal(p), 0);
   const itemCount = plans.reduce((t, p) => t + p.items.length, 0);
-  $("#nextSummary").textContent = plans.length
+  if (!window.Fits?.tabOpen()) $("#nextSummary").textContent = plans.length
     ? `${plans.length} store${plans.length === 1 ? "" : "s"}${itemCount ? ` · ${itemCount} item${itemCount === 1 ? "" : "s"} · ${money.format(total)} planned` : ""}`
     : "Nothing planned yet";
   // Re-rendering replaces the add boxes: keep whatever someone is typing, and where
@@ -1075,14 +1076,14 @@ async function saveItem(e) {
   closeItem(); await refresh();
   toast(item ? `${name} updated` : `${name} added to ${plan.store}`);
 }
-function shrinkImage(file) {
+function shrinkImage(file, max = 800) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onerror = reject;
     r.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const max = 800, k = Math.min(1, max / Math.max(img.width, img.height));
+        const k = Math.min(1, max / Math.max(img.width, img.height));
         const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
         resolve(c.toDataURL("image/jpeg", .85));
@@ -1342,7 +1343,7 @@ function setView(v) {
 }
 
 let renderedAt = 0, renderedDay = ""; // when the screen was last drawn (poll() redraws stale "x min ago" text)
-function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); wrRender(); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); renderTrashLink(); window.Money?.render(); }
+function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); wrRender(); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); renderTrashLink(); window.Money?.render(); window.Fits?.render(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 

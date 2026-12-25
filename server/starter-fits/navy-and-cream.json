@@ -1,0 +1,538 @@
+{
+ "name": "Navy and cream",
+ "checked": "2026-12-25T12:00:00Z",
+ "pieces": [
+  {
+   "label": "Quarter-zip",
+   "details": "Navy knit, stand collar",
+   "seen": {
+    "gender": "male",
+    "brand": null,
+    "model": null,
+    "search": "men's navy blue quarter-zip pullover sweater"
+   },
+   "x": 52,
+   "y": 24,
+   "options": [
+    {
+     "id": "67KoP4S:jcrew.com",
+     "name": "Heritage Cotton Quarter-zip Sweater",
+     "brand": "J.Crew",
+     "color": "NAVY",
+     "domain": "jcrew.com",
+     "price": 118,
+     "link": "https://buy.trychannel3.com/7d21e87c-568f-5a6b-a5b2-ceb0fb33a964",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/b0b62419-4622-4d25-94c1-b9a5902e853a?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=lCS4",
+     "match": "close"
+    },
+    {
+     "id": "fVGQV2k:quince.com",
+     "name": "Mongolian Cashmere Quarter Zip Sweater",
+     "brand": "Quince",
+     "color": "True Navy",
+     "domain": "quince.com",
+     "price": 105,
+     "link": "https://buy.trychannel3.com/92b8f2c2-b47f-52f3-8654-d54faf101fd5",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/bfe45cde-559f-4b2f-a2fd-36a776988d6c?aid=01MAQH93KTG0VZQRZ0HTE4PWHE&mid=6GhA",
+     "match": "close"
+    },
+    {
+     "id": "momXIeu:macys.com",
+     "name": "Polo Ralph Lauren Estate Rib Quarter Zip Pullover Sweater",
+     "brand": "Ralph Lauren",
+     "color": "",
+     "domain": "macys.com",
+     "price": 108.75,
+     "link": "https://buy.trychannel3.com/6f753664-6550-58c3-a151-d3a66c6807c7",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/6fa33a93-a8cc-41f2-b159-9e0d85ab2126?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=K6RA",
+     "match": "close"
+    },
+    {
+     "id": "vd8H6Wz:factory.jcrew.com",
+     "name": "100% Cotton Basketweave Quarter-zip Sweater For Men",
+     "brand": "J.Crew",
+     "color": "NAVY",
+     "domain": "factory.jcrew.com",
+     "price": 111.99,
+     "link": "https://buy.trychannel3.com/2dbd721b-761c-5200-8019-3870fb8d90e2",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/80fa5000-2325-4848-af61-ab812b237563?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=lCS4",
+     "match": "close"
+    },
+    {
+     "id": "9ll6bO4:vineyardvines.com",
+     "name": "Vineyard Vines Coastline Quarter-zip",
+     "brand": "Vineyard Vines",
+     "color": "Blue Surf Stripe",
+     "domain": "vineyardvines.com",
+     "price": 128,
+     "link": "https://buy.trychannel3.com/26403e0f-cc57-5965-a674-fa6ba1ebc6bf",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/9c68d734-31db-486f-973e-034fc055d1fd?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=du8I",
+     "match": "close"
+    },
+    {
+     "id": "p5kMzYj:brooksbrothers.com",
+     "name": "Ultimate Merino Wool Quarter-zip Sweater",
+     "brand": "Brooks Brothers",
+     "color": "NAVY",
+     "domain": "brooksbrothers.com",
+     "price": 118.8,
+     "link": "https://buy.trychannel3.com/ef0a51ab-9bf1-5943-88e5-644c8dacfe2f",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/554271c3-0b2e-4018-b538-7d6d1fd6a6d9?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=7Eau",
+     "match": "close"
+    },
+    {
+     "id": "UPOL7Vm:shop.lululemon.com",
+     "name": "Smooth Spacer Quarter Zip",
+     "brand": "lululemon",
+     "color": "True Navy",
+     "domain": "shop.lululemon.com",
+     "price": 138,
+     "link": "https://buy.trychannel3.com/891497ed-0f56-5fbc-bebd-2c270ee4c608",
+     "image": "https://cdn.trychannel3.com/5cbe2165-8c04-4477-a827-4f2f9f47efab?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=Ou3m",
+     "match": "similar"
+    },
+    {
+     "id": "oaKCO1O:levi.com",
+     "name": "Mason Collared Quarter Zip Sweater",
+     "brand": "Levi's",
+     "color": "",
+     "domain": "levi.com",
+     "price": 39.98,
+     "link": "https://buy.trychannel3.com/aaa51921-291f-5d75-8d75-9e6647cd95f4",
+     "image": "https://cdn.trychannel3.com/8c85ad10-059c-4918-aef1-138e347e77c3?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=Rg36",
+     "match": "similar"
+    },
+    {
+     "id": "w7tLc7s:abercrombie.com",
+     "name": "Men's Quarter-zip Sweater",
+     "brand": "Abercrombie & Fitch",
+     "color": "navy",
+     "domain": "abercrombie.com",
+     "price": 85,
+     "link": "https://buy.trychannel3.com/1d2da0a9-5007-52df-98fd-68fd55fcf622",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/80c2ce46-39f7-4d44-ae68-d56d80d9ebd5?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=Zhkr",
+     "match": "similar"
+    },
+    {
+     "id": "O5YThmZ:gap.com",
+     "name": "Cashsoft Rib Quarter-zip Sweater",
+     "brand": "Gap",
+     "color": "navy heather",
+     "domain": "gap.com",
+     "price": 59,
+     "link": "https://buy.trychannel3.com/736141a2-58a3-56d0-9ac7-1cdb57efb837",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/0832aa9a-ea93-462b-82ba-3dfa7f40de1d?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=dNAl",
+     "match": "similar"
+    }
+   ]
+  },
+  {
+   "label": "Trousers",
+   "details": "Cream, pleated, straight leg",
+   "seen": {
+    "gender": "male",
+    "brand": null,
+    "model": null,
+    "search": "men's ivory off-white pleated dress trousers"
+   },
+   "x": 52,
+   "y": 64,
+   "options": [
+    {
+     "id": "dsB5Tng:suitsupply.com",
+     "name": "Wide Leg Straight Trousers",
+     "brand": "Suitsupply",
+     "color": "Off-White",
+     "domain": "suitsupply.com",
+     "price": 219,
+     "link": "https://buy.trychannel3.com/54f480f4-8a25-59d8-80e2-a0af52978251",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/e65b9172-7b40-4e8a-a43d-48379d6cf8c3?aid=01MAQH93VVN56KWZTRTKMQTT6D&mid=CaaJ",
+     "match": "close"
+    },
+    {
+     "id": "HStHnPx:jcrew.com",
+     "name": "Relaxed-fit Double-pleated Nautical Trouser",
+     "brand": "J.Crew",
+     "color": "SEA SALT",
+     "domain": "jcrew.com",
+     "price": 159.99,
+     "link": "https://buy.trychannel3.com/89764df3-56c0-5875-b164-abe0c206cdc2",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/f9476671-35d6-42f9-b190-f2350dcdf593?aid=01MAQH9PMTP0BX25MQBDJY8EF5&mid=lCS4",
+     "match": "close"
+    },
+    {
+     "id": "7C8sw4B:bananarepublic.gap.com",
+     "name": "Pleated Cotton-linen Blend Suit Pant",
+     "brand": "Banana Republic",
+     "color": "",
+     "domain": "bananarepublic.gap.com",
+     "price": 119.99,
+     "link": "https://buy.trychannel3.com/e60ea4f9-a137-52db-afac-5bf33ebe06f3",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/c9170447-851e-4d34-b9c2-9368b1e9b1c4?aid=01MAQHH9ZY56Y09K3EVNNJN9N0&mid=tLg4",
+     "match": "close"
+    },
+    {
+     "id": "iKAWN2w:madewell.com",
+     "name": "Double-Pleated Trousers in Meridian Linen Blend",
+     "brand": "Madewell",
+     "color": "",
+     "domain": "madewell.com",
+     "price": 89.99,
+     "link": "https://buy.trychannel3.com/046618d2-d69a-50f6-8e66-44e1abf2c5e1",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/17d9a814-859b-42bf-8031-42e943717eba?aid=01MAQHH9ZY56Y09K3EVNNJN9N0&mid=kP3z",
+     "match": "close"
+    },
+    {
+     "id": "iVFoBSp:hm.com",
+     "name": "Loose-fit Wide-leg Linen Pants",
+     "brand": "H&M",
+     "color": "Ivory",
+     "domain": "hm.com",
+     "price": 59.99,
+     "link": "https://buy.trychannel3.com/65aa29d4-9690-5bbc-bd2b-31aa78969696",
+     "image": "https://cdn.trychannel3.com/0ad82cc0-f772-49d1-aecd-3b6ffa733303?aid=01MAQHH9ZY56Y09K3EVNNJN9N0&mid=UqdU",
+     "match": "close"
+    },
+    {
+     "id": "tYeXSM2:macys.com",
+     "name": "Reiss Men's Look Pleated Relaxed-fit Trousers Pants",
+     "brand": "Reiss",
+     "color": "",
+     "domain": "macys.com",
+     "price": 139,
+     "link": "https://buy.trychannel3.com/0bd6ebdf-bc97-5810-8d34-e2454b6ad96a",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/67e040fa-6864-4b4b-99e3-1122aa68504d?aid=01MAQHH9ZY56Y09K3EVNNJN9N0&mid=K6RA",
+     "match": "close"
+    },
+    {
+     "id": "Lpx6vKj:buckmason.com",
+     "name": "Hollywood Pleated Trouser",
+     "brand": "Buck Mason",
+     "color": "natural",
+     "domain": "buckmason.com",
+     "price": 228,
+     "link": "https://buy.trychannel3.com/03fd9672-24ac-52de-a070-d9652fa16030",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/083bb928-4b37-4a7e-a537-37a210e72d8f?aid=01MAQHH9ZY56Y09K3EVNNJN9N0&mid=EGWF",
+     "match": "close"
+    },
+    {
+     "id": "Lmwak0y:hm.com",
+     "name": "Loose Fit Wide Tailored Trousers",
+     "brand": "H&M",
+     "color": "",
+     "domain": "hm.com",
+     "price": 49.99,
+     "link": "https://buy.trychannel3.com/f792305a-d385-5c3d-97e0-3d85cc5a464b",
+     "image": "https://cdn.trychannel3.com/ce8bee79-c32a-4a1d-ab7a-7eb76a38e414?aid=01MAQHH9ZY56Y09K3EVNNJN9N0&mid=UqdU",
+     "match": "close"
+    },
+    {
+     "id": "fq0i6wj:zara.com",
+     "name": "Relaxed Fit Structured Pleated Pants",
+     "brand": "Zara",
+     "color": "Light beige",
+     "domain": "zara.com",
+     "price": 79.9,
+     "link": "https://buy.trychannel3.com/985850b8-abf9-52f9-9324-9833d0ed2181",
+     "image": "https://cdn.trychannel3.com/920fba0d-b6fb-4299-ac6f-3d7578c58403?aid=01MAQH9PMTP0BX25MQBDJY8EF5&mid=Mnrl",
+     "match": "similar"
+    }
+   ]
+  },
+  {
+   "label": "Loafers",
+   "details": "Brown leather penny loafers",
+   "seen": {
+    "gender": "male",
+    "brand": null,
+    "model": null,
+    "search": "men's brown leather penny loafers"
+   },
+   "x": 43,
+   "y": 94,
+   "options": [
+    {
+     "id": "M6PadCM:macys.com",
+     "name": "Polo Ralph Lauren Men's Alston Leather Penny Loafers",
+     "brand": "Ralph Lauren",
+     "color": "Tan",
+     "domain": "macys.com",
+     "price": 178,
+     "link": "https://buy.trychannel3.com/e773e2f7-7c26-503e-8959-7c1fb1eab8ce",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/87dff0a6-f71e-4b7a-b45c-c458a63f13a9?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=K6RA",
+     "match": "close"
+    },
+    {
+     "id": "nEAY3Qh:factory.jcrew.com",
+     "name": "Penny loafers",
+     "brand": "J.Crew Factory",
+     "color": "",
+     "domain": "factory.jcrew.com",
+     "price": 124,
+     "link": "https://buy.trychannel3.com/6dcabf15-034a-55f9-8a4b-67ff7109090c",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/eb6da6d8-b956-4e06-8dcf-8c3e4efbea9d?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=lCS4",
+     "match": "close"
+    },
+    {
+     "id": "S9TlICC:brooksbrothers.com",
+     "name": "Leather Penny Loafer With Lug Sole",
+     "brand": "Brooks Brothers",
+     "color": "Brown",
+     "domain": "brooksbrothers.com",
+     "price": 169.99,
+     "link": "https://buy.trychannel3.com/c317fb47-102d-5dbc-a20b-7b28ddfb15fe",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/b2ac4ef0-8c7b-4ece-a13f-b16af1bc9a04?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=7Eau",
+     "match": "close"
+    },
+    {
+     "id": "1BjjdYB:abercrombie.com",
+     "name": "G.h. Bass & Co. Men's Larson Leather Penny Loafers",
+     "brand": "G.H. Bass & Co.",
+     "color": "",
+     "domain": "abercrombie.com",
+     "price": 225,
+     "link": "https://buy.trychannel3.com/3c86bbd6-c892-5340-9162-13b94aab07a8",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/b4145ced-b407-42dc-a650-2bd066a7485f?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=Zhkr",
+     "match": "close"
+    },
+    {
+     "id": "FvgYOCC:macys.com",
+     "name": "Ecco Men's Lite Leather Moc Penny Loafers",
+     "brand": "Ecco",
+     "color": "Cognac",
+     "domain": "macys.com",
+     "price": 175,
+     "link": "https://buy.trychannel3.com/5b7926ed-0aa4-502a-a26d-af143875b47b",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/19d5293e-247c-4578-947c-acb17b1bd28c?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=K6RA",
+     "match": "close"
+    },
+    {
+     "id": "hs2SoTD:ralphlauren.com",
+     "name": "Maestra Calfskin Penny Loafer",
+     "brand": "Ralph Lauren",
+     "color": "Dark Brown",
+     "domain": "ralphlauren.com",
+     "price": 548,
+     "link": "https://buy.trychannel3.com/4bac2698-1607-5e26-a64f-0ab332badd6b",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/40963a54-2fce-4d93-8514-55408c837ae3?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=2sxM",
+     "match": "close"
+    },
+    {
+     "id": "kHeS8tz:quince.com",
+     "name": "Calfskin Leather Penny Loafer",
+     "brand": "Quince",
+     "color": "Brunette",
+     "domain": "quince.com",
+     "price": 135,
+     "link": "https://buy.trychannel3.com/155d97fd-2959-5669-879e-17bedea1b421",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/aa55dcd4-76c8-45b7-8e7b-8d56fedd6ab1?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=6GhA",
+     "match": "similar"
+    },
+    {
+     "id": "CbLLkpR:zara.com",
+     "name": "Leather Penny Loafers",
+     "brand": "Zara",
+     "color": "Brown",
+     "domain": "zara.com",
+     "price": 109,
+     "link": "https://buy.trychannel3.com/b21daba7-1572-518f-bcb9-94069cc75eb6",
+     "image": "https://cdn.trychannel3.com/b98c7dcf-e114-4d90-ac2a-2aa26cd21439?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=Mnrl",
+     "match": "similar"
+    },
+    {
+     "id": "an22Z3P:suitsupply.com",
+     "name": "Penny Loafer",
+     "brand": "Suitsupply",
+     "color": "Dark Brown",
+     "domain": "suitsupply.com",
+     "price": 299,
+     "link": "https://buy.trychannel3.com/796901c0-01e0-53fc-8286-318ba5bd5e22",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/91ec80ee-3638-41b1-ab5a-547abbd56061?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=CaaJ",
+     "match": "similar"
+    },
+    {
+     "id": "vvQYLey:petermillar.com",
+     "name": "Americana Penny Loafer",
+     "brand": "Peter Millar",
+     "color": "Chocolate",
+     "domain": "petermillar.com",
+     "price": 350,
+     "link": "https://buy.trychannel3.com/fb1ff0af-fff5-511a-b4f7-755816a98178",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/0e03f082-1785-497b-a2fc-0bac4c1cc2ae?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=imLn",
+     "match": "similar"
+    }
+   ]
+  },
+  {
+   "label": "Belt",
+   "details": "Brown leather, silver buckle",
+   "seen": {
+    "gender": "male",
+    "brand": null,
+    "model": null,
+    "search": "men's brown leather dress belt silver buckle"
+   },
+   "x": 52,
+   "y": 38,
+   "options": [
+    {
+     "id": "Xl7T3p9:factory.jcrew.com",
+     "name": "Classic Dress Belt For Men",
+     "brand": "J.Crew Factory",
+     "color": "MED BROWN",
+     "domain": "factory.jcrew.com",
+     "price": 41.5,
+     "link": "https://buy.trychannel3.com/86dbf4fd-ecf8-5f68-a958-9e38d27f91cb",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/a58e07cb-9fb6-47e1-b9dd-5c268ca355c6?aid=01MAQHH9WRK3H9KTASKA42TTJQ&mid=lCS4",
+     "match": "close"
+    },
+    {
+     "id": "9iBRuN9:bonobos.com",
+     "name": "Men's Leather Dress Belt",
+     "brand": "bonobos",
+     "color": "Light Brown With Silver",
+     "domain": "bonobos.com",
+     "price": 99,
+     "link": "https://buy.trychannel3.com/005433ee-0e45-5eeb-9b11-8e2f1fdaba1d",
+     "image": "https://cdn.trychannel3.com/5e836852-fb7a-4627-b708-02add00ec703?aid=01MAQHH9WRK3H9KTASKA42TTJQ&mid=Dd4D",
+     "match": "close"
+    },
+    {
+     "id": "7gv7XzT:bananarepublic.gap.com",
+     "name": "Leather Dress Belt",
+     "brand": "Banana Republic",
+     "color": "Cognac Brown",
+     "domain": "bananarepublic.gap.com",
+     "price": 54.97,
+     "link": "https://buy.trychannel3.com/cb10f85e-c074-5ad0-9df0-5cee28679023",
+     "image": "https://cdn.trychannel3.com/2599261f-afbb-40b8-ba1a-0c6f7f6137b7?aid=01MAQHH9WRK3H9KTASKA42TTJQ&mid=dNAl",
+     "match": "close"
+    },
+    {
+     "id": "YVvsfk9:macys.com",
+     "name": "Men's Leather Dress Belt",
+     "brand": "Perry Ellis",
+     "color": "",
+     "domain": "macys.com",
+     "price": 38.5,
+     "link": "https://buy.trychannel3.com/8be58dd7-fe4d-5791-91d5-d06579a2aa38",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/75be0338-6d26-4df1-9bed-2c50ba6000e4?aid=01MAQHH9WRK3H9KTASKA42TTJQ&mid=K6RA",
+     "match": "close"
+    },
+    {
+     "id": "HzUjLCs:uniqlo.com",
+     "name": "Italian Leather Slide Buckle Belt",
+     "brand": "Uniqlo",
+     "color": "Brown",
+     "domain": "uniqlo.com",
+     "price": 29.9,
+     "link": "https://buy.trychannel3.com/864777aa-a820-5e6a-a013-610d9a1ce2e0",
+     "image": "https://cdn.trychannel3.com/86b1706d-baea-487a-a745-7f004e7f03ed?aid=01MAQHH9WRK3H9KTASKA42TTJQ&mid=fJnd",
+     "match": "similar"
+    },
+    {
+     "id": "WdeGJRv:jcrew.com",
+     "name": "Italian Leather Dress Belt",
+     "brand": "J.Crew",
+     "color": "CIGAR BROWN",
+     "domain": "jcrew.com",
+     "price": 79.5,
+     "link": "https://buy.trychannel3.com/4f157191-3c2f-5d61-b3b9-951dd47edc39",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/e131aad8-4db3-4df5-a06c-b398ffdafcb5?aid=01MAQHH9WRK3H9KTASKA42TTJQ&mid=lCS4",
+     "match": "similar"
+    },
+    {
+     "id": "diAINZI:gap.com",
+     "name": "Leather Belt",
+     "brand": "Gap",
+     "color": "Brown",
+     "domain": "gap.com",
+     "price": 44.95,
+     "link": "https://buy.trychannel3.com/b20a6317-8dcf-5b06-a62e-f39f1facbbfa",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/b96bbecc-5cec-49bd-a1dc-6e005d20291a?aid=01MAQHH9WRK3H9KTASKA42TTJQ&mid=dNAl",
+     "match": "similar"
+    },
+    {
+     "id": "YGwRXNf:timberland.com",
+     "name": "Men's Cahill Leather Belt",
+     "brand": "Timberland",
+     "color": "",
+     "domain": "timberland.com",
+     "price": 42,
+     "link": "https://buy.trychannel3.com/8dc10461-5972-5fa6-8ab3-cf5c780a31bf",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/835efadb-2574-48e0-9589-6dc43d6553d7?aid=01MAQHH9WRK3H9KTASKA42TTJQ&mid=UjrP",
+     "match": "similar"
+    }
+   ]
+  },
+  {
+   "label": "Watch",
+   "details": "White dial, rose gold, brown strap",
+   "seen": {
+    "gender": "male",
+    "brand": null,
+    "model": null,
+    "search": "men's watch white dial rose gold case brown leather strap"
+   },
+   "x": 69,
+   "y": 42,
+   "options": [
+    {
+     "id": "Orgwzv3:macys.com",
+     "name": "Tailored Watch",
+     "brand": "Calvin Klein",
+     "color": "",
+     "domain": "macys.com",
+     "price": 150,
+     "link": "https://buy.trychannel3.com/d717b3fe-4df5-5e18-8349-da89e847322c",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/11b0c413-c583-4b41-b46e-e0b6299a5866?aid=01MAQHH9J6H44HWNXBPMHMHGX2&mid=K6RA",
+     "match": "similar"
+    },
+    {
+     "id": "PB1Mk90:jcrew.com",
+     "name": "Timex® X J.crew Roundabout Watch",
+     "brand": "Timex",
+     "color": "BROWN",
+     "domain": "jcrew.com",
+     "price": 198,
+     "link": "https://buy.trychannel3.com/d47ef2ac-57d4-5599-8cb7-c5782cf06d27",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/23bd24a1-18a2-4318-b62a-b233e7ced764?aid=01MAQHH9J6H44HWNXBPMHMHGX2&mid=lCS4",
+     "match": "similar"
+    },
+    {
+     "id": "4uA3NyF:macys.com",
+     "name": "Citizen Men's Classic Quartz Brown Leather Strap Watch 37.5mm",
+     "brand": "Citizen",
+     "color": "",
+     "domain": "macys.com",
+     "price": 149.98,
+     "link": "https://buy.trychannel3.com/b6d23df2-86d2-5b7a-b4ad-749b07f3a42b",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/342349e9-fe27-4955-9f59-f2ac61a92930?aid=01MAQHH9J6H44HWNXBPMHMHGX2&mid=K6RA",
+     "match": "similar"
+    },
+    {
+     "id": "TH3nLi9:macys.com",
+     "name": "Rovescio Swiss Quartz Watch",
+     "brand": "Gevril",
+     "color": "",
+     "domain": "macys.com",
+     "price": 320.5,
+     "link": "https://buy.trychannel3.com/5a760864-5782-5234-8bd0-c5787ed7280a",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/48054f3e-8845-4051-986a-35e9938a7f5b?aid=01MAQHH9J6H44HWNXBPMHMHGX2&mid=K6RA",
+     "match": "similar"
+    },
+    {
+     "id": "tAVUEDV:macys.com",
+     "name": "Remote Second Hand Leather Strap watch",
+     "brand": "Peugeot",
+     "color": "",
+     "domain": "macys.com",
+     "price": 75,
+     "link": "https://buy.trychannel3.com/2828a0d6-e70c-5432-9d65-9eb566a0df3c",
+     "image": "https://cdn.trychannel3.com/a2e5dd5a-a6cb-49e5-a9cb-7e0f4b9fd84d?aid=01MAQHH9J6H44HWNXBPMHMHGX2&mid=K6RA",
+     "match": "similar"
+    }
+   ]
+  }
+ ]
+}
