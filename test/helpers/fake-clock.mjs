@@ -11,9 +11,11 @@ if (Number.isFinite(at)) {
   globalThis.Date = FakeDate;
 }
 
-// SEASONS_ON=1: both themes switched on, whatever season-config.js says, so their code stays tested while they're off
+// SEASONS_ON=1: both themes and Store Wrapped switched on, whatever their config files say, so their code stays tested while they're off
 // on the site. Only here: the server itself never reads it.
 if (process.env.SEASONS_ON === "1") {
   const { SEASONS } = await import("../../server/season-config.js");
+  const { WRAPPED } = await import("../../server/wrapped-config.js");
+  WRAPPED.enabled = true;
   SEASONS.christmas.enabled = SEASONS.newyear.enabled = true;
 }

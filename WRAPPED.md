@@ -2,7 +2,7 @@
 
 Store Wrapped is the group's yearly recap: a full-screen, story-style run of slides about each person's year on the tracker, and the group's. It's a **limited-time event**. It switches itself on and off from dates in one config file. Outside those dates the site looks and works as if Wrapped never existed.
 
-- 2026 edition: on from deploy until **Dec 26, 2026, 12:00 AM (America/Indiana/Indianapolis)**. All of Dec 25 is included.
+- **Switched off** (`enabled: false`) since Dec 25, 2026, a little before its planned end.
 - Nothing turns it on again by itself. A new edition needs new dates in the config, reviewed and deployed on purpose.
 
 ## How the seasonal system works

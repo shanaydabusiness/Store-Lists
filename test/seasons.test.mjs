@@ -17,6 +17,7 @@ const wrappedCfg = await import("../server/wrapped-config.js");
 // What the site ships with. Everything below tests the themes with their switches on, whether or not they are today.
 const SHIPPED = structuredClone(SEASONS);
 SEASONS.christmas.enabled = SEASONS.newyear.enabled = true;
+wrappedCfg.WRAPPED.enabled = true;
 after(async () => { await close?.(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 const T = (s) => Date.parse(s);

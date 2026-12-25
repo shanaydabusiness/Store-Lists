@@ -39,6 +39,7 @@
   if (q.has("xmas-date")) { const v = q.get("xmas-date"); pretend(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + "T12:00:00-05:00" : ""); q.delete("xmas-date"); tidy = true; }
   if (q.has("season-at")) { pretend(q.get("season-at")); q.delete("season-at"); tidy = true; }
   if (tidy) history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+  if (cfg.christmasOff) { ss("season-xmas", null); ls("xmas-theme", null); ls("xmas-theme-at", null); } // Christmas is switched off for everyone
   const preview = ss("season-xmas");
   let sim = null; try { sim = JSON.parse(ss("season-at") || "null"); } catch (e) {}
 
@@ -56,7 +57,7 @@
     ls("xmas-theme", null); ls("xmas-theme-at", null);
   }
   const mode = MODES.includes(ls("xmas-theme")) ? ls("xmas-theme") : "auto";
-  const quality = QUALITIES.includes(ls("xk-quality")) ? ls("xk-quality") : "auto";
+  const quality = !cfg.christmasOff && QUALITIES.includes(ls("xk-quality")) ? ls("xk-quality") : "auto";
   const nyOff = () => ls("ny-theme") === "off";
 
   // ---------- which theme, at a moment ----------
@@ -66,7 +67,7 @@
   function wanted(t = now()) {
     if (preview === "on") return { xmas: true, ny: false };
     const ny = nyWindow(t);
-    const xmas = preview !== "off" && !ny && quality !== "off" && (mode === "on" || (mode === "auto" && xmasWindow(t)));
+    const xmas = !cfg.christmasOff && preview !== "off" && !ny && quality !== "off" && (mode === "on" || (mode === "auto" && xmasWindow(t)));
     return { xmas, ny: ny && !nyOff() && preview !== "off" ? true : false };
   }
 

@@ -16,6 +16,9 @@ const { PEOPLE, ORDERS } = await import("../server/seed-data.js");
 await import("../public/wrapped/stats.js");
 const { compute } = globalThis.WrappedStats;
 
+const SHIPPED = WRAPPED.enabled;
+WRAPPED.enabled = true; // it's switched off on the site: the rest of these tests keep its code working for a later edition
+
 const YEAR = WRAPPED.year;
 const people = PEOPLE.map((p) => ({ name: p.name }));
 const seed = ORDERS.map(([store, amount, date, status, by], i) => ({ id: i + 1, store, amount, date, status, by }));
@@ -164,6 +167,11 @@ test("on through the end of Dec 25 in Indianapolis, gone at midnight", () => {
   assert.ok(!active(at(`${YEAR}-12-18T12:00:00Z`), { ...WRAPPED, enabled: false }), "the off switch wins");
   // next year it stays off until someone changes the config
   assert.ok(!active(at(`${YEAR + 1}-12-10T12:00:00Z`)));
+});
+
+test("as shipped it's switched off: nothing in the page, whatever the date", () => {
+  assert.equal(SHIPPED, false);
+  assert.equal(wrapped.pageTag(at(`${YEAR}-12-18T12:00:00Z`), {}, { ...WRAPPED, enabled: SHIPPED }), "");
 });
 
 test("the page is told about Wrapped only while it's on", () => {
