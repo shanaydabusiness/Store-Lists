@@ -361,3 +361,38 @@ create table if not exists loan_entries (
   created_at timestamptz not null default now()
 );
 create index if not exists loan_entries_loan on loan_entries (loan_id);
+
+-- ---------------- Fits (in Up Next): see server/fits.js ----------------
+-- A saved outfit: its photo, who added it (null: one that came with the site, starter = which), and where it's from.
+create table if not exists fits (
+  id         serial primary key,
+  name       text not null,
+  person     text,
+  photo_id   int  not null references photos(id),
+  link       text not null default '',
+  starter    text unique,
+  created_at timestamptz not null default now()
+);
+-- One piece of it. options: every place to buy it that was found, best first (server/fit-finder.js). pick: the chosen
+-- option's id, pick_cents its price. x, y: where it is on the photo, in percent. state: finding, done or failed.
+create table if not exists fit_pieces (
+  id         serial primary key,
+  fit_id     int  not null references fits(id) on delete cascade,
+  label      text not null,
+  details    text not null default '',
+  seen       jsonb not null default '{}',
+  x          real,
+  y          real,
+  options    jsonb not null default '[]',
+  pick       text,
+  pick_cents int,
+  state      text not null default 'done' check (state in ('finding', 'done', 'failed')),
+  checked_at timestamptz
+);
+create index if not exists fit_pieces_fit on fit_pieces (fit_id, id);
+-- Each paid lookup (reading a photo, searching again), for the daily limits.
+create table if not exists fit_uses (
+  id         serial primary key,
+  person     text not null,
+  created_at timestamptz not null default now()
+);

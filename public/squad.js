@@ -51,6 +51,7 @@ const Squad = (() => {
   // A tab or dock button: no new history entry (like an app's tab bar). The one you're on: back to its top.
   function go(v) {
     if (!VIEWS.includes(v)) return;
+    if (v === nav.view && v === "next" && window.Fits?.close()) return; // Up Next again from an opened fit: back to the fits
     if (v === nav.view && !nav.profile) return window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
     if (v === "squad" && nav.profile) return closeProfile(); // Squad again from a profile: the Squad page
     show(v, null);
