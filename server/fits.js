@@ -37,9 +37,6 @@ async function full(fitId) {
   const place = await stores();
   const pieces = rows.map((p) => {
     const options = obj(p.options).map((o) => { const w = place.of(o.domain); return { id: o.id, name: o.name, brand: o.brand, color: o.color, price: o.price, link: o.link, image: o.image, match: o.match, store: w.store, listed: w.listed }; });
-    options.sort((a, b) => b.listed - a.listed); // a store may have joined or left the list since
-    const pick = options.find((o) => o.id === p.pick), low = options.filter((o) => o.match !== "exact").sort((a, b) => a.price - b.price)[0];
-    if (low && options.length > 2 && pick && low.price <= pick.price * .6) low.budget = true;
     return { id: p.id, label: p.label, details: p.details, x: p.x ?? undefined, y: p.y ?? undefined, state: p.state, pick: p.pick || undefined, options,
       checked: p.checked_at ? new Date(p.checked_at).toISOString() : undefined };
   });
@@ -54,11 +51,12 @@ const photoOf = async (fitId) => {
 // Looks up these pieces, each saved as soon as it's found. A piece that fails keeps what it had.
 async function findPieces(fitId, ids) {
   const [img, place] = await Promise.all([photoOf(fitId), stores()]);
-  const { rows } = await query("select id, label, details, seen, pick from fit_pieces where fit_id = $1 and id = any($2::int[])", [fitId, ids]);
+  const { rows } = await query("select id, label, details, seen, pick, chosen from fit_pieces where fit_id = $1 and id = any($2::int[])", [fitId, ids]);
   await Promise.all(rows.map(async (p) => {
     try {
       const options = await finder.find({ label: p.label, details: p.details, ...obj(p.seen) }, img, place);
-      const pick = options.some((o) => o.id === p.pick) ? p.pick : options[0]?.id || null;
+      // a pick someone chose stays; otherwise the best match, which may be a new one
+      const pick = p.chosen && options.some((o) => o.id === p.pick) ? p.pick : options[0]?.id || null;
       await query("update fit_pieces set options = $1, pick = $2, pick_cents = $3, state = 'done', checked_at = now() where id = $4",
         [JSON.stringify(options), pick, pickCents(options, pick), p.id]);
     } catch (err) {
@@ -90,6 +88,7 @@ async function photoFrom(url) {
 
 /* ---------------- fits that come with the site ---------------- */
 // server/starter-fits/<key>.json, with its photo <key>.jpg beside it. Each is added once; deleting one is for good.
+// A higher "version" in the file refreshes the options and picks of one that's already there, once.
 export async function addStarters(dir = path.join(here, "starter-fits")) {
   if (!fs.existsSync(dir)) return;
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
@@ -98,6 +97,14 @@ export async function addStarters(dir = path.join(here, "starter-fits")) {
     const s = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
     await tx(async (q) => {
       const { rows } = await q("insert into meta (key, value) values ($1, now()::text) on conflict (key) do nothing returning key", ["starter-fit:" + key]);
+      if (s.version) {
+        const { rows: [now] } = await q("insert into meta (key, value) values ($1, now()::text) on conflict (key) do nothing returning key", [`starter-fit:${key}:${s.version}`]);
+        if (now && !rows.length) {
+          for (const p of s.pieces) await q(`update fit_pieces set options = $1, pick = $2, pick_cents = $3, chosen = false, checked_at = $4
+            where label = $5 and fit_id in (select id from fits where starter = $6)`, [JSON.stringify(p.options), p.options[0].id, pickCents(p.options, p.options[0].id), s.checked, p.label, key]);
+          console.log(`Refreshed a starter fit: ${s.name}`);
+        }
+      }
       if (!rows.length) return;
       const { rows: [ph] } = await q("insert into photos (mime, data) values ('image/jpeg', $1) returning id", [fs.readFileSync(photo)]);
       const { rows: [f] } = await q("insert into fits (name, photo_id, starter) values ($1, $2, $3) returning id", [s.name, ph.id, key]);
@@ -230,7 +237,7 @@ export function routes(app, { HttpError, bad, id, text, normalizeLink, savePhoto
     const p = await pieceOf(req.params.id), options = obj(p.options);
     const pick = String(req.body.pick || "");
     if (!options.some((o) => o.id === pick)) bad("That option is gone. Pick another.");
-    await query("update fit_pieces set pick = $1, pick_cents = $2 where id = $3", [pick, pickCents(options, pick), p.id]);
+    await query("update fit_pieces set pick = $1, pick_cents = $2, chosen = true where id = $3", [pick, pickCents(options, pick), p.id]);
     res.json({ ok: true });
   });
   app.delete("/api/fit-pieces/:id", async (req, res) => {

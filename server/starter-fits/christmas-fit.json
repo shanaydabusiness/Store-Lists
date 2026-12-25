@@ -1,5 +1,6 @@
 {
  "name": "Christmas fit",
+ "version": 2,
  "checked": "2026-12-25T12:00:00Z",
  "pieces": [
   {
@@ -14,6 +15,17 @@
    "x": 64,
    "y": 24,
    "options": [
+    {
+     "id": "bvRGrLN:barbour.com",
+     "name": "Barbour Ashby Waxed Jacket",
+     "brand": "Barbour",
+     "color": "BROWN",
+     "domain": "barbour.com",
+     "price": 415,
+     "link": "https://buy.trychannel3.com/4e03bddb-bb3f-5851-a05f-92ebcbdbf6e0",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/a498b4b6-e527-4911-b705-a5909eb7444c?aid=01MAQHHBVM1ZY7VHWYM4EDPZS9&mid=NLmP",
+     "match": "close"
+    },
     {
      "id": "k8K2eFo:quince.com",
      "name": "Organic Waxed Cotton Barn Jacket",
@@ -90,17 +102,6 @@
      "link": "https://buy.trychannel3.com/e815038d-ddf7-56d9-be71-83df9991a1f5",
      "image": "https://cdn.trychannel3.com/cleaned/v1/6e902b28-9054-4fd9-9d52-df354a068aad?aid=01MAQHH9CPTD3SVK0NEXKQA3NW&mid=lCS4",
      "match": "similar"
-    },
-    {
-     "id": "bvRGrLN:barbour.com",
-     "name": "Barbour Ashby Waxed Jacket",
-     "brand": "Barbour",
-     "color": "BROWN",
-     "domain": "barbour.com",
-     "price": 415,
-     "link": "https://buy.trychannel3.com/4e03bddb-bb3f-5851-a05f-92ebcbdbf6e0",
-     "image": "https://cdn.trychannel3.com/cleaned/v1/a498b4b6-e527-4911-b705-a5909eb7444c?aid=01MAQHHBVM1ZY7VHWYM4EDPZS9&mid=NLmP",
-     "match": "close"
     }
    ]
   },
@@ -274,6 +275,28 @@
      "match": "close"
     },
     {
+     "id": "Bjl8dq4:landsend.com",
+     "name": "Men's Tall No Iron Straight Fit Plain Front Chino Pant",
+     "brand": "Lands' End",
+     "color": "",
+     "domain": "landsend.com",
+     "price": 40.47,
+     "link": "https://buy.trychannel3.com/b7feac8d-141b-500c-8e34-b522321793b4",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/1ca5b3f7-b134-4fe5-ba97-ce79eb3f20b6?aid=01MAQPQZ0KS68TW55QR7YMNC30&mid=9Sgk",
+     "match": "close"
+    },
+    {
+     "id": "2gN8kuZ:originalpenguin.com",
+     "name": "Flat Front Core Chino Pant",
+     "brand": "Penguin",
+     "color": "",
+     "domain": "originalpenguin.com",
+     "price": 73.5,
+     "link": "https://buy.trychannel3.com/11111f1b-1ae2-5207-81dc-e4eb70bea8be",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/ed746485-6ae9-4875-ad8f-f4c57b1973f7?aid=01MAQPQZ0KS68TW55QR7YMNC30&mid=kM1j",
+     "match": "close"
+    },
+    {
      "id": "QRNMAIx:zara.com",
      "name": "Slim Fit Chino Pants",
      "brand": "Zara",
@@ -298,6 +321,17 @@
    "x": 44,
    "y": 77,
    "options": [
+    {
+     "id": "edC8vsr:zappos.com",
+     "name": "Oliver Cabell Low 1",
+     "brand": "Oliver Cabell",
+     "color": "",
+     "domain": "zappos.com",
+     "price": 179.99,
+     "link": "https://buy.trychannel3.com/1391d75f-c2d2-5685-9089-635ad9dc8b31",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/ac4a83aa-bee0-4968-b8f5-0fc23929f34a?aid=01MAQHHB7SPQ3T2N9FHVF1YY2N&mid=fsxO",
+     "match": "exact"
+    },
     {
      "id": "TW9sWTx:jcrew.com",
      "name": "Court Sneakers In Leather",
@@ -374,17 +408,6 @@
      "link": "https://buy.trychannel3.com/dd1a6c8e-4122-5f41-81fc-39fc95723ef9",
      "image": "https://cdn.trychannel3.com/cleaned/v1/174cdd95-df78-479d-884f-158cee1226e7?aid=01MAQHHA73467YJ1FDFQZGFCCX&mid=2sxM",
      "match": "similar"
-    },
-    {
-     "id": "edC8vsr:zappos.com",
-     "name": "Oliver Cabell Low 1",
-     "brand": "Oliver Cabell",
-     "color": "",
-     "domain": "zappos.com",
-     "price": 179.99,
-     "link": "https://buy.trychannel3.com/1391d75f-c2d2-5685-9089-635ad9dc8b31",
-     "image": "https://cdn.trychannel3.com/cleaned/v1/ac4a83aa-bee0-4968-b8f5-0fc23929f34a?aid=01MAQHHB7SPQ3T2N9FHVF1YY2N&mid=fsxO",
-     "match": "exact"
     }
    ]
   },
@@ -431,6 +454,17 @@
      "price": 515,
      "link": "https://buy.trychannel3.com/7535500b-0763-5124-a319-b92ec8f50fe9",
      "image": "https://cdn.trychannel3.com/cleaned/v1/3aea4330-cfb6-49b8-b4dc-9d14c2be25f0?aid=01MAQHH8ZWEJP0TSZ8ZXKRZZ9Y&mid=K6RA",
+     "match": "similar"
+    },
+    {
+     "id": "2pwuhjK:jtv.com",
+     "name": "Marine Star Stainless Steel Bracelet Watch",
+     "brand": "Bulova",
+     "color": "",
+     "domain": "jtv.com",
+     "price": 390.91,
+     "link": "https://buy.trychannel3.com/74d72ee9-9f54-5854-b738-0e13882ba6d4",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/eee2b421-f76b-44eb-827e-d5310066a080?aid=01MAQPQYT3125S230QNE1TMBK9&mid=ptG2",
      "match": "similar"
     }
    ]
