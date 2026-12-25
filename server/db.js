@@ -89,7 +89,7 @@ async function seed() {
   const { PEOPLE, CATEGORIES, ORDERS } = await import(process.env.SEED === "demo" ? "./seed-demo.js" : "./seed-data.js");
   await tx(async (q) => {
     for (const [i, p] of PEOPLE.entries()) {
-      await q("insert into people (name, bg, fg, position) values ($1, $2, $3, $4) on conflict do nothing", [p.name, p.bg, p.fg, i]);
+      await q("insert into people (name, bg, fg, position, role) values ($1, $2, $3, $4, $5) on conflict do nothing", [p.name, p.bg, p.fg, i, p.role || "member"]);
     }
     for (const [i, c] of CATEGORIES.entries()) {
       const { rows: [cat] } = await q("insert into categories (name, position) values ($1, $2) returning id", [c.name, i]);

@@ -19,14 +19,20 @@ let followUps = [];       // [{ order: id, by, note, due, reminded, remindedOn }
 let activity = [];        // Updates: the last 30 days of what people did, newest first
 let SERVER_NOW = Date.now(); // the server's clock at the last load (Updates "seen" times use it, not this device's)
 let SERVER_SKEW = 0;         // the server's clock minus this device's (Store Wrapped ends on the server's clock)
+let ME = null;               // who's signed in on this device: { name, role, device } (null: not signed in)
+let PRIVATE = false;         // the site requires sign-in (Manage Store › Access)
+// Signed out while the site is private (the device was signed out, or its person paused): the server now shows only
+// the sign-in page. Nothing private stays on screen.
+const signedOut = () => { document.body.hidden = true; location.replace("/"); };
 
-// No sign-in: this device remembers the last person picked.
+// This device remembers the last person picked (for New Order). Who's using it: the person signed in, or, if
+// nobody is, the name picked once (askWho).
 const remember = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k)) : localStorage.setItem(k, v); } catch (e) {} return v; };
 let LAST_BY = remember("lastBy");
 
 async function api(method, url, body) {
   // The first change saved on a device with no name picked asks once who's using it (for Updates)
-  if (method !== "GET" && !/^\/api\/(push|unfurl)/.test(url) && !remember("me")) await askWho();
+  if (method !== "GET" && !/^\/api\/(push|unfurl|auth|admin)/.test(url) && !ME && !remember("me")) await askWho();
   const headers = body ? { "content-type": "application/json" } : {};
   const me = remember("me"); if (me) headers["x-person"] = me; // so your own changes don't notify your other devices
   const res = await fetch(url, {
@@ -35,6 +41,7 @@ async function api(method, url, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && data.signin) { signedOut(); throw new Error(data.error); }
   if (!res.ok) throw new Error(data.error || "Couldn't reach the server. Check your connection and try again.");
   return data;
 }
@@ -44,6 +51,7 @@ let lastState = null;
 async function load() {
   const res = await fetch("/api/state"); // the browser revalidates its copy (ETag), so an unchanged state is a tiny 304
   const body = await res.text();
+  if (res.status === 401) { signedOut(); throw new Error("Signed out"); }
   if (!res.ok) { let e; try { e = JSON.parse(body).error; } catch (x) {} throw new Error(e || "Couldn't reach the server. Check your connection and try again."); }
   SERVER_NOW = Number(res.headers.get("x-server-now")) || Date.parse(res.headers.get("date")) || Date.now();
   SERVER_SKEW = SERVER_NOW - Date.now();
@@ -52,6 +60,8 @@ async function load() {
   if (body === lastState) return false;
   const st = JSON.parse(body);
   PEOPLE = Object.fromEntries(st.people.map(p => [p.name, [p.bg, p.fg]]));
+  ME = st.me || null; PRIVATE = !!st.access?.private;
+  if (ME && remember("me") !== ME.name) remember("me", ME.name); // signed in: that's who's using this device
   if (LAST_BY && !PEOPLE[LAST_BY]) LAST_BY = null;
   CATEGORIES = st.categories.map(c => [c.name, c.stores.map(x => x.name)]);
   STORE_IDS = {}; STORE_DOMAINS = {}; STORE_ADDED = {};
@@ -67,7 +77,7 @@ async function load() {
   return true;
 }
 async function refresh() { await load(); renderAll(); }
-const defaultPerson = () => LAST_BY || Object.keys(PEOPLE)[0];
+const defaultPerson = () => LAST_BY || (ME && PEOPLE[ME.name] ? ME.name : Object.keys(PEOPLE)[0]);
 const rememberPerson = p => { LAST_BY = p; remember("lastBy", p); };
 
 // Run a server change; on failure show the reason and keep what's on screen.
@@ -1213,6 +1223,9 @@ function openSheet(id, presetStore, preset = {}) {
   $("#sheetTitle").textContent = o ? "Edit Order" : "New Order";
   $("#saveBtn").textContent = o ? "Save" : "Add Order";
   $("#deleteBtn").hidden = !o;
+  // Added by someone else for this person (known for orders added while signed in, never guessed for older ones)
+  $("#addedBy").hidden = !(o?.addedBy && o.addedBy !== o.by);
+  $("#addedBy").textContent = o?.addedBy && o.addedBy !== o.by ? `${o.by}'s order · added by ${o.addedBy}` : "";
   $("#fAmount").value = o ? o.amount.toFixed(2) : (preset.amount ? preset.amount.toFixed(2) : "");
   $("#fStore").value = o ? o.store : (presetStore || "");
   $("#fDate").value = o ? o.date : TODAY;
@@ -1618,7 +1631,7 @@ $("#fDate").addEventListener("input", renderResolve);
 let pendingConfirm = null, confirmReturn = null;
 function askConfirm({ store, title, html, ok, onOk }) {
   pendingConfirm = onOk; confirmReturn = document.activeElement;
-  $("#cTile").innerHTML = tile(store);
+  $("#cTile").innerHTML = store ? tile(store) : "";
   $("#cTitle").textContent = title;
   $("#cText").innerHTML = html;
   $("#cDelete").textContent = ok;
@@ -1870,7 +1883,8 @@ function trashRow(o) {
       <span class="tr-info"><span class="tr-name">${esc(o.store)}</span>
         <span class="tr-meta">${money.format(o.amount)} · ${md(o.date)} · ${esc(o.by)}</span>
         <span class="tr-left">Deleted ${deletedAgo(o.deletedAt)}${o.deletedBy ? ` by ${esc(o.deletedBy)}` : ""} · ${leftLabel(o.until)}</span></span>
-      <button type="button" class="btn btn-ghost tr-restore" data-act="restore" aria-label="Restore the ${esc(o.store)} order">Restore</button>
+      ${o.canRestore === false ? `<span class="tr-who">${esc(o.deletedBy || "Someone")} or the owner can restore</span>`
+        : `<button type="button" class="btn btn-ghost tr-restore" data-act="restore" aria-label="Restore the ${esc(o.store)} order">Restore</button>`}
     </div>`;
 }
 async function renderTrash() {
@@ -2107,6 +2121,7 @@ $("#upList").addEventListener("click", e => {
 // device stops being told about its own changes). The same name as in the logo's settings, where it can be changed.
 let whoWait = null, whoDone = null;
 function askWho() {
+  if (ME) return Promise.resolve();
   if (whoWait) return whoWait;
   $("#whoPick").innerHTML = Object.keys(PEOPLE).map(p => `<button type="button" class="who-p" data-p="${esc(p)}">${avatar(p)}<span>${esc(p)}</span></button>`).join("");
   $("#whoBg").classList.add("open");
@@ -2142,7 +2157,7 @@ async function pushCatalog() {
 // Find out whether this device is already subscribed, and with which choices.
 async function pushRefresh() {
   const cat = await pushCatalog();
-  push.me = remember("me") || null;
+  push.me = ME?.name || remember("me") || null;
   push.on = false; push.sub = null;
   if (PUSH_OK && Notification.permission === "granted") {
     push.sub = await (await swReady).pushManager.getSubscription();
@@ -2150,7 +2165,9 @@ async function pushRefresh() {
       const found = await api("POST", "/api/push/subscription/find", { endpoint: push.sub.endpoint });
       if (found.on) {
         push.on = true; push.events = found.events;
-        if (found.person && PEOPLE[found.person]) { push.me = found.person; if (!remember("me")) { remember("me", found.person); renderPlans(); renderUpdates(); } }
+        // Turned on before signing in: it becomes this signed-in device's (and stops if the device is signed out)
+        if (ME && !found.linked) savePushPrefs();
+        if (!ME && found.person && PEOPLE[found.person]) { push.me = found.person; if (!remember("me")) { remember("me", found.person); renderPlans(); renderUpdates(); } }
         // Stuck-order notifications wait for the morning here: keep the server's copy of this device's time zone current
         if (DEVICE_TZ && found.tz !== DEVICE_TZ) savePushPrefs();
       }
@@ -2177,8 +2194,9 @@ function renderBell() { renderPushCard(); }
 
 function renderPush() {
   const body = $("#pushBody");
-  // Who this device belongs to: always here, since Updates uses it too (even where notifications can't work)
-  const who = `
+  // Who this device belongs to: always here, since Updates uses it too (even where notifications can't work).
+  // Signed in, it's whoever is signed in (the Account section above).
+  const who = ME ? `<div class="flabel">Notifications</div>` : `
     <div class="flabel">This device belongs to<span class="by-name">${push.me ? `· ${esc(push.me)}` : ""}</span></div>
     <div class="people" id="pushPeople">${Object.keys(PEOPLE).map(p =>
       `<button type="button" class="person" data-p="${esc(p)}" aria-pressed="${push.me === p}" aria-label="${esc(p)}" title="${esc(p)}">${avatar(p)}</button>`).join("")}</div>
@@ -2219,6 +2237,7 @@ function renderPush() {
 }
 
 async function openPush() {
+  renderAcct();
   $("#pushBody").innerHTML = `<p class="push-hint">Loading…</p>`;
   $("#pushBackdrop").classList.add("open");
   try { await pushRefresh(); } catch (err) { $("#pushBody").innerHTML = `<p class="add-error">${esc(err.message)}</p>`; return; }
@@ -2267,6 +2286,96 @@ async function pushTest() {
   try { await api("POST", "/api/push/test", { endpoint: push.sub.endpoint }); toast("Test sent. It should arrive in a few seconds"); }
   catch (err) { pushError(err.message); }
   finally { b.disabled = false; }
+}
+
+/* ---------------- Account: sign-in, devices, Manage Store (server/auth.js, ACCESS.md) ---------------- */
+const acct = { panel: null, code: null, devices: null, busy: false };
+const seenAgo = t => {
+  const m = Math.round((Date.now() + SERVER_SKEW - t) / 60e3);
+  return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : m < 2880 ? "yesterday" : `${Math.round(m / 1440)} days ago`;
+};
+const VIA = { invite: "invitation", code: "code", recovery: "owner recovery" };
+function renderAcct() {
+  const box = $("#acctBody");
+  if (!ME) {
+    box.innerHTML = `<div class="push-note acct-out"><strong>Not signed in on this device</strong>
+      <p>Open your invitation link, or <a href="/join">enter a 6-digit code</a> from a device where you're signed in.${PRIVATE ? "" : " Until the store requires sign-in, everything still works without it."}</p></div>`;
+    return;
+  }
+  const owner = ME.role === "owner";
+  let panel = "";
+  if (acct.panel === "code") {
+    panel = acct.code
+      ? `<div class="push-note acct-code"><strong>Your code</strong><div class="acct-digits num">${acct.code.code.slice(0, 3)} ${acct.code.code.slice(3)}</div>
+          <p>On the other device (or the Home Screen app), open Store Lists and enter this code. It works once, for 10 minutes.</p></div>`
+      : `<p class="push-hint">Making a code…</p>`;
+  } else if (acct.panel === "devices") {
+    panel = acct.devices ? `<div class="fgroup acct-devs">${acct.devices.map(d => `
+        <div class="frow acct-dev"><span><b>${esc(d.label)}</b>${d.current ? `<i class="acct-tag">This device</i>` : ""}<small>Added ${new Date(d.added).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · active ${seenAgo(d.seen)}</small></span>
+          <button type="button" class="btn btn-ghost acct-so" data-dev="${d.id}">Sign out</button></div>`).join("")}</div>
+        <div class="acct-actions">${acct.devices.length > 1 ? `<button type="button" class="btn btn-ghost" data-scope="others">Sign out everywhere else</button>` : ""}
+          ${owner ? "" : `<button type="button" class="btn btn-danger" data-scope="all">Sign out everywhere</button>`}</div>`
+      : `<p class="push-hint">Loading…</p>`;
+  }
+  box.innerHTML = `
+    <div class="flabel">Signed in</div>
+    <div class="fgroup">
+      <div class="frow acct-me">${avatar(ME.name)}<span><b>${esc(ME.name)}</b><small>${owner ? "Store owner · " : ""}this device: ${esc(ME.device)}</small></span></div>
+      ${owner ? `<button type="button" class="frow acct-row" id="acctManage"><span>Manage Store</span>${CHEV}</button>` : ""}
+      <button type="button" class="frow acct-row" id="acctCode" aria-expanded="${acct.panel === "code"}"><span>Add a device</span>${CHEV}</button>
+      <button type="button" class="frow acct-row" id="acctDevs" aria-expanded="${acct.panel === "devices"}"><span>Your devices</span>${CHEV}</button>
+    </div>
+    ${panel}
+    <p class="add-error" id="acctError" role="alert"></p>`;
+}
+const acctError = msg => { const el = $("#acctError"); if (el) el.textContent = msg || ""; };
+async function acctToggle(which) {
+  acct.panel = acct.panel === which ? null : which;
+  acct.code = null; acct.devices = null; renderAcct();
+  try {
+    if (acct.panel === "code") acct.code = await api("POST", "/api/auth/code");
+    if (acct.panel === "devices") acct.devices = (await api("GET", "/api/auth/devices")).devices;
+    renderAcct();
+  } catch (err) { acct.panel = null; renderAcct(); acctError(err.message); }
+}
+async function acctSignOut(body, devId) {
+  const all = body?.scope === "all" || (devId && acct.devices?.find(d => d.id === devId)?.current);
+  try {
+    if (devId) await api("POST", `/api/auth/devices/${devId}/revoke`);
+    else await api("POST", "/api/auth/signout", body);
+    if (all) { location.replace(PRIVATE ? "/" : "/join"); return; }
+    acct.devices = (await api("GET", "/api/auth/devices")).devices; renderAcct();
+    toast("Signed out");
+  } catch (err) { acctError(err.message); }
+}
+$("#acctBody").addEventListener("click", e => {
+  if (e.target.closest("#acctManage")) return openManage();
+  if (e.target.closest("#acctCode")) return acctToggle("code");
+  if (e.target.closest("#acctDevs")) return acctToggle("devices");
+  const so = e.target.closest("[data-dev]");
+  if (so) return acctSignOut(null, +so.dataset.dev);
+  const sc = e.target.closest("[data-scope]");
+  if (sc) {
+    const everywhere = sc.dataset.scope === "all";
+    askConfirm({ store: "", title: everywhere ? "Sign out everywhere?" : "Sign out your other devices?", ok: "Sign out",
+      html: everywhere ? "Every device you're signed in on, this one too. To get back in, ask the store owner for a new invitation."
+        : "Every device you're signed in on except this one. You can add them again with a code.",
+      onOk: () => acctSignOut({ scope: sc.dataset.scope }) });
+
+  }
+});
+
+// Manage Store (the owner's): manage.js loads the first time it's opened. The server allows its routes to the owner only.
+let manageLoad = null;
+function openManage() {
+  closePush();
+  manageLoad ||= new Promise((res, rej) => {
+    const sc = document.createElement("script");
+    sc.src = document.querySelector('meta[name="manage-js"]').content;
+    sc.onload = res; sc.onerror = () => { manageLoad = null; rej(new Error("Couldn't open Manage Store. Check your connection.")); };
+    document.head.append(sc);
+  });
+  manageLoad.then(() => window.Manage.open()).catch(err => toast(err.message, "error"));
 }
 
 $("#brandBtn").addEventListener("click", openPush);
@@ -2486,7 +2595,12 @@ const busy = () => document.querySelector(".backdrop.open, .confirm-bg.open") ||
 // Background check: redraw only when something changed, the times shown are 5+ minutes old, or it's a new day.
 async function poll() {
   wrCheck();
-  if (document.visibilityState !== "visible" || busy()) return;
+  if (document.visibilityState !== "visible") return;
+  // Something's open: don't redraw under it, but on a private site still check this device is signed in
+  if (busy()) {
+    if (PRIVATE) { const st = await (await fetch("/api/auth/status", { cache: "no-store" })).json(); if (!st.signedIn) signedOut(); }
+    return;
+  }
   if (await load() || Date.now() - renderedAt > 5 * 60e3 || iso(new Date()) !== renderedDay) renderAll();
 }
 setInterval(() => poll().catch(() => {}), 20000);

@@ -19,6 +19,7 @@ export const PEOPLE = [
   },
   {
     "name": "Preston",
+    "role": "owner",
     "bg": "linear-gradient(135deg, #0a84ff, #40c8e0)",
     "fg": "#ffffff"
   },

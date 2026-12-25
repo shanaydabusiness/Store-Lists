@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Store Lists</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Store Lists">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#161618">
+<!-- The sign-in page (server/auth.js): shown for an invitation link, and in place of the site to anyone not signed in
+     while sign-in is required. It holds nothing private: no names, orders or photos. -->
+<style>
+  :root { --bg: #161618; --surface: #222225; --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93; --line: rgba(255,255,255,.09);
+    --fill: rgba(118,118,128,.24); --accent: #0a84ff; --danger: #ff6961; --grad: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--text);
+    font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased;
+    padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  main { width: 100%; max-width: 380px; text-align: center; }
+  .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; margin-bottom: 34px; color: var(--text); }
+  .mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--grad); color: #fff; }
+  h1 { font-size: 25px; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 10px; }
+  p { color: var(--text-2); margin: 0 0 6px; }
+  .av { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 18px; font-weight: 700; font-size: 28px;
+    box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--line); }
+  .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px 16px; font: inherit; font-weight: 600; font-size: 16px;
+    background: var(--accent); color: #fff; cursor: pointer; margin-top: 22px; text-decoration: none; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.ghost { background: var(--fill); color: var(--text); margin-top: 10px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 30px; text-align: left; }
+  .card h2 { font-size: 15px; margin: 0 0 4px; }
+  .card p { font-size: 13.5px; color: var(--text-3); }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  input { flex: 1; min-width: 0; font: inherit; font-size: 20px; letter-spacing: .25em; text-align: center; padding: 11px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: #161618; color: var(--text); }
+  input.key { font-size: 15px; letter-spacing: 0; text-align: left; }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row .btn { width: auto; margin: 0; padding: 0 18px; font-size: 15px; }
+  .err { color: var(--danger); font-size: 13.5px; min-height: 1.3em; margin: 8px 0 0; }
+  .code { font-size: 34px; font-weight: 700; letter-spacing: .14em; font-variant-numeric: tabular-nums; margin: 8px 0 2px; color: var(--text); }
+  .small { font-size: 13px; color: var(--text-3); margin-top: 18px; }
+  .link { background: none; border: 0; color: var(--text-3); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 6px; margin-top: 22px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><span class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>Store Lists</div>
+  <div id="view" aria-live="polite"><p>Loading…</p></div>
+</main>
+<script src="/join.js"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@
 export const PEOPLE = [
   {
     "name": "Maya",
+    "role": "owner",
     "bg": "linear-gradient(135deg, #7d5cff, #bf5af2)",
     "fg": "#ffffff"
   },
