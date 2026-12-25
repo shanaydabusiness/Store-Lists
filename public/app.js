@@ -564,6 +564,7 @@ function row(o) {
         <div class="name">${esc(o.store)}</div>
         <div class="meta num">${dates}${o.rating && stepsOf(o).length <= 2 ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${xmark(o)}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}</div>
       </div>
+      <div class="pcol">${avatar(o.by)}<span><b>${esc(o.by)}</b>${o.rating ? stars(o.rating, 14) : ""}</span></div>
       <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
       <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
       <div class="amount num">${money.format(o.amount)}</div>
