@@ -17,6 +17,7 @@ import * as delivery from "./delivery.js";
 import * as trash from "./trash.js";
 import { can, mayRestore } from "./access.js";
 import * as auth from "./auth.js";
+import * as money from "./money.js";
 import { routes as accessRoutes } from "./access-routes.js";
 import "../public/tracker.js";
 
@@ -197,7 +198,7 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity] = await Promise.all([
+  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, owed] = await Promise.all([
     query("select id, name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
@@ -217,6 +218,7 @@ app.get("/api/state", async (req, res) => {
              left join plans p on p.id = a.plan_id left join orders o on o.id = a.order_id
            where a.created_at > now() - interval '30 days' and o.deleted_at is null
            order by a.created_at desc, a.id desc limit 300`),
+    money.all(), // Where's my money? (server/money.js)
   ]);
   // A deleted order (Recently Deleted) is left out everywhere: its steps and follow-up aren't sent, and the
   // statistics, worked out on each device from this list, never see it.
@@ -266,6 +268,7 @@ app.get("/api/state", async (req, res) => {
       store: a.store_name || undefined, cat: a.category || undefined, planStore: a.plan_store || undefined, planFor: a.plan_person || undefined,
     })),
     deleted,
+    money: owed,
   });
 });
 
@@ -725,6 +728,7 @@ app.get("/healthz", async (req, res) => {
 });
 
 accessRoutes(app, { HttpError, bad, id, text });
+money.routes(app, { HttpError, bad, allow, id, text, cents, date });
 
 /* ---------------- web app ---------------- */
 // The page is served with the site's own address filled in, because link previews need full image URLs.

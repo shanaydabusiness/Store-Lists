@@ -8,6 +8,7 @@ export const ACTIONS = {
   "orders.restore": "guest",        // Undo, and Restore from Recently Deleted: see mayRestore for whose
   "orders.deleted.list": "guest",   // see Recently Deleted
   "devices.own": "member",          // see and sign out your own devices, make a 6-digit code
+  "money.edit": "owner",            // Where's my money?: everyone sees it, only the owner changes it (money.js)
   "orders.purge": "owner",          // delete an order for good (from Recently Deleted)
   "admin": "owner",                 // Manage Store: members, invitations, devices, activity, Require Sign-In
 };

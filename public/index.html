@@ -149,6 +149,7 @@
       <p class="eyebrow" id="nextSummary"></p>
       <h1>Up Next</h1>
     </div>
+    <div id="money"></div>
     <div class="pls-grid" id="plans"></div>
     <p class="foot">Type a store and press return · commas add several · everyone can see every list</p>
   </section>
@@ -381,6 +382,11 @@
 </div>
 
 <!-- Recently Deleted: deleted orders are kept here for 30 days -->
+<!-- Where's my money? (money.js fills it) -->
+<div class="backdrop" id="moBackdrop">
+  <div class="sheet mo" id="moSheet" role="dialog" aria-modal="true" aria-labelledby="moTitle" tabindex="-1"><div id="moBody"></div></div>
+</div>
+
 <div class="backdrop" id="trashBackdrop">
   <div class="sheet stores-sheet" role="dialog" aria-modal="true" aria-labelledby="trashTitle">
     <div class="sheet-head">
@@ -472,6 +478,7 @@
 <script src="/business-days.js"></script>
 <script src="/tracker.js"></script>
 <script src="/app.js"></script>
+<script src="/money.js"></script>
 <meta name="manage-js" content="/manage.js?v=__MANAGE_V__">
 </body>
 </html>

@@ -304,3 +304,24 @@ alter table push_subs add column if not exists device_id int references devices(
 -- Who added an order and who deleted it, when they were signed in (null for everything before, never guessed).
 alter table orders add column if not exists created_by_id int references people(id);
 alter table orders add column if not exists deleted_by_id int references people(id);
+
+-- ---------------- Where's my money? (server/money.js) ----------------
+-- loans: one person's running balance to the owner. person is a member's name, or anyone's (a friend who isn't on the
+-- list). cleared: paid off. A person has at most one that isn't. loan_entries: what they owe and what they've paid.
+create table if not exists loans (
+  id         serial primary key,
+  person     text not null,
+  cleared    boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists loans_open on loans (lower(person)) where not cleared;
+create table if not exists loan_entries (
+  id         serial primary key,
+  loan_id    int  not null references loans(id) on delete cascade,
+  kind       text not null check (kind in ('owed', 'paid')),
+  cents      int  not null check (cents > 0),
+  note       text not null default '',
+  on_date    text not null check (on_date ~ '^\d{4}-\d{2}-\d{2}$'),
+  created_at timestamptz not null default now()
+);
+create index if not exists loan_entries_loan on loan_entries (loan_id);

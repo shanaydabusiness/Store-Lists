@@ -14,6 +14,7 @@ let STORE_IDS = {};       // lower-case store name -> id
 let STORE_DOMAINS = {};   // lower-case store name -> website
 let STORE_ADDED = {};     // lower-case store name -> when it was added (ISO), if known
 let plans = [];
+let moneyData = null;     // Where's my money? (money.js)
 let budgets = {};         // lower-case store name -> budget in dollars
 let followUps = [];       // [{ order: id, by, note, due, reminded, remindedOn }]: one per order at most
 let activity = [];        // Updates: the last 30 days of what people did, newest first
@@ -72,6 +73,7 @@ async function load() {
   budgets = st.budgets || {};
   followUps = st.followUps || [];
   activity = st.activity || [];
+  moneyData = st.money || null;
   pruneFilters();
   lastState = body;
   return true;
@@ -1422,7 +1424,7 @@ function setView(v) {
 }
 
 let renderedAt = 0, renderedDay = ""; // when the screen was last drawn (poll() redraws stale "x min ago" text)
-function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); wrRender(); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); renderTrashLink(); }
+function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); wrRender(); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); renderTrashLink(); window.Money?.render(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
