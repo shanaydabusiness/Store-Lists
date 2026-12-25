@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Lists 2.0, full preview</title>
+<meta name="claude:search" content="A full preview of the Store Lists 2.0 update on a dark page: the regular design, the Squad page and custom profiles, a Where's my money list, a tidier Up Next, and invitation-based sign-in, as phone and computer screenshots with made-up people and amounts.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0b0d;color:#f5f5f7;font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:48px 20px 72px}
+h1{font-size:clamp(34px,6vw,50px);line-height:1.05;letter-spacing:-.03em;margin:0 0 10px}
+h2{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:72px 0 6px}
+p{margin:0;color:#b0b0b6;max-width:66ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+nav a{color:#f5f5f7;background:#222225;border-radius:22px;padding:10px 16px;text-decoration:none;font-weight:500}
+nav a:focus-visible{outline:2px solid #0a84ff;outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:36px 28px;margin-top:26px}
+figure{margin:0}
+img{display:block;width:100%;height:auto;border-radius:34px;border:1px solid #38383d}
+.row img{max-width:340px}
+.wide img{border-radius:16px}.wide figure{margin-top:28px}
+figcaption{margin-top:14px;max-width:340px;color:#b0b0b6;font-size:15px}
+.wide figcaption{max-width:66ch}
+strong{display:block;color:#f5f5f7;font-size:17px}
+</style></head><body><main>
+<h1>Store Lists 2.0</h1>
+<p>These are screenshots of the finished update, with the regular design and no New Year's theme. The people and amounts are made up.</p>
+<nav aria-label="Sections"><a href="#next">Up Next</a><a href="#money">Where's my money?</a><a href="#squad">Squad</a><a href="#signin">Sign-in</a><a href="#computer">Computer</a></nav>
+<h2 id="next">Up Next</h2>
+<p>Only people with stores planned get a card. Whoever added a store first is at the top.</p>
+<div class="row">
+<figure><img src="s-orders.png" width="780" height="1688" alt="Orders in the regular dark design with the new bar along the bottom"><figcaption><strong>The regular design</strong>On phones, the tabs move to a bar at the bottom with + in the middle.</figcaption></figure>
+<figure><img src="s-next.png" width="780" height="1688" alt="Up Next: the money card, then cards for Jules and Theo only"><figcaption><strong>Up Next</strong>The money card, then just the people with stores.</figcaption></figure>
+<figure><img src="s-next-start.png" width="780" height="1688" alt="Below the cards: Rory's empty card is open, and Start a list shows buttons for Maya and Nina"><figcaption><strong>Start a list</strong>Everyone else is a small button at the bottom. Tapping one opens their card, like Rory's here.</figcaption></figure>
+</div>
+<h2 id="money">Where's my money?</h2>
+<p>Everyone can see it. Only you can change it.</p>
+<div class="row">
+<figure><img src="s-money.png" width="780" height="1688" alt="The list: Nina $1,740 with $600 of $2,340 paid, Theo $900, one cleared"><figcaption><strong>The list</strong>Who owes you, how much is left and how much they've paid.</figcaption></figure>
+<figure><img src="s-money-person.png" width="780" height="1688" alt="Nina: $1,740 left to pay, with a dated history of amounts and a payment"><figcaption><strong>One person</strong>Every amount and payment, with dates.</figcaption></figure>
+<figure><img src="s-money-pay.png" width="780" height="1688" alt="Adding a $200 payment, with $1,540 left after it"><figcaption><strong>Add a payment</strong>Type an amount, or tap Paid in full.</figcaption></figure>
+<figure><img src="s-next-friend.png" width="780" height="1688" alt="Up Next as Theo sees it: 2 people owe Maya"><figcaption><strong>What a friend sees</strong>The same total, worded as "owe Maya" (yours will say your name).</figcaption></figure>
+</div>
+<h2 id="squad">Squad</h2>
+<p>A new page with everyone on it, and profiles people can make their own.</p>
+<div class="row">
+<figure><img src="s-squad.png" width="780" height="1688" alt="The Squad page: your profile on top, then a card for each member"><figcaption><strong>Squad</strong>Your profile first, then everyone else.</figcaption></figure>
+<figure><img src="s-profile.png" width="780" height="1688" alt="Theo's profile with an aurora banner, a bio and shopping stats"><figcaption><strong>A profile</strong>Their stats, favorite stores and orders.</figcaption></figure>
+<figure><img src="s-edit.png" width="780" height="1688" alt="The profile editor with banner themes such as Aurora, Sunset and Ocean"><figcaption><strong>Edit profile</strong>Picture, banner, frame, color, display name and bio. Everyone edits their own.</figcaption></figure>
+</div>
+<h2 id="signin">Sign-in</h2>
+<p>There are no passwords. You send each friend their own link, and their phone stays signed in. The site stays open to everyone until you turn on Require Sign-In.</p>
+<div class="row">
+<figure><img src="s-signin-owner.png" width="780" height="1688" alt="Owner recovery page asking for the recovery key"><figcaption><strong>1. You sign in first</strong>With the recovery phrase you saved in Railway. It works once.</figcaption></figure>
+<figure><img src="s-members.png" width="780" height="1688" alt="Manage Store, Members tab, listing who has joined with a New link button each"><figcaption><strong>2. You invite people</strong>From Manage Store, which only you can see. Copy a link and send it yourself.</figcaption></figure>
+<figure><img src="s-invite.png" width="780" height="1688" alt="You're invited, Nina, with a Join as Nina button"><figcaption><strong>3. They tap Join</strong>Each link is for one person and works once, for 7 days.</figcaption></figure>
+<figure><img src="s-joined.png" width="780" height="1688" alt="You're in, Nina, with a 6-digit code for the Home Screen app"><figcaption><strong>4. They're in</strong>If they use the Home Screen app, they type this code into it.</figcaption></figure>
+<figure><img src="s-device.png" width="780" height="1688" alt="Settings with a 6-digit code to add another device"><figcaption><strong>Adding another device</strong>Tap the logo, then Add a device, and type the code on the other one.</figcaption></figure>
+<figure><img src="s-private.png" width="780" height="1688" alt="This store is private, with a box for a 6-digit code"><figcaption><strong>If you require sign-in</strong>Strangers with the site's link see this page and nothing else.</figcaption></figure>
+</div>
+<h2 id="computer">On a computer</h2>
+<p>The tabs stay at the top.</p>
+<div class="wide">
+<figure><img src="s-desk-next.png" width="2560" height="1600" alt="Up Next on a computer: the money card across the top, two list cards, then Start a list"><figcaption>Up Next</figcaption></figure>
+<figure><img src="s-desk-squad.png" width="2560" height="1600" alt="The Squad page on a computer"><figcaption>Squad</figcaption></figure>
+</div>
+</main></body></html>

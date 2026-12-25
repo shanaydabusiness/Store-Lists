@@ -12,10 +12,15 @@ import * as followups from "./followups.js";
 import * as stale from "./stale.js";
 import * as wrapped from "./wrapped.js";
 import * as seasons from "./seasons.js";
+import * as announce from "./announce.js";
 import * as seasonConfig from "./season-config.js";
 import * as delivery from "./delivery.js";
 import * as trash from "./trash.js";
-import { can } from "./access.js";
+import { can, mayRestore } from "./access.js";
+import * as auth from "./auth.js";
+import * as money from "./money.js";
+import { routes as accessRoutes } from "./access-routes.js";
+import * as profiles from "./profiles.js";
 import "../public/tracker.js";
 
 const { plan: planSteps } = globalThis.Tracker;
@@ -31,6 +36,37 @@ app.use((req, res, next) => {
 // Compress text responses (scripts, styles, the page, JSON): about 80% less to download. Photos and logos are already compressed.
 app.use(compression());
 app.use(express.json({ limit: "6mb" }));
+// Behind Railway's proxy: the visitor's address and https come from its headers.
+app.set("trust proxy", true);
+
+/* ---------------- private access (server/auth.js, ACCESS.md) ---------------- */
+// Who's signed in on this device (req.me), and whether the site requires it (req.private).
+app.use(auth.middleware);
+// Changes only from this site's own pages: a browser always says where a cross-site request came from.
+app.use("/api", (req, res, next) => {
+  const o = req.get("origin");
+  if (req.method !== "GET" && req.method !== "HEAD" && o) {
+    let host = ""; try { host = new URL(o).host; } catch {}
+    if (host !== req.get("host")) return res.status(403).json({ error: "Not allowed from another site." });
+  }
+  next();
+});
+// While sign-in is required, someone not signed in gets only the sign-in page and what it needs (icons, the
+// install manifest, the notification worker), and nothing from /api but signing in.
+const joinPage = () => fs.readFileSync(path.join(here, "..", "public", "join.html"), "utf8");
+const sendJoin = (res, status = 200) => res.status(status)
+  .set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" }).send(joinPage());
+const OPEN_FILES = new Set(["/join", "/join.js", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png",
+  "/icon-maskable-512.png", "/apple-touch-icon.png", "/og.jpg", "/sw.js", "/healthz", "/favicon.ico"]);
+const OPEN_API = /^\/api\/auth\/(status|invite|invite\/accept|code\/redeem|recover)$/;
+app.use((req, res, next) => {
+  if (!req.private || req.me || OPEN_FILES.has(req.path) || OPEN_API.test(req.path)) return next();
+  res.set("cache-control", "no-store");
+  if (req.path.startsWith("/api/")) return res.status(401).json({ error: "Sign in to continue.", signin: true });
+  if (req.method === "GET" && (req.path === "/" || req.path === "/index.html")) return sendJoin(res);
+  res.status(401).type("text").send("Sign in to continue.");
+});
+app.get("/join", (req, res) => sendJoin(res));
 
 /* ---------------- validation helpers ---------------- */
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -95,10 +131,12 @@ function orderFields(b) {
   return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, stepOn, resolvedOn, rating };
 }
 
-// Who's using this device (set in the app's Notifications sheet), so their own changes don't notify them.
-const actor = (req) => (req.get("x-person") || "").trim().slice(0, 40) || null;
+// Who's doing this: the person signed in on this device. Not signed in (only while sign-in isn't required), the name
+// picked on the device in the Notifications sheet, as before (so their own changes don't notify them).
+const actor = (req) => req.me?.name || (req.private ? null : (req.get("x-person") || "").trim().slice(0, 40) || null);
 // The same, for Updates: only names of people on the list count.
 async function actorName(req) {
+  if (req.me) return req.me.name;
   const n = actor(req);
   if (!n) return null;
   const { rows } = await query("select 1 from people where name = $1", [n]);
@@ -162,12 +200,12 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity] = await Promise.all([
-    query("select name, bg, fg from people order by position, name"),
+  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, looks, owed] = await Promise.all([
+    query("select id, name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
     // deleted orders too (only to count Recently Deleted and leave out their steps and follow-ups, below)
-    query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating, deleted_at
+    query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating, deleted_at, created_by_id
            from orders order by ordered_on desc, id desc`),
     query("select id, store, person from plans order by created_at, id"),
     query(`select id, plan_id, name, details, price_cents, link, person, photo_id
@@ -182,12 +220,15 @@ app.get("/api/state", async (req, res) => {
              left join plans p on p.id = a.plan_id left join orders o on o.id = a.order_id
            where a.created_at > now() - interval '30 days' and o.deleted_at is null
            order by a.created_at desc, a.id desc limit 300`),
+    profiles.all(), // Profiles 2.0: only the people who changed theirs (server/profiles.js)
+    money.all(), // Where's my money? (server/money.js)
   ]);
   // A deleted order (Recently Deleted) is left out everywhere: its steps and follow-up aren't sent, and the
   // statistics, worked out on each device from this list, never see it.
   const orders = allOrders.rows.filter((o) => !o.deleted_at), live = new Set(orders.map((o) => o.id));
   const binFrom = Date.now() - trash.KEEP_DAYS * 864e5;
   const deleted = allOrders.rows.filter((o) => o.deleted_at && +new Date(o.deleted_at) > binFrom).length;
+  const nameOf = new Map(people.rows.map((p) => [p.id, p.name]));
   const stepsOf = new Map();
   for (const e of events.rows) {
     if (!stepsOf.has(e.order_id)) stepsOf.set(e.order_id, []);
@@ -197,7 +238,11 @@ app.get("/api/state", async (req, res) => {
   // it, so when nothing changed Express answers 304 with no body (from its ETag) and the browser reuses its copy.
   // x-seasons: the seasonal settings' fingerprint (season-config.js), so an open page learns of a change in a deploy
   res.set({ "cache-control": "no-cache, private", "x-server-now": String(Date.now()), "x-seasons": seasonConfig.fingerprint() }).json({
-    people: people.rows,
+    people: people.rows.map((p) => ({ id: p.id, name: p.name, bg: p.bg, fg: p.fg })),
+    // this device's sign-in (null: not signed in) and whether the site requires it
+    me: req.me ? { id: req.me.personId, name: req.me.name, role: req.me.role, device: req.me.label } : null,
+    profiles: looks,
+    access: { private: req.private, paused: req.auth === "suspended" },
     categories: categories.rows.map((c) => ({
       id: c.id, name: c.name,
       stores: stores.rows.filter((s) => s.category_id === c.id).map((s) => ({
@@ -207,6 +252,7 @@ app.get("/api/state", async (req, res) => {
     orders: orders.map((o) => ({
       id: o.id, store: o.store, amount: o.amount_cents / 100, date: o.ordered_on, status: o.status,
       by: o.person, resolved: o.resolved_on || undefined, rating: o.rating || undefined, steps: stepsOf.get(o.id) || [],
+      addedBy: nameOf.get(o.created_by_id) || undefined, // who added it, when they were signed in
     })),
     plans: plans.rows.map((p) => ({
       id: p.id, store: p.store, person: p.person,
@@ -226,26 +272,30 @@ app.get("/api/state", async (req, res) => {
       store: a.store_name || undefined, cat: a.category || undefined, planStore: a.plan_store || undefined, planFor: a.plan_person || undefined,
     })),
     deleted,
+    money: owed,
   });
 });
 
 /* ---------------- orders ---------------- */
-async function createOrder(q, f, by, who) {
+// by: whose order it is (their statistics). me: who's adding it, when signed in (req.me), kept as created_by_id.
+async function createOrder(q, f, by, who, me = null) {
   const { rows: [order] } = await q(
-    `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating)
-     values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating]
+    `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating, created_by_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, me?.personId ?? null]
   );
   await saveSteps(q, order.id, f);
   await logActivity(q, "order", who, { order: order.id });
+  await auth.log(me, "order.create", { order: order.id, detail: orderNote(f, by) }, q);
   return order.id;
 }
+const orderNote = (f, by) => `${by}'s ${f.store} order · $${(f.amount / 100).toFixed(2)}`;
 
 app.post("/api/orders", async (req, res) => {
   const f = orderFields(req.body);
   const by = await person(req.body.by);
   const who = await actorName(req);
-  const orderId = await tx((q) => createOrder(q, f, by, who));
+  const orderId = await tx((q) => createOrder(q, f, by, who, req.me));
   push.orderCreated(orderInfo(orderId, f, by), actor(req));
   res.status(201).json({ id: orderId });
 });
@@ -265,6 +315,7 @@ app.patch("/api/orders/:id", async (req, res) => {
     // A new step is an update for everyone else; a fix (an undone step) isn't, and takes its update away with it
     const added = await saveSteps(q, orderId, f);
     if (added) await logActivity(q, "status", who, { order: orderId, event: added });
+    await auth.log(req.me, "order.edit", { order: orderId, detail: orderNote(f, by) + (old.status !== f.status ? ` · ${LABEL[f.status]}` : "") }, q);
     return old;
   });
   // Follow-ups are only for Ordered, Shipped and Delivered orders: moving to Exchange, Fulfilled or Failed clears it
@@ -280,23 +331,36 @@ app.patch("/api/orders/:id", async (req, res) => {
 app.delete("/api/orders/:id", async (req, res) => {
   allow(req, "orders.delete");
   const orderId = id(req.params.id);
-  const r = await trash.remove(orderId, await actorName(req));
+  const r = await trash.remove(orderId, await actorName(req), new Date(), req.me?.personId ?? null);
   push.orderDeleted(orderId); // a notification still in its one-minute hold isn't sent
+  if (r?.deleted) await auth.log(req.me, "order.delete", { order: orderId, detail: await orderLabel(orderId) });
   res.json({ ok: true, deleted: !!r?.deleted, keepDays: trash.KEEP_DAYS });
 });
 
 // Undo, or Restore from Recently Deleted: the order comes back with its steps, ratings, follow-up and updates.
 // No notification goes out (restoring isn't news, and the order's own notifications already went out or were dropped).
+// Who may restore which: access.js (the owner any; a member, the ones they deleted).
 app.post("/api/orders/:id/restore", async (req, res) => {
   allow(req, "orders.restore");
-  const r = await trash.restore(id(req.params.id));
+  const orderId = id(req.params.id);
+  const { rows: [o] } = await query("select deleted_at, deleted_by, deleted_by_id from orders where id = $1", [orderId]);
+  if (o?.deleted_at && !mayRestore(req, o.deleted_by_id)) {
+    throw new HttpError(403, `Only ${o.deleted_by || "the person who deleted it"} or the store owner can restore this order.`);
+  }
+  const r = await trash.restore(orderId);
   if (!r) throw new HttpError(404, GONE_FOR_GOOD);
+  if (r.restored) await auth.log(req.me, "order.restore", { order: orderId, detail: await orderLabel(orderId) });
   res.json({ ok: true, restored: !!r.restored });
 });
+const orderLabel = async (orderId) => {
+  const { rows: [o] } = await query("select store, amount_cents, person from orders where id = $1", [orderId]);
+  return o ? `${o.person}'s ${o.store} order · $${(o.amount_cents / 100).toFixed(2)}` : null;
+};
 
 app.get("/api/orders/deleted", async (req, res) => {
   allow(req, "orders.deleted.list");
-  res.set("cache-control", "no-store").json({ keepDays: trash.KEEP_DAYS, orders: await trash.list() });
+  const list = (await trash.list()).map(({ deletedById, ...o }) => ({ ...o, canRestore: mayRestore(req, deletedById) }));
+  res.set("cache-control", "no-store").json({ keepDays: trash.KEEP_DAYS, orders: list, owner: req.me?.role === "owner" });
 });
 
 /* ---------------- follow-ups ---------------- */
@@ -494,7 +558,7 @@ app.post("/api/plans/:id/complete", async (req, res) => {
   const planId = id(req.params.id);
   const who = await actorName(req);
   const orderId = await tx(async (q) => {
-    const order = { id: await createOrder(q, f, by, who) };
+    const order = { id: await createOrder(q, f, by, who, req.me) };
     const { rows } = await q("delete from plan_items where plan_id = $1 returning photo_id", [planId]);
     for (const r of rows) if (r.photo_id) await q("delete from photos where id = $1", [r.photo_id]);
     await q("delete from plans where id = $1", [planId]);
@@ -612,20 +676,27 @@ app.put("/api/push/subscription", async (req, res) => {
   const s = subscription(req.body);
   const p = await pushPrefs(req.body);
   const origin = `${req.protocol}://${req.get("host")}`;
+  // Signed in: the subscription is this device's (one per device: one the browser replaced is removed), and its
+  // person is whoever is signed in, whatever was picked.
+  const dev = req.me?.deviceId ?? null;
+  if (req.me) p.person = req.me.name;
   await tx(async (q) => {
     if (req.body.oldEndpoint && req.body.oldEndpoint !== s.endpoint) await q("delete from push_subs where endpoint = $1", [req.body.oldEndpoint]);
-    await q(`insert into push_subs (endpoint, p256dh, auth, person, events, origin, tz) values ($1, $2, $3, $4, $5, $6, $7)
+    if (dev) await q("delete from push_subs where device_id = $1 and endpoint <> $2", [dev, s.endpoint]);
+    await q(`insert into push_subs (endpoint, p256dh, auth, person, events, origin, tz, device_id) values ($1, $2, $3, $4, $5, $6, $7, $8)
              on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth,
                person = excluded.person, events = excluded.events, origin = excluded.origin,
-               tz = coalesce(excluded.tz, push_subs.tz)`,
-      [s.endpoint, s.p256dh, s.auth, p.person, p.events, origin, p.tz]);
+               tz = coalesce(excluded.tz, push_subs.tz), device_id = coalesce(excluded.device_id, push_subs.device_id)`,
+      [s.endpoint, s.p256dh, s.auth, p.person, p.events, origin, p.tz, dev]);
   });
   res.json({ ok: true, person: p.person, events: p.events });
 });
 
 app.post("/api/push/subscription/find", async (req, res) => {
-  const { rows } = await query("select person, events, tz from push_subs where endpoint = $1", [endpointOf(req.body)]);
-  res.json(rows[0] ? { on: true, person: rows[0].person, events: rows[0].events, tz: rows[0].tz } : { on: false });
+  const { rows } = await query("select person, events, tz, device_id from push_subs where endpoint = $1", [endpointOf(req.body)]);
+  // linked: it belongs to the device signed in here (false: turned on before signing in; the app links it)
+  res.json(rows[0] ? { on: true, person: rows[0].person, events: rows[0].events, tz: rows[0].tz,
+    linked: !!req.me && rows[0].device_id === req.me.deviceId } : { on: false });
 });
 
 app.delete("/api/push/subscription", async (req, res) => {
@@ -660,9 +731,12 @@ app.get("/healthz", async (req, res) => {
   res.json({ ok: true, database: kind.startsWith("postgres") ? "postgres (saved permanently)" : "embedded (local only)" });
 });
 
+accessRoutes(app, { HttpError, bad, id, text });
+profiles.routes(app, { HttpError, bad, id });
+money.routes(app, { HttpError, bad, allow, id, text, cents, date });
+
 /* ---------------- web app ---------------- */
 // The page is served with the site's own address filled in, because link previews need full image URLs.
-app.set("trust proxy", true);
 // The script and styles are linked with a version tag (?v=…) that changes whenever they do, so phones
 // never pair a new page with an old cached script after a deploy.
 // f is a path inside public/, e.g. "app.js" or "xmas/kit.js".
@@ -687,8 +761,11 @@ const seasonAssets = {
     : {},
 };
 const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
+  .replace('href="/squad.css"', `href="/squad.css?v=${version("squad.css")}"`)
+  .replace('href="/profiles.css"', `href="/profiles.css?v=${version("profiles.css")}"`)
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
   .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`)
+  .replace("__MANAGE_V__", version("manage.js"))
   .replace("<!--XMAS_ASSETS-->", `<script type="application/json" id="xmasAssets">${JSON.stringify(xmasAssets)}</script>`);
 app.get(["/", "/index.html"], (req, res) => {
   const now = Date.now();
@@ -730,12 +807,14 @@ const daily = async () => {
   const gone = await trash.purge().catch((e) => (console.error("Removing old deleted orders failed:", e), 0));
   if (gone) console.log(`Removed ${gone} order${gone === 1 ? "" : "s"} deleted more than ${trash.KEEP_DAYS} days ago.`);
   await delivery.prune();
+  await auth.prune().catch(() => {});
 };
 daily(); setInterval(daily, 864e5).unref();
 followups.start();
 stale.start();
 wrapped.start();
 seasons.start();
+announce.start(); // one-time announcements: nothing is enabled until announce-config.js says so
 delivery.start();
 // A redeploy stops this server: finish the notification being sent and send any still in their one-minute hold.
 // (Railway waits RAILWAY_DEPLOYMENT_DRAINING_SECONDS between SIGTERM and SIGKILL; 0 unless set. delivery.js copes

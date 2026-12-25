@@ -22,13 +22,13 @@ const get = (port, url) => new Promise((resolve, reject) => {
   }).on("error", reject);
 });
 
-// A server that believes it is `when`.
-async function at(when) {
+// A server that believes it is `when`, with both themes switched on (on: false = as season-config.js ships).
+async function at(when, on = true) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "store-lists-season-srv-"));
   const port = await freePort();
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "DATABASE_URL" && !k.startsWith("RAILWAY_")));
   const p = spawn(process.execPath, ["--import", "./test/helpers/fake-clock.mjs", "server/index.js"], {
-    cwd: root, env: { ...env, PGLITE_DIR: dir, PORT: String(port), FAKE_NOW: when, SEASON_PUSH: "off", WRAPPED_PUSH: "off" }, stdio: ["ignore", "pipe", "pipe"],
+    cwd: root, env: { ...env, PGLITE_DIR: dir, PORT: String(port), FAKE_NOW: when, SEASONS_ON: on ? "1" : "", SEASON_PUSH: "off", WRAPPED_PUSH: "off" }, stdio: ["ignore", "pipe", "pipe"],
   });
   servers.push({ p, dir });
   let log = "";
@@ -54,9 +54,17 @@ after(async () => {
   }
 });
 
-const [eve, dec26, jan5] = await Promise.all([
+const [eve, dec26, jan5, shipped] = await Promise.all([
   at("2026-12-25T23:59:00-05:00"), at("2026-12-26T00:00:01-05:00"), at("2027-01-05T00:00:00-05:00"),
+  at("2026-12-31T20:00:00-05:00", false),
 ]);
+
+test("as shipped, New Year's Eve is the regular site: no theme, no notification waiting", () => {
+  assert.equal(shipped.seasons.christmas, undefined);
+  assert.equal(shipped.seasons.newyear, undefined);
+  assert.doesNotMatch(shipped.page, /\/newyear\//);
+  assert.doesNotMatch(shipped.log(), /Seasonal notifications:/);
+});
 
 test("December 25 at 11:59 PM: Christmas and Wrapped are on, New Year's is only scheduled", () => {
   const s = eve.seasons;

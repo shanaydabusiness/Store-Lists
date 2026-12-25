@@ -10,3 +10,10 @@ if (Number.isFinite(at)) {
   }
   globalThis.Date = FakeDate;
 }
+
+// SEASONS_ON=1: both themes switched on, whatever season-config.js says, so their code stays tested while they're off
+// on the site. Only here: the server itself never reads it.
+if (process.env.SEASONS_ON === "1") {
+  const { SEASONS } = await import("../../server/season-config.js");
+  SEASONS.christmas.enabled = SEASONS.newyear.enabled = true;
+}

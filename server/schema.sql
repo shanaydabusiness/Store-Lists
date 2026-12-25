@@ -227,3 +227,137 @@ where exists (select 1 from people where name = 'Preston')
 on conflict do nothing;
 insert into meta (key, value) select 'people_2027_01', now()::text
 where exists (select 1 from people where name = 'Preston') on conflict (key) do nothing;
+
+-- ---------------- Private access (Phase 1B): see server/auth.js and ACCESS.md ----------------
+-- Every person gets a permanent number (id): invitations, devices and later profile features point at it. Orders,
+-- lists and follow-ups keep pointing at the name, as they always have, so a person's name is never changed; a
+-- display name or nickname (Profiles 2.0) will be a separate column. role: one owner, everyone else a member.
+-- suspended_at: paused by the owner (their devices stop working until they're reactivated; nothing is deleted).
+alter table people add column if not exists id serial;
+create unique index if not exists people_id on people (id);
+create unique index if not exists people_name_lower on people (lower(name));
+alter table people add column if not exists role text not null default 'member';
+alter table people drop constraint if exists people_role_check;
+alter table people add constraint people_role_check check (role in ('owner', 'member'));
+create unique index if not exists people_one_owner on people (role) where role = 'owner';
+alter table people add column if not exists suspended_at timestamptz;
+alter table people add column if not exists created_at timestamptz;
+update people set role = 'owner' where name = 'Preston' and not exists (select 1 from people where role = 'owner');
+
+-- Caleb, Kadyn, Simon and Logan were added on 21 December 2026, before this (the block above). They get their
+-- ids here like everyone else; created_at stays empty for everyone who was on the list before it existed.
+
+-- Invitations: single use, for one person, expire after 7 days. Only a hash of the link's secret is kept.
+create table if not exists invites (
+  id         serial primary key,
+  person_id  int  not null references people(id),
+  token_hash text not null unique,
+  created_by int  references people(id),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at    timestamptz,
+  device_id  int,
+  revoked_at timestamptz
+);
+
+-- Signed-in devices: any number per person. Only a hash of the device's secret (its cookie) is kept. label is a short
+-- description like "iPhone · Safari"; via: invite, code (6-digit code from another device) or recovery (owner).
+create table if not exists devices (
+  id           serial primary key,
+  person_id    int  not null references people(id),
+  token_hash   text not null unique,
+  label        text not null default '',
+  via          text not null,
+  created_at   timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  revoked_at   timestamptz
+);
+create index if not exists devices_person on devices (person_id);
+
+-- 6-digit codes to sign in another device of the same person (10 minutes, single use).
+create table if not exists pair_codes (
+  id         serial primary key,
+  person_id  int  not null references people(id),
+  device_id  int  not null references devices(id),
+  code_hash  text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at    timestamptz
+);
+
+-- Manage Store › Activity: invitations, devices, members, orders, access. actor_id null = not signed in.
+-- Kept a year. order_id isn't linked, so the history stays when an order is removed for good.
+create table if not exists admin_log (
+  id        serial primary key,
+  at        timestamptz not null default now(),
+  actor_id  int references people(id),
+  device_id int references devices(id) on delete set null,
+  action    text not null,
+  person_id int references people(id),
+  order_id  int,
+  detail    text
+);
+create index if not exists admin_log_at on admin_log (at);
+
+-- Which signed-in device a notification subscription belongs to (null: turned on before sign-in, or never signed in).
+alter table push_subs add column if not exists device_id int references devices(id) on delete set null;
+-- Who added an order and who deleted it, when they were signed in (null for everything before, never guessed).
+alter table orders add column if not exists created_by_id int references people(id);
+alter table orders add column if not exists deleted_by_id int references people(id);
+
+-- ---------------- Profiles 2.0 (Squad Phase 2): see PROFILES.md ----------------
+-- One row per person who has changed their profile; no row = the default look (their colours and initials).
+-- A person's account name (people.name) never changes: orders, filters and history keep using it. display_name is
+-- only for Squad and profiles. display_key is its comparison form (public/cosmetics.js nameKey), unique, so two
+-- people can't use the same name. theme, accent and frame are ids from public/cosmetics.js. version goes up by one
+-- with each save, so a save made from an out-of-date copy (another device saved first) is noticed.
+create table if not exists profiles (
+  person_id    int primary key references people(id),
+  display_name text,
+  display_key  text,
+  pronouns     text,
+  bio          text,
+  theme        text,
+  accent       text,
+  frame        text,
+  picture_id   int,
+  banner_id    int,
+  version      int not null default 1,
+  updated_at   timestamptz not null default now(),
+  updated_by   int references people(id)
+);
+create unique index if not exists profiles_display_key on profiles (display_key) where display_key is not null;
+
+-- Profile pictures and banners: their own table rather than photos, so photos' clean-up of unused list photos
+-- (including in an older version of the app, if it's ever deployed again) can't remove them. Each is kept only
+-- while a profile points at it: a replaced or removed image is deleted in the same transaction as the change.
+create table if not exists profile_photos (
+  id         serial primary key,
+  person_id  int not null references people(id),
+  slot       text not null check (slot in ('picture', 'banner')),
+  mime       text not null,
+  data       bytea not null,
+  bytes      int not null,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------- Where's my money? (server/money.js) ----------------
+-- loans: one person's running balance to the owner. person is a member's name, or anyone's (a friend who isn't on the
+-- list). cleared: paid off. A person has at most one that isn't. loan_entries: what they owe and what they've paid.
+create table if not exists loans (
+  id         serial primary key,
+  person     text not null,
+  cleared    boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists loans_open on loans (lower(person)) where not cleared;
+create table if not exists loan_entries (
+  id         serial primary key,
+  loan_id    int  not null references loans(id) on delete cascade,
+  kind       text not null check (kind in ('owed', 'paid')),
+  cents      int  not null check (cents > 0),
+  note       text not null default '',
+  on_date    text not null check (on_date ~ '^\d{4}-\d{2}-\d{2}$'),
+  created_at timestamptz not null default now()
+);
+create index if not exists loan_entries_loan on loan_entries (loan_id);

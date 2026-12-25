@@ -3,6 +3,7 @@
 // Changes are held for a minute before sending, so a mistake fixed straight away never buzzes anyone.
 import webpush from "web-push";
 import { query } from "./db.js";
+import { mayNotify } from "./auth.js";
 
 // Stuck orders: how many days with no status change, and who gets them for anyone who doesn't (see stale.js)
 export const STALE_DAYS = Math.max(1, Math.round(Number(process.env.STALE_DAYS) || 7));
@@ -109,7 +110,10 @@ const NOT_SENT = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ENETUNREACH
 //             retryAfter (ms) when the service said how long to wait.
 //   failed    any other answer (400, 401, 403, 413…): sending the same thing again would fail the same way.
 //   unknown   the request may have arrived (a timeout or a connection dropped mid-request). Never retried blindly.
+//   blocked   not sent: the device was signed out, its person is paused, or sign-in is required and no signed-in
+//             device has claimed this subscription (server/auth.js). Recorded like "failed": never retried.
 export async function attempt(s, msg) {
+  if (!(await mayNotify(s.id))) return { outcome: "failed", detail: "blocked: not a signed-in device" };
   const { publicKey, privateKey } = await vapidKeys();
   // Apple wants a real contact address or website here; the site's own address is used when we have it.
   const subject = /^https:\/\//.test(s.origin || "") ? s.origin : "mailto:notifications@store-lists.invalid";

@@ -68,6 +68,21 @@
 .ny .sheet, .ny .confirm { box-shadow: 0 0 0 1px rgba(222, 188, 120, .16), var(--sheet-shadow); }
 .ny .budget-fill { background: var(--accent); }
 
+/* Squad and the dock: the same gold and warm charcoal around people's profiles. Only the shared interface changes:
+   everyone's own banner, picture, frame and colour stay exactly as they chose (nothing here touches .sq-card-banner,
+   .sq-banner, .pfa, the frames or --acc). It all goes with the theme on January 5, with this file. */
+.ny #sqSummary { color: var(--gold); }
+.ny :is(.sq-me, .sq-card) { box-shadow: 0 0 0 1px rgba(222, 188, 120, .12); }
+.ny .sq-tabs { box-shadow: inset 0 0 0 1px rgba(222, 188, 120, .1); }
+.ny .dock-in { background: linear-gradient(180deg, rgba(38, 34, 26, .95), rgba(22, 20, 15, .96));
+  box-shadow: inset 0 0 0 1px rgba(222, 188, 120, .2), inset 0 1px 0 rgba(255, 240, 210, .07), 0 10px 28px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3); }
+.ny .dk { color: rgba(236, 222, 196, .62); }
+.ny .dk[aria-current="page"] { color: #f3dfae; }
+.ny .dk::before { background: rgba(222, 188, 120, .13); box-shadow: inset 0 0 0 1px rgba(222, 188, 120, .22); }
+.ny .dk-new .fab { color: #1c1407; background: linear-gradient(180deg, #f2d898 0%, #d2a656 55%, #b88a3f 100%);
+  box-shadow: 0 6px 18px rgba(210, 166, 86, .35), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.ny .dk-new:focus-visible .fab { outline-color: #f3dfae; }
+
 /* the greeting card, on January 1 */
 .ny-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
   margin: 0 0 12px; padding: 14px 14px 14px 18px; border-radius: 18px; overflow: hidden; border: 1px solid transparent;

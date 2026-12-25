@@ -31,6 +31,7 @@ npm run dev
 Open http://localhost:3000. The first run creates a local database in `.data/` with the starting orders and stores. Delete `.data/` to start over. `SEED=demo npm run dev` starts it with made-up people and orders instead (`server/seed-demo.js`), for screenshots and previews.
 
 Backups and restoring: see [BACKUPS.md](BACKUPS.md).
+Sign-in, invitations, Manage Store and making the site private: see [ACCESS.md](ACCESS.md).
 
 ## Deploy on Railway
 

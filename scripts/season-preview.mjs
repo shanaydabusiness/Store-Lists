@@ -21,7 +21,7 @@ const port = Number(process.env.PREVIEW_PORT || 3301);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "store-lists-season-"));
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "DATABASE_URL" && !k.startsWith("RAILWAY_")));
 const server = spawn(process.execPath, ["--import", "./test/helpers/fake-clock.mjs", "server/index.js"], {
-  cwd: root, env: { ...env, SEED: env.SEED || "demo", PGLITE_DIR: dir, PORT: String(port), FAKE_NOW: when, SEASON_PUSH: "off", WRAPPED_PUSH: "off" }, stdio: ["ignore", "pipe", "inherit"],
+  cwd: root, env: { ...env, SEED: env.SEED || "demo", PGLITE_DIR: dir, PORT: String(port), FAKE_NOW: when, SEASONS_ON: "1", SEASON_PUSH: "off", WRAPPED_PUSH: "off" }, stdio: ["ignore", "pipe", "inherit"],
 });
 server.stdout.on("data", (d) => {
   const s = String(d);

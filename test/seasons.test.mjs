@@ -14,6 +14,9 @@ const seasons = await import("../server/seasons.js");
 const delivery = await import("../server/delivery.js");
 const { SEASONS, current, inWindow, forPage, pageTag, fingerprint } = await import("../server/season-config.js");
 const wrappedCfg = await import("../server/wrapped-config.js");
+// What the site ships with. Everything below tests the themes with their switches on, whether or not they are today.
+const SHIPPED = structuredClone(SEASONS);
+SEASONS.christmas.enabled = SEASONS.newyear.enabled = true;
 after(async () => { await close?.(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 const T = (s) => Date.parse(s);
@@ -21,6 +24,21 @@ const local = (ms, tz = SEASONS.timeZone) => new Intl.DateTimeFormat("en-CA", {
   timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 }).format(ms).replace(",", "");
 const NY = SEASONS.newyear, XM = SEASONS.christmas;
+
+/* ---------------- as shipped: both themes off ---------------- */
+
+test("both themes are switched off: the regular site at every moment, and no seasonal notification", () => {
+  assert.equal(SHIPPED.christmas.enabled, false);
+  assert.equal(SHIPPED.newyear.enabled, false);
+  for (let t = T("2026-12-20T00:00:00-05:00"); t < T("2027-01-10T00:00:00-05:00"); t += 600e3) {
+    assert.equal(current(t, SHIPPED), null);
+    assert.deepEqual(seasons.due(t, SHIPPED), []);
+  }
+  const page = forPage(T("2026-12-31T12:00:00-05:00"), {}, SHIPPED);
+  assert.equal(page.christmas, undefined);
+  assert.equal(page.newyear, undefined);
+  assert.notEqual(fingerprint(SHIPPED), fingerprint(SEASONS), "open pages hear of the switch");
+});
 
 /* ---------------- the dates ---------------- */
 
