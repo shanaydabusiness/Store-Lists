@@ -1,5 +1,6 @@
 {
  "name": "Navy and cream",
+ "version": 2,
  "checked": "2026-12-25T12:00:00Z",
  "pieces": [
   {
@@ -78,6 +79,28 @@
      "price": 118.8,
      "link": "https://buy.trychannel3.com/ef0a51ab-9bf1-5943-88e5-644c8dacfe2f",
      "image": "https://cdn.trychannel3.com/cleaned/v1/554271c3-0b2e-4018-b538-7d6d1fd6a6d9?aid=01MAQHH9TE3FFPQAG180JN47XD&mid=7Eau",
+     "match": "close"
+    },
+    {
+     "id": "ICCZiOx:cottonon.com",
+     "name": "Men’s Super Soft Quarter Zip Sweater",
+     "brand": "Cotton On",
+     "color": "Navy",
+     "domain": "cottonon.com",
+     "price": 59.99,
+     "link": "https://buy.trychannel3.com/a080fd36-96bd-51f4-af1a-ced612eafb07",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/65e069ad-3bbf-4ce9-9e10-e67e7e532a82?aid=01MAQPQYFKJCZ44D4FDH6CCKFW&mid=hQYc",
+     "match": "close"
+    },
+    {
+     "id": "A8uRWlV:shopbop.com",
+     "name": "Faherty Men's 1/4 Zip Mock Neck Knit Pullover Sweater",
+     "brand": "Faherty",
+     "color": "",
+     "domain": "shopbop.com",
+     "price": 148,
+     "link": "https://buy.trychannel3.com/a1eec549-9d25-5b1c-a0ff-d0a5485ea5bd",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/3823aebc-2446-413b-91e9-003ac3eda662?aid=01MAQPQYFKJCZ44D4FDH6CCKFW&mid=pyJB",
      "match": "close"
     },
     {
@@ -227,6 +250,28 @@
      "match": "close"
     },
     {
+     "id": "PJpnllG:atorie.com",
+     "name": "Ivory Pleated Trousers",
+     "brand": "Sanheer",
+     "color": "",
+     "domain": "atorie.com",
+     "price": 119,
+     "link": "https://buy.trychannel3.com/0a2c2202-c365-5bb3-b958-87313914a29b",
+     "image": "https://cdn.trychannel3.com/47c34ce5-820b-40a7-8e7c-c7b64f83bb27?aid=01MAQPQYMBGS56PBRWJ5MPXP16&mid=y4aA",
+     "match": "close"
+    },
+    {
+     "id": "kyiWtsU:strellson.com",
+     "name": "Cotton-blend Pleated Trousers",
+     "brand": "Strellson",
+     "color": "off-white",
+     "domain": "strellson.com",
+     "price": 270,
+     "link": "https://buy.trychannel3.com/696be974-543c-5076-9a2d-79c5c4223f5b",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/765bca4d-7109-4748-b636-90b2b7b1184c?aid=01MAQPQYMBGS56PBRWJ5MPXP16&mid=qptz",
+     "match": "close"
+    },
+    {
      "id": "fq0i6wj:zara.com",
      "name": "Relaxed Fit Structured Pleated Pants",
      "brand": "Zara",
@@ -315,6 +360,17 @@
      "price": 548,
      "link": "https://buy.trychannel3.com/4bac2698-1607-5e26-a64f-0ab332badd6b",
      "image": "https://cdn.trychannel3.com/cleaned/v1/40963a54-2fce-4d93-8514-55408c837ae3?aid=01MAQHHA0KSZAWNRVBK2C95G9P&mid=2sxM",
+     "match": "close"
+    },
+    {
+     "id": "7YpbU4R:zappos.com",
+     "name": "Johnston & Murphy Men's Humphrey Leather Penny Loafers",
+     "brand": "Johnston & Murphy",
+     "color": "",
+     "domain": "zappos.com",
+     "price": 168.95,
+     "link": "https://buy.trychannel3.com/065c81c6-8718-573c-b84f-a201e88d4e39",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/6e9477ba-0568-46e3-affc-c42b5cd4b9da?aid=01MAQPQYWTKV5R864EBCN05J94&mid=fsxO",
      "match": "close"
     },
     {
@@ -417,6 +473,17 @@
      "price": 38.5,
      "link": "https://buy.trychannel3.com/8be58dd7-fe4d-5791-91d5-d06579a2aa38",
      "image": "https://cdn.trychannel3.com/cleaned/v1/75be0338-6d26-4df1-9bed-2c50ba6000e4?aid=01MAQHH9WRK3H9KTASKA42TTJQ&mid=K6RA",
+     "match": "close"
+    },
+    {
+     "id": "CZB7lCz:kohls.com",
+     "name": "Leather Dress Mens Belt",
+     "brand": "Haggar",
+     "color": "",
+     "domain": "kohls.com",
+     "price": 38,
+     "link": "https://buy.trychannel3.com/6381f99e-90de-5230-bc33-4d11b805fdb6",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/082babf8-2cd0-4905-9def-f38e0fd5a8db?aid=01MAQPR0RPYHDQPQXQJPF39CEK&mid=Z87s",
      "match": "close"
     },
     {
@@ -530,6 +597,17 @@
      "price": 75,
      "link": "https://buy.trychannel3.com/2828a0d6-e70c-5432-9d65-9eb566a0df3c",
      "image": "https://cdn.trychannel3.com/a2e5dd5a-a6cb-49e5-a9cb-7e0f4b9fd84d?aid=01MAQHH9J6H44HWNXBPMHMHGX2&mid=K6RA",
+     "match": "similar"
+    },
+    {
+     "id": "W2KrQZN:macys.com",
+     "name": "Multi-Eye St mawes-leather-strap 40mm",
+     "brand": "Daniel Wellington",
+     "color": "",
+     "domain": "macys.com",
+     "price": 207.2,
+     "link": "https://buy.trychannel3.com/295ea3ab-6d8f-57a0-b54d-18ea22d10058",
+     "image": "https://cdn.trychannel3.com/cleaned/v1/9e5bda0f-eba5-4d95-b571-920e1818c83d?aid=01MAQPQY92QB6G3HX24TZZFCDK&mid=K6RA",
      "match": "similar"
     }
    ]

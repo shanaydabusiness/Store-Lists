@@ -10,7 +10,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { product, storeFinder, find } from "../server/fit-finder.js";
+import { product, storeFinder, bestFirst } from "../server/fit-finder.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "store-lists-fits-"));
@@ -31,8 +31,8 @@ function claude(body) {
   if (!text.includes("Candidates:")) return { name: "Test look", pieces: [
     { label: "Quarter-zip", details: "Navy knit", search: "men's navy quarter-zip", brand: "Barbour", model: null, gender: "male", x: 50, y: 20 },
     { label: "Trousers", details: "Cream wool", search: "men's cream trousers", brand: null, model: null, gender: "male", x: 50, y: 60 }] };
-  const n = [...text.matchAll(/^(\d+)\. (.*)$/gm)].filter((m) => !/Tent/.test(m[2])).map((m) => ({ n: +m[1], match: "exact" }));
-  return { matches: [...n, { n: 999, match: "close" }] };
+  const n = [...text.matchAll(/^(\d+)\. (.*)$/gm)].filter((m) => !/Tent/.test(m[2])).map((m) => ({ n: +m[1], match: "exact", score: 90 }));
+  return { matches: [...n, { n: 999, match: "close", score: 50 }] };
 }
 before(async () => {
   fake = http.createServer((req, res) => {
@@ -49,7 +49,7 @@ before(async () => {
   port = await new Promise((resolve) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const n = s.address().port; s.close(() => resolve(n)); }); });
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "DATABASE_URL" && k !== "PRIVATE_ACCESS" && !k.startsWith("RAILWAY_") && !/^(ANTHROPIC|FIRECRAWL|FITS)_/.test(k)));
   p = spawn(process.execPath, ["server/index.js"], { cwd: root, stdio: ["ignore", "pipe", "pipe"], env: { ...env, PGLITE_DIR: dir, PORT: String(port), SEED: "demo", SEASON_PUSH: "off", WRAPPED_PUSH: "off",
-    ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: `http://127.0.0.1:${fakePort}`, FIRECRAWL_API_KEY: "test", FIRECRAWL_URL: `http://127.0.0.1:${fakePort}`, OWNER_RECOVERY_KEY: KEY, FITS_PER_PERSON: "5", FITS_PER_DAY: "6", NO_PROXY: "127.0.0.1" } });
+    ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: `http://127.0.0.1:${fakePort}`, FIRECRAWL_API_KEY: "test", FIRECRAWL_URL: `http://127.0.0.1:${fakePort}`, OWNER_RECOVERY_KEY: KEY, FITS_PER_PERSON: "5", FITS_PER_DAY: "7", NO_PROXY: "127.0.0.1" } });
   let log = "";
   await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error("server didn't start:\n" + log)), 60000);
@@ -78,26 +78,28 @@ test("a photo is read into its pieces, and nothing is saved yet", async () => {
   assert.equal((await call("POST", "/api/fits/read", { photoData: "nope" })).status, 400);
 });
 
-test("saving finds every piece: stores on the list first, many of them, and only the photo's brand from elsewhere", async () => {
+test("saving finds every piece from any store: the best match first, and a tie goes to stores on the list", async () => {
   const r = await call("POST", "/api/fits", { name: "Test look", photoData: PIXEL, person: "Maya", pieces: read.json.pieces });
   assert.equal(r.status, 201, JSON.stringify(r.json)); fitId = r.json.id;
   const f = await settled(fitId), [zip, pants] = f.pieces;
-  assert.deepEqual(zip.options.map((o) => o.store), ["J.Crew", "Gap", "Abercrombie & Fitch", "J.Crew", "Barbour"]);
-  assert.deepEqual(zip.options.map((o) => o.listed), [true, true, true, true, false]);
+  assert.deepEqual(zip.options.map((o) => o.store), ["Barbour", "J.Crew", "Gap", "Abercrombie & Fitch", "J.Crew", "SSENSE"]);
+  assert.deepEqual(zip.options.map((o) => o.listed), [false, true, true, true, true, false]);
   assert.equal(zip.pick, zip.options[0].id);
-  assert.equal(zip.options.at(-1).match, "exact");
-  assert.ok(zip.options.slice(0, 4).every((o) => o.match === "close"), "exact needs the brand seen in the photo");
-  assert.ok(pants.options.every((o) => o.listed), "no brand seen: nothing from other stores");
+  assert.equal(zip.options[0].match, "exact");
+  assert.ok(zip.options.slice(1).every((o) => o.match === "close"), "exact needs the brand seen in the photo");
+  assert.deepEqual(pants.options.map((o) => o.store), ["J.Crew", "Gap", "Abercrombie & Fitch", "J.Crew", "Barbour", "SSENSE"]);
   const card = (await call("GET", "/api/state")).json.fits.find((x) => x.id === fitId);
-  assert.deepEqual([card.n, card.total, card.by], [2, 236, "Maya"]);
+  assert.deepEqual([card.n, card.total, card.by], [2, 318, "Maya"]);
 });
 
 test("a swap is saved and changes the total; an option that isn't there is refused", async () => {
   const f = await settled(fitId), piece = f.pieces[0], gap = piece.options.find((o) => o.store === "Gap");
-  assert.equal(gap.budget, true);
   assert.equal((await call("PATCH", `/api/fit-pieces/${piece.id}`, { pick: gap.id })).status, 200);
   assert.equal((await call("PATCH", `/api/fit-pieces/${piece.id}`, { pick: "made-up" })).status, 400);
   assert.equal((await call("GET", "/api/state")).json.fits.find((x) => x.id === fitId).total, 158);
+  // looking it up again keeps what someone chose, though it isn't the best match
+  assert.equal((await call("POST", `/api/fit-pieces/${piece.id}/again`, {}, "Jules")).status, 200);
+  assert.equal((await settled(fitId)).pieces[0].pick, gap.id);
 });
 
 test("adding to Up Next puts each piece under its store, once", async () => {
@@ -116,6 +118,7 @@ test("with nothing at stores on the list, other stores are used", async () => {
   assert.equal((await call("POST", `/api/fit-pieces/${f0.pieces[1].id}/again`, { hint: "wool" })).status, 200);
   const f = await settled(fitId); sellNothing = false;
   assert.deepEqual(f.pieces[1].options.map((o) => [o.store, o.listed]), [["Barbour", false], ["SSENSE", false]]);
+  assert.equal(f.pieces[1].pick, f.pieces[1].options[0].id, "nobody chose the old pick, so the new best one takes over");
   assert.ok(asked.some((a) => a.body.alexandria?.options.query === "men's cream trousers, wool"), "the hint is searched for");
 });
 
@@ -171,5 +174,11 @@ test("what counts as something people here can buy", () => {
   assert.deepEqual(s.of("www2.hm.com"), { store: "H&M", listed: true });
   assert.deepEqual(s.of("oldnavy.gap.com"), { store: "Old Navy", listed: false });
   assert.deepEqual(s.domains, ["gap.com", "hm.com"]);
-  assert.equal(typeof find, "function");
+});
+
+test("best first: how good, then how close; near-ties go to our stores, then the brand's own site, resellers last", () => {
+  const o = (id, match, score, domain, listed = false) => ({ id, match, score, domain, listed, brand: "Barbour" });
+  const order = bestFirst([o("similar", "similar", 99, "gap.com", true), o("ours-far", "close", 60, "gap.com", true), o("reseller", "close", 90, "cettire.com"),
+    o("shop", "close", 90, "nordstrom.com"), o("own", "close", 90, "barbour.com"), o("ours", "close", 89, "jcrew.com", true), o("closest", "close", 97, "zappos.com"), o("exact", "exact", 80, "zappos.com")]);
+  assert.deepEqual(order.map((x) => x.id), ["exact", "closest", "ours", "own", "shop", "reseller", "ours-far", "similar"]);
 });

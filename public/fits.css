@@ -18,6 +18,15 @@
 .ft-note { margin: 2px 0 0; color: var(--text-2); font-size: 13px; }
 .ft-src { color: var(--accent); text-decoration: none; }
 .ft-dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; display: grid; place-items: center; background: rgba(20,20,22,.86); color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
+/* What's known about the store, under its name: who's bought there, or that it's on the list */
+.ft-k { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--text-2); max-width: 100%; min-width: 0; white-space: nowrap; }
+.ft-k > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ft-k.done { color: #30d158; font-weight: 600; } .ft-k svg { width: 11px; height: 11px; flex: none; }
+.ft-k i { display: inline-flex; flex: none; } .ft-k i > * { width: 16px !important; height: 16px !important; font-size: 8px !important; box-shadow: 0 0 0 1.5px var(--surface); } .ft-k i > * + * { margin-left: -2px; }
+.ft-main .ft-i { display: grid; justify-items: start; } .ft-main .ft-m { max-width: 100%; }
+.ft-alt > span:last-child > .ft-k { display: flex; font-size: 11px; margin-top: 1px; } .ft-alt > span:last-child > .ft-k.done { color: #30d158; }
+.ft-only { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
+.ft-only .ft-chip span { opacity: .6; font-weight: 500; }
 .sheet .ft-list { background: var(--fill-2); border-radius: 16px; }
 .ft-th { width: 54px; height: 54px; border-radius: 12px; overflow: hidden; position: relative; }
 .ft-th i { position: absolute; left: 3px; top: 3px; width: 17px; height: 17px; border-radius: 50%; background: rgba(20,20,22,.86); color: #fff; font: 600 10px/17px var(--font); text-align: center; }
@@ -27,7 +36,7 @@
 .ft-r b { display: block; font-size: 15px; font-weight: 600; }
 .ft-tag { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 12px; font-weight: 500; color: var(--text-2); }
 .ft-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
-.ft-tag[data-t="Exact"] { --c: #30d158; } .ft-tag[data-t="Close"] { --c: #409cff; } .ft-tag[data-t="Budget"] { --c: #ffb340; }
+.ft-tag[data-t="Exact"] { --c: #30d158; } .ft-tag[data-t="Close"] { --c: #409cff; }
 .ft-ic { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--fill); color: var(--accent); display: grid; place-items: center; }
 .ft-ic.on { background: var(--accent); color: #fff; }
 .ft-ic.off { background: none; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.22); }

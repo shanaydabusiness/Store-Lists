@@ -24,7 +24,15 @@ window.Fits = (() => {
   // The product's picture; if the shop's copy is gone, a shirt
   const pic = o => `<span class="ft-th">${SHIRT}${o?.image ? `<img src="${esc(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</span>`;
   const TAG = { exact: "Exact", close: "Close", similar: "Similar" };
-  const tag = o => { const t = o.budget ? "Budget" : TAG[o.match] || "Close"; return `<span class="ft-tag" data-t="${t}">${t}</span>`; };
+  const tag = o => { const t = TAG[o.match] || "Close"; return `<span class="ft-tag" data-t="${t}">${t}</span>`; };
+  // Who in the squad has bought from a store: their order was delivered or kept (stored as "credited")
+  const doneBy = store => [...new Set(orders.filter(o => o.store === store && (o.status === "delivered" || o.status === "credited")).map(o => o.by))];
+  const known = (o, people) => {
+    const who = doneBy(o.store);
+    if (!who.length) return o.listed ? `<span class="ft-k"><span>In our stores</span></span>` : "";
+    const names = esc("Ordered here: " + who.join(", "));
+    return `<span class="ft-k done" title="${names}">${people ? `<i role="img" aria-label="${names}">${who.slice(0, 3).map(avatar).join("")}</i>` : ICON.check}<span>Done before</span></span>`;
+  };
   document.addEventListener("error", e => { if (e.target.matches?.(".ft-th img")) e.target.remove(); }, true);
 
   /* ---------------- Up Next: the switch and the cards ---------------- */
@@ -99,14 +107,13 @@ window.Fits = (() => {
     }
   }
 
-  // The two alternatives under the main pick: the best from other stores, one of them the budget one if there is one
+  // The two alternatives under the main pick: the best from our stores (or the next best, when the main pick is from one),
+  // then the cheapest good one
   function alts(p) {
-    const main = picked(p), rest = p.options.filter(o => o !== main), out = [];
-    const cheap = rest.find(o => o.budget);
-    for (const o of rest) { if (out.length === (cheap ? 1 : 2)) break; if (o !== cheap && o.store !== main?.store && o.store !== cheap?.store && !out.some(x => x.store === o.store)) out.push(o); }
-    if (cheap) out.push(cheap);
-    for (const o of rest) { if (out.length >= 2) break; if (!out.includes(o)) out.push(o); }
-    return out;
+    const main = picked(p), rest = p.options.filter(o => o !== main);
+    const a = (main?.listed ? rest.find(o => o.store !== main.store) : rest.find(o => o.listed)) || rest[0];
+    const others = rest.filter(o => o !== a), cheap = others.filter(o => o.match !== "similar").sort((x, y) => x.price - y.price);
+    return [a, cheap.find(o => o.store !== a.store) || cheap[0] || others[0]].filter(Boolean);
   }
   function pieceHtml(p, i) {
     const o = picked(p), num = `<i>${i + 1}</i>`;
@@ -119,10 +126,10 @@ window.Fits = (() => {
     const two = alts(p), more = p.options.length - 1 - two.length;
     return `<section class="ft-piece" data-piece="${p.id}" aria-label="${esc(p.label)}">
       <div class="ft-row"><button type="button" class="ft-main" data-f="all" aria-label="${esc(p.label)}: ${esc(o.name)}, ${esc(o.store)}, ${m(o.price)}. See every option">
-          ${pic(o).replace("</span>", num + "</span>")}<span class="ft-i"><span class="ft-n">${esc(o.name)}</span><span class="ft-m">${tile(o.store)}<span>${esc(o.store)}</span></span></span>
+          ${pic(o).replace("</span>", num + "</span>")}<span class="ft-i"><span class="ft-n">${esc(o.name)}</span><span class="ft-m">${tile(o.store)}<span>${esc(o.store)}</span></span>${known(o, true)}</span>
           <span class="ft-r num"><b>${m(o.price)}</b>${tag(o)}</span></button>
         <a class="ft-ic" href="${esc(safeUrl(o.link))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(o.name)} at ${esc(o.store)}">${EXT}</a></div>
-      ${two.length ? `<div class="ft-alts">${two.map(a => `<button type="button" class="ft-alt" data-f="swap" data-o="${esc(a.id)}" aria-label="Swap for ${esc(a.name)}, ${esc(a.store)}, ${m(a.price)}">${pic(a)}<span><span>${esc(a.store)}</span><b class="num">${m(a.price)}</b></span></button>`).join("")}
+      ${two.length ? `<div class="ft-alts">${two.map(a => `<button type="button" class="ft-alt" data-f="swap" data-o="${esc(a.id)}" aria-label="Swap for ${esc(a.name)}, ${esc(a.store)}, ${m(a.price)}">${pic(a)}<span><span>${esc(a.store)}</span><b class="num">${m(a.price)}</b>${known(a)}</span></button>`).join("")}
         ${more > 0 ? `<button type="button" class="ft-more" data-f="all" aria-label="See ${more} more for ${esc(p.label)}">+${more}<span> more</span></button>` : ""}</div>` : ""}
     </section>`;
   }
@@ -196,13 +203,14 @@ window.Fits = (() => {
   function sheetPiece() {
     const p = fit?.pieces.find(x => x.id === sheet.id); if (!p) return closeSheetF();
     const sel = picked(p), hint = $("#ftHint")?.value || "", focused = document.activeElement?.id === "ftHint", y = $("#fitSheet").scrollTop;
-    const row = o => `<div class="ft-row"><button type="button" class="ft-main" data-f="pick" data-o="${esc(o.id)}" aria-pressed="${o === sel}">${pic(o)}<span class="ft-i"><span class="ft-n">${esc(o.name)}</span><span class="ft-m">${tile(o.store)}<span>${esc(o.store)}${o.color ? ` · ${esc(o.color)}` : ""}</span></span></span>
+    const row = o => `<div class="ft-row"><button type="button" class="ft-main" data-f="pick" data-o="${esc(o.id)}" aria-pressed="${o === sel}">${pic(o)}<span class="ft-i"><span class="ft-n">${esc(o.name)}</span><span class="ft-m">${tile(o.store)}<span>${esc(o.store)}${o.color ? ` · ${esc(o.color)}` : ""}</span></span>${known(o, true)}</span>
         <span class="ft-r num"><b>${m(o.price)}</b>${tag(o)}</span><span class="ft-ic ${o === sel ? "on" : "off"}">${o === sel ? ICON.check : ""}</span></button></div>`;
-    const ours = p.options.filter(o => o.listed), other = p.options.filter(o => !o.listed);
+    const shows = [["all", "All", p.options], ["ours", "Our stores", p.options.filter(o => o.listed)], ["done", "Done before", p.options.filter(o => doneBy(o.store).length)]].filter(([, , l]) => l.length);
+    const [show, , shown] = shows.find(([k]) => k === sheet.show) || shows[0];
     const busy = p.state === "finding";
     $("#fitSheet").innerHTML = `<div class="ft-mh"><div><h3 id="fitSheetTitle">${esc(p.label)}</h3><p>${esc(p.details)}</p></div>${closeBtn}</div>
-      ${ours.length ? `<p class="ft-sec">Stores on your list</p><div class="ft-list">${ours.map(row).join("")}</div>` : ""}
-      ${other.length ? `<p class="ft-sec">${ours.length ? "Same brand, other stores" : "Other stores"}</p><div class="ft-list">${other.map(row).join("")}</div>` : ""}
+      ${shows.length > 1 ? `<div class="ft-only" role="group" aria-label="Which stores">${shows.map(([k, t, l]) => `<button type="button" class="ft-chip${k === show ? " on" : ""}" data-f="only" data-show="${k}" aria-pressed="${k === show}">${t} <span class="num">${l.length}</span></button>`).join("")}</div>` : ""}
+      <div class="ft-list">${shown.map(row).join("")}</div>
       ${canFind ? `<form class="ft-again" id="ftAgain"><input id="ftHint" maxlength="120" placeholder="Not right? Describe it" aria-label="Describe this piece to search again" enterkeyhint="search" autocomplete="off"><button class="btn btn-ghost" ${busy ? "disabled" : ""}>${busy ? "Searching…" : "Search again"}</button></form>` : ""}
       <div class="ft-acts">${sel ? `<a class="btn btn-ghost" href="${esc(safeUrl(sel.link))}" target="_blank" rel="noopener noreferrer">Open ${esc(sel.store)}</a><button type="button" class="btn btn-primary" data-f="add1">Add to Up Next</button>` : ""}</div>`;
     const h = $("#ftHint"); if (h) { h.value = hint; if (focused) h.focus({ preventScroll: true }); }
@@ -264,6 +272,7 @@ window.Fits = (() => {
       case "close": closeSheetF(); break;
       case "pick": pick(p, b.dataset.o); break;
       case "add1": await add(b, [p.id]); if (sheet) closeSheetF(); break;
+      case "only": sheet.show = b.dataset.show; renderSheet(); $(`[data-show="${sheet.show}"]`)?.focus({ preventScroll: true }); break;
       case "toggle": { const i = +b.dataset.i; sheet.off.has(i) ? sheet.off.delete(i) : sheet.off.add(i); renderSheet(); break; }
       case "missed": addMissed(); break;
       case "remove": { const id = +b.closest("[data-piece]").dataset.piece, name = $("#ftName").value;

@@ -389,6 +389,8 @@ create table if not exists fit_pieces (
   state      text not null default 'done' check (state in ('finding', 'done', 'failed')),
   checked_at timestamptz
 );
+-- someone swapped to this pick themselves: looking the piece up again keeps it
+alter table fit_pieces add column if not exists chosen boolean not null default false;
 create index if not exists fit_pieces_fit on fit_pieces (fit_id, id);
 -- Each paid lookup (reading a photo, searching again), for the daily limits.
 create table if not exists fit_uses (
