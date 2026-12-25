@@ -8,7 +8,7 @@
   --line: rgba(222, 188, 120, .13); --fill: rgba(150, 132, 100, .2); --fill-2: rgba(150, 132, 100, .14);
   --accent: #d9b46a; --accent-hover: #e8c985; --select-ring: rgba(222, 188, 120, .6);
   --grad: linear-gradient(90deg, #f6e0a4 0%, #d6ad5e 50%, #b3843a 100%);
-  --g-credited: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%); /* the Fulfilled ring keeps its colours */
+  --g-credited: linear-gradient(90deg, #0a84ff 0%, #7d5cff 55%, #ec5f8f 100%); /* the Kept ring keeps its colours */
   --gold: #e0bd74; --champagne: #f3e3c0;
   --ny-gold-text: linear-gradient(180deg, #fff4d2 0%, #eccd85 28%, #be8f40 50%, #8e6426 56%, #d8b064 74%, #f7e4a9 100%);
   --ny-serif: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", "Libre Bodoni", Georgia, serif;

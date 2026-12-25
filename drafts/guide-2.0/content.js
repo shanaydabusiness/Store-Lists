@@ -200,9 +200,9 @@ window.GUIDE = {
         { s: "edit-delivered", h: [1], t: "It asks which day it happened. Today, unless you change it." },
         { s: "edit-delivered", h: [3], t: "Tap Save." },
       ] },
-    { id: "statuses", cat: "orders", title: "What each status means", sum: "Ordered to Fulfilled", k: "status meaning ordered shipped delivered exchange fulfilled failed",
+    { id: "statuses", cat: "orders", title: "What each status means", sum: "Ordered to Kept", k: "status meaning ordered shipped delivered exchange kept fulfilled failed",
       steps: [
-        { s: "edit", h: [1, 2], n: true, t: "1 The usual path: Ordered (placed), Shipped (on its way), Delivered (it arrived). 2 Everything else: Exchange (sent back for something different), Fulfilled (all sorted, done), Failed (didn't work out)." },
+        { s: "edit", h: [1, 2], n: true, t: "1 The usual path: Ordered (placed), Shipped (on its way), Delivered (it arrived). 2 Everything else: Exchange (sent back for something different), Kept (all sorted, done), Failed (didn't work out)." },
       ],
       after: "Ordered, Shipped and Exchange count as still waiting. If one sits for 7 days with no change, its owner gets a nudge." },
     { id: "timeline", cat: "orders", title: "The order timeline", sum: "How many days each step took", k: "tracker timeline days bubbles history steps",
@@ -216,9 +216,9 @@ window.GUIDE = {
         { s: "new-filled", h: [2], t: "Date is when you ordered. It starts as today." },
         { s: "edit-delivered", h: [1], t: "Every status after Ordered gets its own date, like Delivered on. It can't be before the step before it." },
       ] },
-    { id: "ratings", cat: "orders", title: "Rate how it went", sum: "Stars for Exchange, Fulfilled and Failed", k: "rating stars review",
+    { id: "ratings", cat: "orders", title: "Rate how it went", sum: "Stars for Exchange, Kept and Failed", k: "rating stars review",
       steps: [
-        { s: "edit-rated", h: [0], t: "Set an order to Exchange, Fulfilled or Failed." },
+        { s: "edit-rated", h: [0], t: "Set an order to Exchange, Kept or Failed." },
         { s: "edit-rated", h: [2], t: "Tap the stars: how well did the store handle it? Tap the same star again to clear it." },
       ],
       after: "Ratings show on the order and add up to each store's average rating." },
@@ -238,7 +238,7 @@ window.GUIDE = {
         { s: "edit", h: [2], t: "Sending it back for a different size or item? Set the order to Exchange." },
         { s: "filter-menu", h: [2], t: "Ever exchanged finds every order that was exchanged at some point, whatever it says now." },
       ],
-      after: "After it's sorted, set it to Fulfilled. The ⇄ mark stays so you can tell it was exchanged." },
+      after: "After it's sorted, set it to Kept. The ⇄ mark stays so you can tell it was exchanged." },
     { id: "delete-order", cat: "orders", title: "Delete an order", sum: "And undo it straight away", k: "delete remove trash undo",
       steps: [
         { s: "delete-btn", h: [0], t: "Open the order and tap Delete." },
@@ -351,11 +351,11 @@ window.GUIDE = {
         { s: "q-profile", h: [0], t: "Tap ‹ Squad, or swipe back, to return to where you were." },
       ],
       after: "You can also tap someone's name in an open order, on Top shopper or on their Up Next card. Other people's profiles are look-only: only they can change theirs." },
-    { id: "personal-stats", cat: "squad", title: "What a profile shows", sum: "Rankings, records and stats", k: "stats statistics spent average deliver fulfill rank records favorite stores exchanges failed",
+    { id: "personal-stats", cat: "squad", title: "What a profile shows", sum: "Rankings, records and stats", k: "stats statistics spent average deliver keep fulfill rank records favorite stores exchanges failed",
       steps: [
         { s: "q-profile", h: [2], t: "Their rank this month and all time, and where they shop most." },
         { s: "q-profile", h: [4], t: "Overview: their records (biggest order, busiest month, stores, last order), favorite stores and latest orders." },
-        { s: "q-stats", h: [0], t: "Statistics: total spent, orders, days to deliver and to fulfill (compared with everyone), exchanges and failed orders." },
+        { s: "q-stats", h: [0], t: "Statistics: total spent, orders, days to deliver and to keep (compared with everyone), exchanges and failed orders." },
       ],
       after: "Someone with no orders yet gets a fresh profile that fills in as they add them." },
     { id: "order-history", cat: "squad", title: "See someone's orders", sum: "Every order, month by month", k: "history my orders personal search",
@@ -419,9 +419,9 @@ window.GUIDE = {
       after: "Only you can change your profile. Preston can remove a picture, banner or bio if it ever needs it." },
 
     /* ---------------- Stats ---------------- */
-    { id: "stat-cards", cat: "people", title: "The four cards on Orders", sum: "The group's numbers at a glance", k: "cards stats total on the way top shopper fulfill",
+    { id: "stat-cards", cat: "people", title: "The four cards on Orders", sum: "The group's numbers at a glance", k: "cards stats total on the way top shopper keep fulfill",
       steps: [
-        { s: "home-me", h: [6, 7, 8, 9], n: true, t: "1 Total value: every order added up, plus this month. 2 On the way: orders still waiting. 3 Top shopper: who's spent most this month. 4 Avg time to fulfill: days from ordered to Fulfilled." },
+        { s: "home-me", h: [6, 7, 8, 9], n: true, t: "1 Total value: every order added up, plus this month. 2 On the way: orders still waiting. 3 Top shopper: who's spent most this month. 4 Avg time to keep: days from ordered to Kept." },
       ] },
     { id: "tap-cards", cat: "people", title: "Tap a card for more", sum: "Every card opens a breakdown", k: "tap card details breakdown",
       steps: [
@@ -445,10 +445,10 @@ window.GUIDE = {
         { s: "home-me", h: [6], t: "The big number is every order ever added. Underneath: just this month." },
         { s: "stat-total", h: [0], t: "Tap it for a month-by-month list." },
       ] },
-    { id: "speed-stats", cat: "people", title: "Delivery and fulfillment stats", sum: "What's waiting and what's slow", k: "delivery speed fulfill waiting on the way slowest",
+    { id: "speed-stats", cat: "people", title: "Delivery and keep times", sum: "What's waiting and what's slow", k: "delivery speed keep fulfill waiting on the way slowest",
       steps: [
         { s: "stat-open", h: [1], t: "On the way lists orders still waiting, longest wait first, with the days so far." },
-        { s: "stat-fulfill", h: [5], t: "Avg time to fulfill shows each store's average, slowest first. Tap a store to open it." },
+        { s: "stat-fulfill", h: [5], t: "Avg time to keep shows each store's average, slowest first. Tap a store to open it." },
       ] },
 
     /* ---------------- Search, filters, navigation ---------------- */

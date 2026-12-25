@@ -1,7 +1,7 @@
 /* ---------------- Data (loaded from the server) ---------------- */
 let PEOPLE = {};          // name -> [background, initials color]
 const STATUSES = ["ordered", "shipped", "delivered", "exchange", "credited", "failed"];
-const LABEL = { all: "All", ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Fulfilled", failed: "Failed" };
+const LABEL = { all: "All", ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Kept", failed: "Failed" };
 const TRACK = ["ordered", "shipped", "delivered"];        // the normal journey, drawn as a progress bar in the order sheet
 const ISSUES = ["exchange", "credited", "failed"];        // everything else, offered underneath
 const OPEN = ["ordered", "shipped", "exchange"];          // still waiting on something: counts as "on the way"
@@ -182,7 +182,7 @@ function statData() {
   const monthKey = TODAY.slice(0, 7);
   const thisMonth = orders.filter(o => o.date.startsWith(monthKey));
   const open = orders.filter(o => OPEN.includes(o.status));
-  // Fulfilled orders with a date (stored status: "credited"), for the average days from ordered to Fulfilled
+  // Kept orders with a date (stored status: "credited"), for the average days from ordered to Kept
   const fulfilled = orders.filter(o => o.status === "credited" && o.resolved);
   // Top shopper: this month, or all time until someone orders this month
   const topPeriod = thisMonth.length ? monthKey : "all";
@@ -200,8 +200,8 @@ function renderStats() {
     ["total", "Total value", moneyShort(sumAmt(orders)), `${money.format(sumAmt(thisMonth))} this month`, true],
     ["open", "On the way", open.length, `${money.format(sumAmt(open))} pending`],
     ["top", `Top shopper<span class="stat-tag">${topPeriod === "all" ? "All time" : monthName(monthKey)}</span>`, topValue, topSub],
-    ["fulfill", "Avg time to fulfill", avgFulfill === null ? "—" : `${avgFulfill} day${avgFulfill === 1 ? "" : "s"}`,
-      fulfilled.length ? `${fulfilled.length} fulfilled order${fulfilled.length === 1 ? "" : "s"}` : "No fulfilled orders yet"],
+    ["fulfill", "Avg time to keep", avgFulfill === null ? "—" : `${avgFulfill} day${avgFulfill === 1 ? "" : "s"}`,
+      fulfilled.length ? `${fulfilled.length} kept order${fulfilled.length === 1 ? "" : "s"}` : "No kept orders yet"],
   ].map(([k, l, v, s, g]) => `
     <button type="button" class="stat" data-k="${k}" aria-haspopup="dialog">
       <div class="stat-label">${l}</div>
@@ -305,11 +305,11 @@ function statFulfill(fulfilled) {
   const body = rows.length ? rows.map(r => `
     <button type="button" class="xs" data-store="${esc(r.store)}">
       ${tile(r.store)}
-      <span class="rk-who"><span class="rk-name">${esc(r.store)}</span><span class="rk-sub num">${r.d.length} fulfilled</span></span>
+      <span class="rk-who"><span class="rk-name">${esc(r.store)}</span><span class="rk-sub num">${r.d.length} kept</span></span>
       ${bar(r.avg, max)}
       <span class="amount num">${Math.round(r.avg)}d</span>
-    </button>`).join("") : `<div class="d-empty">No fulfilled orders yet.</div>`;
-  return ["Avg time to fulfill", rows.length ? "Average days from ordered to Fulfilled, by store · slowest first" : "", `<div class="xlist">${body}</div>`];
+    </button>`).join("") : `<div class="d-empty">No kept orders yet.</div>`;
+  return ["Avg time to keep", rows.length ? "Average days from ordered to Kept, by store · slowest first" : "", `<div class="xlist">${body}</div>`];
 }
 
 $("#stats").addEventListener("click", e => { const c = e.target.closest(".stat[data-k]"); if (c) openStat(c.dataset.k); });
@@ -668,7 +668,7 @@ function renderDrawer() {
 }
 
 /* ---------------- A person's numbers ---------------- */
-// How fast orders get delivered and fulfilled, and exchanges: for the stats and for each person's profile (squad.js).
+// How fast orders get delivered and kept, and exchanges: for the stats and for each person's profile (squad.js).
 const firstOn = (o, st) => stepsOf(o).find(x => x.s === st && x.on)?.on;
 const toDeliver = o => { const d = firstOn(o, "delivered"); return d ? days(o.date, d) : null; };
 const toFulfill = o => { const d = firstOn(o, "credited"); return d ? days(o.date, d) : null; };
@@ -1203,7 +1203,7 @@ const stepRatingFor = status => { const x = stepPicked(status); return x ? x.r |
 const prevStep = () => { const p = stepsPreview(); return p.length > 1 ? p[p.length - 2] : null; };
 
 // Every status but Ordered asks when it happened (today unless changed), so the tracker can count each gap.
-// Exchange, Fulfilled and Failed take a rating (how the store handled it); Delivered doesn't.
+// Exchange, Kept and Failed take a rating (how the store handled it); Delivered doesn't.
 function renderResolve() {
   const dated = fStatus !== "ordered", rated = RATED.includes(fStatus);
   $("#resolveRow").hidden = !dated;
@@ -1704,7 +1704,7 @@ function closeFuList() { $("#fuListBackdrop").classList.remove("open"); }
 
 // The order sheet's Follow up button: shows the reminder when there is one
 // Follow-ups are only for orders already logged and still on the normal journey (Ordered, Shipped, Delivered):
-// not while adding a new order, and not for Exchange, Fulfilled or Failed (saving an order as one of those clears its follow-up).
+// not while adding a new order, and not for Exchange, Kept or Failed (saving an order as one of those clears its follow-up).
 function renderFuAdd() {
   const b = $("#fuAddBtn");
   b.hidden = !editing || !TRACK.includes(fStatus);
@@ -1913,7 +1913,7 @@ const UP_ICON = {
   next: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>`,
   follow: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13"/></svg>`,
 };
-const SINCE = { ordered: "ordering", shipped: "shipping", delivered: "delivery", exchange: "the exchange", credited: "it was fulfilled", failed: "it failed" };
+const SINCE = { ordered: "ordering", shipped: "shipping", delivered: "delivery", exchange: "the exchange", credited: "it was kept", failed: "it failed" };
 
 // Everything this device should see, with stores added to someone's Up Next in one go folded into one line
 function updateList() {
