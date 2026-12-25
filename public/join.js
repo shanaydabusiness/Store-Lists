@@ -24,6 +24,9 @@
   else if (!hash) { try { token = sessionStorage.getItem("invite"); } catch {} }
   const recovering = hash === "recover";
   if (hash) history.replaceState(null, "", location.pathname);
+  // Another link opened in this same tab only changes the part after #, which doesn't load the page again by itself:
+  // without this it would keep showing (and join as) the first link's person.
+  addEventListener("hashchange", () => { if (location.hash.length > 1) location.reload(); });
 
   const codeCard = (title = "Signed in on another device?") => `
     <form class="card" id="codeForm" autocomplete="off">
