@@ -18,7 +18,8 @@
   const people = n => `${n} ${n === 1 ? "person" : "people"}`;
   const owes = n => { const you = mine() ? "you" : data.to; return n ? `${people(n)} owe${n === 1 ? "s" : ""} ${you}` : data.loans.length ? "Everyone's paid up" : `Nobody owes ${you} anything`; };
 
-  const X = `<button type="button" class="icon-btn" data-mo="back" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+  const X = `<button type="button" class="icon-btn" data-mo="close" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+  const BACK = `<button type="button" class="mo-back" data-mo="back"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg>Back</button>`;
   const TICK = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
   const bar = (s, big) => `<div class="mo-bar${big ? " big" : ""}" aria-hidden="true"><i style="width:${s.owed ? s.paid / s.owed * 100 : 0}%"></i></div>`;
   const paidLine = s => s.paid ? `${moneyB(s.paid)} of ${moneyB(s.owed)} paid` : "Nothing paid yet";
@@ -110,7 +111,7 @@
     const bg = $("#moBackdrop"), was = bg.classList.contains("open");
     bg.classList.toggle("open", !!stack.length);
     if (!stack.length) return;
-    $("#moBody").innerHTML = views[top().view]();
+    $("#moBody").innerHTML = (stack.length > 1 && top().view !== "done" ? BACK : "") + views[top().view](); // Back: one screen; X: all of them
     if (top().view === "add") addTotal();
     if (top().view === "pay") payAfter();
     if (!was) $("#moSheet").focus({ preventScroll: true });
@@ -174,6 +175,7 @@
     switch (b.dataset.mo) {
       case "list": push({ view: "list" }); break;
       case "back": back(); break;
+      case "close": stack = []; draw(); break;
       case "cleared-list": v.more = !v.more; draw(); break;
       case "person": push({ view: "person", id }); break;
       case "add": push(addSheet(null)); break;

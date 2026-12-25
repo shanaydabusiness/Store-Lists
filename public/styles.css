@@ -1248,6 +1248,7 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .mo .sheet-head { align-items: flex-start; gap: 12px; }
 .mo .sheet-head h3 { font-family: var(--font-display); font-size: 20px; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .mo .icon-btn { flex: none; }
+.mo-back { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin: -12px 0 2px -6px; padding: 0 12px 0 6px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 16px; border-radius: 10px; }
 .mo button { font-family: inherit; cursor: pointer; }
 .mo-tot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 18px 0 16px; }
 .mo-tot .wm-big { font-size: 44px; }
