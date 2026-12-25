@@ -279,15 +279,19 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 /* a rating sits just left of the status, with the status and amount (no gap in the middle of the row) */
 .row .rcol { display: flex; justify-content: flex-end; pointer-events: none; }
 .rate-inline { display: none; }
-/* Orders on a computer (wider than any phone, even sideways): whose order it is as a small picture on the store's logo,
-   and the rating on its own in the middle. Everywhere else rows show no avatar (who ordered it is in the order itself). */
+/* Orders: whose order it is, as a small picture on the corner of the store's logo (rows elsewhere don't show it). */
 .row-by { display: none; }
+#list .row-by { display: block; position: absolute; left: 47px; top: 50%; margin-top: 5px; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--surface); }
+#list .row-by .av { width: 100%; height: 100%; font-size: 10px; display: grid; }
+@media (max-width: 640px) {
+  #list .row-by { left: 42px; margin-top: 6px; width: 20px; height: 20px; box-shadow: 0 0 0 2px var(--surface); }
+  #list .row-by .av { font-size: 9px; }
+}
+/* On a computer (wider than any phone, even sideways) the rating is on its own in the middle */
 @media (min-width: 1001px) {
   #list .row { grid-template-columns: 44px minmax(0, 1fr) 110px minmax(0, 1fr) 104px 110px; }
   #list .row .rcol { justify-content: center; }
   #list .row .pill { grid-column: 5; }
-  #list .row-by { display: block; position: absolute; left: 47px; top: 50%; margin-top: 5px; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--surface); }
-  #list .row-by .av { width: 24px; height: 24px; font-size: 10px; display: grid; }
 }
 .av {
   width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center;
