@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { query, tx, toBuffer } from "./db.js";
 import { safeFetch } from "./safe-fetch.js";
 import { unfurl } from "./unfurl.js";
+import { can } from "./access.js";
 import * as finder from "./fit-finder.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -206,6 +207,7 @@ export function routes(app, { HttpError, bad, id, text, normalizeLink, savePhoto
     res.json({ ok: true });
   });
   app.delete("/api/fits/:id", async (req, res) => {
+    if (!can(req, "fits.delete")) throw new HttpError(403, "Only the store owner can delete fits.");
     const fitId = id(req.params.id); await mayChange(req, fitId);
     await tx(async (q) => {
       const { rows: [f] } = await q("delete from fits where id = $1 returning photo_id", [fitId]);
