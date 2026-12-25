@@ -1,5 +1,6 @@
-// "Where's my money?" (the card at the top of Up Next, and its sheets). Everyone sees it; only the owner, signed in on
-// this device, gets the buttons (and the server refuses anyone else: server/money.js). Uses app.js's helpers.
+// "Where's my money?" (the card at the top of Up Next, and its sheets). The owner, signed in on this device, sees
+// everyone and gets the buttons; a member gets only their own balance, and nobody else gets anything (the server decides:
+// server/money.js). Uses app.js's helpers.
 {
   let data = { to: "", loans: [] };
   // The open sheets, one on top of the other: closing one goes back to the one before it
@@ -16,7 +17,8 @@
   const total = () => open().reduce((t, l) => t + Math.round(stats(l).left * 100), 0) / 100;
   const amountOf = v => { const s = String(v).replace(/[$,\s]/g, ""); return /^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(s) ? Number(s) : 0; };
   const people = n => `${n} ${n === 1 ? "person" : "people"}`;
-  const owes = n => { const you = mine() ? "you" : data.to; return n ? `${people(n)} owe${n === 1 ? "s" : ""} ${you}` : data.loans.length ? "Everyone's paid up" : `Nobody owes ${you} anything`; };
+  const owes = n => mine() ? (n ? `${people(n)} owe${n === 1 ? "s" : ""} you` : data.loans.length ? "Everyone's paid up" : "Nobody owes you anything")
+    : n ? `You owe ${data.to}` : "You're all paid up";
 
   const X = `<button type="button" class="icon-btn" data-mo="close" aria-label="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
   const BACK = `<button type="button" class="mo-back" data-mo="back"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg>Back</button>`;
@@ -27,9 +29,10 @@
 
   /* ---------- the card ---------- */
   function render() {
-    data = moneyData || data;
+    data = moneyData || { to: "", loans: [] }; // nothing sent: signed out, or not on it
+    if (!moneyData && stack.length) { stack = []; draw(); }
     const n = open().length;
-    // With nothing in it yet, only the owner needs to see it
+    // Nothing in it: only the owner gets the card
     $("#money").innerHTML = !data.loans.length && !mine() ? "" : `
       <button type="button" class="wm" data-mo="list">
         <span class="wm-top">Where's my money?${CHEV}</span>
@@ -43,8 +46,7 @@
   const views = {
     list() {
       const o = open(), c = cleared(), v = top();
-      const signIn = !mine() && !ME && remember("me") === data.to;
-      return `<div class="sheet-head"><div><h3 id="moTitle">Where's my money?</h3><p class="sheet-sub">${signIn ? "Sign in on this device to make changes" : "Everyone can see this"}</p></div>${X}</div>
+      return `<div class="sheet-head"><div><h3 id="moTitle">Where's my money?</h3><p class="sheet-sub">${mine() ? "Each person only sees their own" : `Only you and ${esc(data.to)} can see this`}</p></div>${X}</div>
         <div class="mo-tot"><div><div class="wm-big num">${moneyB(total())}</div><div class="wm-sub">${esc(owes(o.length))}</div></div>
           ${mine() ? `<button type="button" class="btn btn-primary" data-mo="add">${PLUS}Add</button>` : ""}</div>
         ${o.length ? `<div class="fgroup">${o.map(l => { const s = stats(l); return `
@@ -60,7 +62,7 @@
         const inner = `<span><strong>${esc(name)}</strong><small>${paid && e.note ? "Payment · " : ""}${short(e.on)}</small></span><em class="num${paid ? " g" : ""}">${paid ? "−" : "+"}${moneyB(e.amount)}</em>`;
         return mine() ? `<button type="button" class="mo-h" data-mo="entry" data-id="${e.id}" aria-label="Remove ${esc(name)}, ${moneyB(e.amount)}">${inner}</button>` : `<div class="mo-h">${inner}</div>`;
       }).join("");
-      return head(l, l.cleared ? `Cleared ${short(lastDay(l))}` : `Since ${short(first)}`) + `
+      return head(l, l.cleared ? `Cleared ${short(lastDay(l))}` : `Since ${short(first)}`) + `${mine() ? "" : `<p class="mo-hint">Only you and ${esc(data.to)} can see this.</p>`}
         <div class="mo-left"><div class="wm-big num">${moneyB(l.cleared ? s.owed : s.left)}</div><p>${l.cleared ? "all paid back" : "left to pay"}</p></div>
         ${bar(s, true)}<div class="mo-cap"><b>${moneyB(s.paid)} paid</b><span>of ${moneyB(s.owed)}</span></div>
         ${mine() && !l.cleared ? `<div class="mo-btns"><button type="button" class="btn btn-ghost" data-mo="more">Add amount</button><button type="button" class="btn btn-primary" data-mo="pay">Add payment</button></div>` : ""}
@@ -173,7 +175,8 @@
     const b = e.target.closest("[data-mo]"); if (!b) return;
     const v = top(), id = Number(b.dataset.id);
     switch (b.dataset.mo) {
-      case "list": push({ view: "list" }); break;
+      case "list": // someone with just their one balance goes right to it
+        push(!mine() && data.loans.length === 1 ? { view: "person", id: data.loans[0].id } : { view: "list" }); break;
       case "back": back(); break;
       case "close": stack = []; draw(); break;
       case "cleared-list": v.more = !v.more; draw(); break;

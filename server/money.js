@@ -1,5 +1,6 @@
-// "Where's my money?": who owes the owner, what they've paid, and what's cleared. Shown to everyone at the top of Up
-// Next (part of /api/state); only the owner, signed in, can change it (access.js: "money.edit").
+// "Where's my money?": who owes the owner, what they've paid, and what's cleared. At the top of Up Next (part of
+// /api/state). The owner sees everyone and is the only one who can change it (access.js: "money.edit"). A member gets
+// only their own; anyone else, or not signed in, gets nothing at all (see()).
 //
 // A loan is one person's running balance: amounts owed and payments, each with its date. At $0 it's cleared and closed;
 // anything they owe after that starts a new one, so a person has at most one open loan. Money is in cents.
@@ -15,6 +16,15 @@ export async function all() {
   const of = new Map(loans.rows.map((l) => [l.id, { id: l.id, person: l.person, cleared: l.cleared, entries: [] }]));
   for (const e of entries.rows) of.get(e.loan_id)?.entries.push({ id: e.id, kind: e.kind, amount: e.cents / 100, note: e.note, on: e.on_date });
   return { to: owner.rows[0]?.name || "", loans: [...of.values()] };
+}
+
+// What this request may see of it. Decided here, so nobody's device is ever sent someone else's balance.
+export async function see(me) {
+  if (!me) return null;
+  const m = await all();
+  if (me.role === "owner") return m;
+  const loans = m.loans.filter((l) => l.person.toLowerCase() === me.name.toLowerCase());
+  return loans.length ? { to: m.to, loans } : null;
 }
 
 export function routes(app, { HttpError, bad, allow, id, text, cents, date }) {

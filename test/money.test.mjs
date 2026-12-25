@@ -1,5 +1,5 @@
-// Where's my money? through the real server: everyone sees it, only the signed-in owner changes it, and the balances
-// add up. Throwaway database with made-up people (SEED=demo; Maya is the owner).
+// Where's my money? through the real server: the owner sees everyone, a member only their own, nobody else anything; only the
+// owner changes it, and the balances add up. Throwaway database with made-up people (SEED=demo; Maya is the owner).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -18,7 +18,15 @@ const call = async (method, url, body, headers = {}) => {
   return { status: r.status, json: await r.json().catch(() => null), set: r.headers.getSetCookie() };
 };
 const own = (method, url, body) => call(method, url, body, { cookie });
-const money = async () => (await call("GET", "/api/state")).json.money;
+const moneyFor = async (c) => (await call("GET", "/api/state", null, c ? { cookie: c } : {})).json.money;
+const money = () => moneyFor(cookie);
+const join = async (name) => {
+  const who = (await own("GET", "/api/state")).json.people.find((x) => x.name === name);
+  const inv = await own("POST", `/api/admin/members/${who.id}/invites`, { replace: true });
+  const r = await call("POST", "/api/auth/invite/accept", { token: inv.json.link.split("#i=")[1] });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  return r.set.map((x) => x.split(";")[0]).join("; ");
+};
 const loanOf = async (name) => (await money()).loans.filter((l) => l.person === name).at(-1);
 
 before(async () => {
@@ -40,8 +48,8 @@ after(async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("someone not signed in sees the list but can't change it, even by claiming the owner's name", async () => {
-  assert.deepEqual(await money(), { to: "Maya", loans: [] });
+test("someone not signed in gets nothing and can't change it, even by claiming the owner's name", async () => {
+  assert.equal(await moneyFor(), null);
   const h = { "x-person": "Maya" }, amounts = [{ amount: 5 }];
   assert.equal((await call("POST", "/api/money", { person: "Theo", amounts }, h)).status, 403);
   assert.equal((await call("POST", "/api/money/1/payments", { amount: 5 }, h)).status, 403);
@@ -110,4 +118,21 @@ test("bad input is refused", async () => {
     { person: "Theo", amounts: [{ amount: 0 }] }, { person: "Theo", amounts: [{ amount: -5 }] }, { person: "Theo", amounts: [{ amount: "x" }] }, { person: "Theo", date: "soon", amounts: [{ amount: 1 }] }])
     assert.equal((await own("POST", "/api/money", b)).status, 400, JSON.stringify(b));
   assert.equal((await own("POST", "/api/money/99999/payments", { amount: 1 })).status, 404);
+});
+
+test("a member is sent only their own balance; not on it, or not signed in: nothing at all", async () => {
+  await own("POST", "/api/money", { person: "Rory", amounts: [{ amount: 71.23, note: "Rory only" }] });
+  await own("POST", "/api/money", { person: "Nina", amounts: [{ amount: 64.19, note: "Nina only" }] });
+  await own("POST", "/api/money", { person: "Outside Friend", amounts: [{ amount: 9 }] });
+  const [rory, nina, jules] = [await join("Rory"), await join("Nina"), await join("Jules")];
+  const whole = async (c, h = {}) => JSON.stringify((await call("GET", "/api/state", null, { ...(c ? { cookie: c } : {}), ...h })).json);
+  assert.deepEqual([...new Set((await moneyFor(rory)).loans.map((l) => l.person))], ["Rory"]);
+  assert.deepEqual([...new Set((await moneyFor(nina)).loans.map((l) => l.person))], ["Nina"]);
+  assert.equal(await moneyFor(jules), null);
+  assert.equal(await moneyFor(), null);
+  assert.match(await whole(rory), /71\.23/); assert.doesNotMatch(await whole(rory), /64\.19|Nina only|Outside Friend/);
+  assert.doesNotMatch(await whole(jules), /71\.23|64\.19|only"/);
+  assert.doesNotMatch(await whole(jules, { "x-person": "Rory" }), /71\.23/); // the picked name proves nothing
+  assert.doesNotMatch(await whole(null, { "x-person": "Maya" }), /71\.23|64\.19/);
+  assert.ok((await money()).loans.some((l) => l.person === "Outside Friend"));
 });

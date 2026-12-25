@@ -221,7 +221,7 @@ app.get("/api/state", async (req, res) => {
            where a.created_at > now() - interval '30 days' and o.deleted_at is null
            order by a.created_at desc, a.id desc limit 300`),
     profiles.all(), // Profiles 2.0: only the people who changed theirs (server/profiles.js)
-    money.all(), // Where's my money? (server/money.js)
+    money.see(req.me), // Where's my money?: only what this person may see (server/money.js)
   ]);
   // A deleted order (Recently Deleted) is left out everywhere: its steps and follow-up aren't sent, and the
   // statistics, worked out on each device from this list, never see it.
