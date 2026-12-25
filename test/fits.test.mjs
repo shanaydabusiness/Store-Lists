@@ -14,6 +14,7 @@ import { product, storeFinder, find } from "../server/fit-finder.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "store-lists-fits-"));
+const KEY = "a-long-enough-recovery-key-123";
 const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 let p, port, fake, fakePort, asked = [], breakSearch = false, sellNothing = false;
 
@@ -48,7 +49,7 @@ before(async () => {
   port = await new Promise((resolve) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const n = s.address().port; s.close(() => resolve(n)); }); });
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "DATABASE_URL" && k !== "PRIVATE_ACCESS" && !k.startsWith("RAILWAY_") && !/^(ANTHROPIC|FIRECRAWL|FITS)_/.test(k)));
   p = spawn(process.execPath, ["server/index.js"], { cwd: root, stdio: ["ignore", "pipe", "pipe"], env: { ...env, PGLITE_DIR: dir, PORT: String(port), SEED: "demo", SEASON_PUSH: "off", WRAPPED_PUSH: "off",
-    ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: `http://127.0.0.1:${fakePort}`, FIRECRAWL_API_KEY: "test", FIRECRAWL_URL: `http://127.0.0.1:${fakePort}`, FITS_PER_PERSON: "5", FITS_PER_DAY: "6", NO_PROXY: "127.0.0.1" } });
+    ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: `http://127.0.0.1:${fakePort}`, FIRECRAWL_API_KEY: "test", FIRECRAWL_URL: `http://127.0.0.1:${fakePort}`, OWNER_RECOVERY_KEY: KEY, FITS_PER_PERSON: "5", FITS_PER_DAY: "6", NO_PROXY: "127.0.0.1" } });
   let log = "";
   await new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error("server didn't start:\n" + log)), 60000);
@@ -132,12 +133,19 @@ test("daily limits: each person's, then everyone's", async () => {
   assert.deepEqual([(await call("POST", "/api/fits/read", { photoData: PIXEL }, "Theo")).status, (await call("POST", "/api/fits/read", { photoData: PIXEL }, "Theo")).status], [200, 429]);
 });
 
-test("rename, remove a piece (not the last), delete with its photo", async () => {
+test("rename, remove a piece (not the last); only the owner deletes a fit, and its photo goes too", async () => {
   assert.equal((await call("PATCH", `/api/fits/${fitId}`, { name: "Renamed" })).status, 200);
   const f = await settled(fitId); assert.equal(f.name, "Renamed");
   assert.equal((await call("DELETE", `/api/fit-pieces/${f.pieces[1].id}`)).status, 200);
   assert.equal((await call("DELETE", `/api/fit-pieces/${f.pieces[0].id}`)).status, 400);
-  assert.equal((await call("DELETE", `/api/fits/${fitId}`)).status, 200);
+  // the fit is Maya's own, but without the owner's sign-in it stays
+  assert.equal((await call("DELETE", `/api/fits/${fitId}`)).status, 403);
+  assert.equal((await call("GET", `/api/fits/${fitId}`)).status, 200);
+  const base = `http://127.0.0.1:${port}`, json = { "content-type": "application/json" };
+  const signIn = await fetch(`${base}/api/auth/recover`, { method: "POST", headers: json, body: JSON.stringify({ key: KEY }) });
+  assert.equal(signIn.status, 200);
+  const cookie = signIn.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  assert.equal((await fetch(`${base}/api/fits/${fitId}`, { method: "DELETE", headers: { cookie } })).status, 200);
   assert.equal((await call("GET", `/api/fits/${fitId}`)).status, 404);
   assert.equal((await fetch(`http://127.0.0.1:${port}${f.photo}`)).status, 404);
 });

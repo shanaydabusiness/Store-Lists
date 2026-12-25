@@ -12,6 +12,8 @@ Up Next has two tabs, **Lists** and **Fits**. A fit is an outfit photo plus wher
    when nothing on the list matches, or when the photo shows a brand and another store has that brand.
 4. **Add to Up Next** puts each pick under its store in the person's list, with Undo.
 
+Only the store owner can delete a fit. Anyone can rename one, swap its picks or leave a piece out.
+
 Labels: **Exact** (the brand is visible in the photo and matches), **Close**, **Similar**, **Budget** (the cheapest good match).
 Prices are from the day they were looked up, and the page says which. Results over 30 days old are looked up again when the fit is opened.
 
@@ -30,7 +32,7 @@ Without both keys, saved fits still work and New fit is hidden. Photos are sent 
 ## Starter fits
 
 `server/starter-fits/<key>.json` with `<key>.jpg` beside it. Each is added once, at startup; one without its photo is
-skipped, and one that's been deleted doesn't come back. Only the owner can edit or delete them.
+skipped, and one that's been deleted doesn't come back. Only the owner can edit them.
 
 Code: `server/fits.js` (saving, limits), `server/fit-finder.js` (reading and searching), `public/fits.js`, `public/fits.css`.
 Tests: `test/fits.test.mjs`, with made-up answers in place of the paid services.

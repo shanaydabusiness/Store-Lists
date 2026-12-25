@@ -213,7 +213,7 @@ window.Fits = (() => {
       <form id="ftEdit"><div class="fgroup"><label class="frow"><span>Name</span><input id="ftName" maxlength="60" value="${esc(fit.name)}"></label></div>
       ${fit.pieces.length > 1 ? `<p class="ft-sec">Pieces</p><div class="fgroup">${fit.pieces.map(p => `<div class="frow" data-piece="${p.id}"><span>${esc(p.label)}</span><button type="button" class="budget-edit" data-f="remove">Remove</button></div>`).join("")}</div>` : ""}
       <p class="add-error" id="ftError" role="alert"></p>
-      <div class="sheet-foot"><button type="button" class="btn btn-danger" data-f="delete">Delete fit</button><button class="btn btn-primary">Save</button></div></form>`;
+      <div class="sheet-foot">${ME?.role === "owner" ? `<button type="button" class="btn btn-danger" data-f="delete">Delete fit</button>` : ""}<button class="btn btn-primary">Save</button></div></form>`;
   }
 
   /* ---------------- New Fit ---------------- */
