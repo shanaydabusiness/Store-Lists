@@ -1,0 +1,10 @@
+
+/* Best match first: what's known about the store, under its name */
+.ft-k { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--text-2); max-width: 100%; min-width: 0; white-space: nowrap; }
+.ft-k > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ft-k.done { color: #30d158; font-weight: 600; } .ft-k svg { width: 11px; height: 11px; flex: none; }
+.ft-k i { display: inline-flex; flex: none; } .ft-k i > * { width: 16px !important; height: 16px !important; font-size: 8px !important; box-shadow: 0 0 0 1.5px var(--surface); } .ft-k i > * + * { margin-left: -2px; }
+.ft-main .ft-i { display: grid; justify-items: start; } .ft-main .ft-m { max-width: 100%; }
+.ft-alt > span:last-child > .ft-k { display: flex; font-size: 11px; margin-top: 1px; } .ft-alt > span:last-child > .ft-k.done { color: #30d158; }
+.ft-only { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
+.ft-only .ft-chip span { opacity: .6; font-weight: 500; }
