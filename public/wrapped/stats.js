@@ -92,7 +92,7 @@
     P.categories = [...cats].map(([name, c]) => ({ name, n: c })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
     P.topCategory = n >= 3 ? { list: P.categories.filter((c) => c.n === P.categories[0].n), n: P.categories[0].n, share: P.categories[0].n / n } : null;
 
-    // outcomes and speed (the site's method: days from the order date to its Fulfilled / Delivered date)
+    // outcomes and speed (the site's method: days from the order date to its Kept / Delivered date)
     P.status = {}; for (const o of orders) P.status[o.status] = (P.status[o.status] || 0) + 1;
     const speed = (st) => { const l = orders.filter((o) => o.status === st && o.resolved).map((o) => daysBetween(o.date, o.resolved)); return l.length ? { avg: sum(l, (x) => x) / l.length, n: l.length, max: Math.max(...l) } : null; };
     P.fulfill = speed("credited"); P.deliver = speed("delivered");
@@ -280,7 +280,7 @@
     { id: "trendsetter", title: "The Trendsetter", kind: "megaphone", pri: 8, ok: (P) => P.trend.length >= 1, v: (P) => P.trend.length, proof: (P) => `First to ${P.trend.length} store${P.trend.length > 1 ? "s" : ""} friends ordered from later, like ${P.trend[0].store}` },
     { id: "copycat", title: "The Copycat", kind: "copy", pri: 8, ok: (P) => P.copies.length >= 1, v: (P) => P.copies.length, proof: (P) => `${P.copies[0].store}, ${P.copies[0].days} day${P.copies[0].days === 1 ? "" : "s"} after ${P.copies[0].after}` },
     { id: "universe-no", title: "The Universe Said No", kind: "chaos", pri: 7, ok: (P) => (P.status.failed || 0) >= 1, v: (P) => P.status.failed, proof: (P) => `${P.status.failed} failed order${P.status.failed > 1 ? "s" : ""}${P.survivor ? ". Kept going." : ""}` },
-    { id: "speedrunner", title: "Speedrunner", kind: "calm", pri: 5, ok: (P) => P.fulfill && P.fulfill.n >= 3, v: (P) => -P.fulfill.avg, proof: (P) => `Fulfilled in ${Math.round(P.fulfill.avg * 10) / 10} days on average` },
+    { id: "speedrunner", title: "Speedrunner", kind: "calm", pri: 5, ok: (P) => P.fulfill && P.fulfill.n >= 3, v: (P) => -P.fulfill.avg, proof: (P) => `Kept in ${Math.round(P.fulfill.avg * 10) / 10} days on average` },
     { id: "patient", title: "The Patient One", kind: "calendar", pri: 5, ok: (P) => P.longestWait && P.longestWait.d >= 10, v: (P) => P.longestWait.d, proof: (P) => `Waited ${P.longestWait.d} days for ${P.longestWait.o.store}` },
     { id: "opening-act", title: "Opening Act", kind: "megaphone", pri: 6, threshold: true, ok: (P, G, all) => all[0].by === P.name, v: () => 1, proof: (P) => `First order of ${P.first.date.slice(0, 4)}: ${P.first.store}, ${short(P.first.date)}` },
     { id: "mvp", title: "Group MVP", kind: "money", pri: 6, ok: (P, G) => G.people >= 3, v: (P, G) => -(["orders", "value", "stores"].reduce((a, k) => a + G.ranks[k].find((r) => r.name === P.name).rank, 0)), proof: (P, G) => `#${G.ranks.orders.find((r) => r.name === P.name).rank} orders · #${G.ranks.value.find((r) => r.name === P.name).rank} value · #${G.ranks.stores.find((r) => r.name === P.name).rank} stores` },

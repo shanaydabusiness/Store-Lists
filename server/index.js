@@ -77,7 +77,7 @@ const WAS_DELETED = "This order was deleted. Restore it from Recently Deleted to
 const STATUSES = ["ordered", "shipped", "delivered", "exchange", "credited", "failed"];
 const RESOLVED = ["delivered", "credited", "failed"]; // finished: these get a "… on" date
 const RATED = ["exchange", "credited", "failed"];
-const LABEL = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Fulfilled", failed: "Failed" };
+const LABEL = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Kept", failed: "Failed" };
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 const shortDate = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -118,7 +118,7 @@ async function person(v) {
 }
 
 // on: the date the order reached this status (every status but Ordered asks for one). Older pages send only
-// resolved, for Delivered, Fulfilled and Failed.
+// resolved, for Delivered, Kept and Failed.
 function orderFields(b) {
   const status = STATUSES.includes(b.status) ? b.status : bad("Pick a status.");
   const orderedOn = date(b.date, "Order date");
@@ -318,7 +318,7 @@ app.patch("/api/orders/:id", async (req, res) => {
     await auth.log(req.me, "order.edit", { order: orderId, detail: orderNote(f, by) + (old.status !== f.status ? ` · ${LABEL[f.status]}` : "") }, q);
     return old;
   });
-  // Follow-ups are only for Ordered, Shipped and Delivered orders: moving to Exchange, Fulfilled or Failed clears it
+  // Follow-ups are only for Ordered, Shipped and Delivered orders: moving to Exchange, Kept or Failed clears it
   if (!FOLLOW_UP_STATUSES.includes(f.status)) {
     await query("delete from follow_ups where order_id = $1", [orderId]);
     await query("delete from activity where kind = 'follow' and order_id = $1", [orderId]);

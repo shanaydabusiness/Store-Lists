@@ -158,7 +158,7 @@ update follow_ups set last_slot = reminded_on || ' 09:00' where reminded >= 1 an
 
 -- Order history: one row per status an order reached, with the date it happened (the tracker).
 -- The first step is always Ordered, on the order date. on_date is null only for steps from before history was kept
--- whose date wasn't recorded. rating: how the store handled that step (Exchange, Fulfilled, Failed).
+-- whose date wasn't recorded. rating: how the store handled that step (Exchange, Kept, Failed).
 create table if not exists order_events (
   id         serial primary key,
   order_id   int  not null references orders(id) on delete cascade,

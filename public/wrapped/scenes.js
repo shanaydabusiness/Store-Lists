@@ -237,7 +237,7 @@
     if (P.bestWeek.n >= 2) facts.push(["ORDERS IN", "ONE WEEK", P.bestWeek.n]);
     if (P.doubleDip >= 1) facts.push(["DAYS WITH", "2+ ORDERS", P.doubleDip]);
     if (P.weekend.n === 0 && P.n >= 4) facts.push(["WEEKEND", "ORDERS", 0]); else if (P.weekend.n) facts.push(["ON A", "WEEKEND", pct(P.weekend.share)]);
-    if (P.fulfill && P.fulfill.n >= 2) facts.push(["DAYS TO", "FULFILLED", (Math.round(P.fulfill.avg * 10) / 10).toString()]);
+    if (P.fulfill && P.fulfill.n >= 2) facts.push(["DAYS TO", "KEPT", (Math.round(P.fulfill.avg * 10) / 10).toString()]);
     const spots = [[230, 1440, -8, "burst"], [560, 1520, 5, "circle"], [870, 1420, -4, "scallop"]];
     facts.slice(0, 3).forEach((f, i) => {
       const [x, y, rot, shape] = spots[i];

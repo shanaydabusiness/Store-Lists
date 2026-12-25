@@ -278,7 +278,7 @@ const Squad = (() => {
       ["Total spent", `<span class="grad">${money.format(total)}</span>`, `${money.format(total / span)} a month on average`],
       ["Orders", list.length, `${money.format(total / list.length)} average order`],
       ["Avg to deliver", fmtD(del), del === null ? "Nothing delivered yet" : cmp(del, allDel) || `From ${nOrders(nDel)}`],
-      ["Avg to fulfill", fmtD(ful), ful === null ? "Nothing fulfilled yet" : cmp(ful, allFul) || `From ${nOrders(nFul)}`],
+      ["Avg to keep", fmtD(ful), ful === null ? "Nothing kept yet" : cmp(ful, allFul) || `From ${nOrders(nFul)}`],
       ["Exchanges", xo.length, xo.length ? `${Math.round(xo.length / list.length * 100)}% of orders${settle !== null ? ` · settled in ${fmtD(settle)} on average` : ""}` : "None"],
       ["Failed", failed.length, failed.length ? `${esc(failed[0].store)}, ${parse(failed[0].date).toLocaleDateString("en-US", { month: "short" })}` + (failed.length > 1 ? ` · +${failed.length - 1} more` : "") : "None"],
     ].map(([l, v, sub]) => `<div class="stat"><div class="stat-label">${l}</div><div class="stat-value num">${v}</div><div class="stat-sub">${sub}</div></div>`).join("");
@@ -290,7 +290,7 @@ const Squad = (() => {
       const d = avgDays(l, toDeliver), f = avgDays(l, toFulfill), x = l.filter(o => exchanges(o)).length, fl = l.filter(o => o.status === "failed").length;
       const kpis = [
         d !== null ? `<span class="kpi" data-s="delivered">Deliver <b>${fmtD(d)}</b></span>` : "",
-        f !== null ? `<span class="kpi" data-s="credited">Fulfill <b>${fmtD(f)}</b></span>` : "",
+        f !== null ? `<span class="kpi" data-s="credited">Keep <b>${fmtD(f)}</b></span>` : "",
         x ? `<span class="kpi" data-s="exchange">${SWAP(11)}<b>${x}</b> exchanged</span>` : "",
         fl ? `<span class="kpi" data-s="failed"><b>${fl}</b> failed</span>` : "",
       ].join("") || `<span class="kpi muted">Nothing delivered yet</span>`;

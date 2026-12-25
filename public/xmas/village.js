@@ -10,7 +10,7 @@
   const WW = 4400, WH = 1020, BG = 572, G = 640, T = 666, FG = 872;
   const Z = 1.45; // main-street scale (the header used about 1.15)
   const OPEN = ["ordered", "shipped", "exchange"], DONE = ["delivered", "credited"];
-  const STATUS = { ordered: ["Ordered", "#a1a1a6"], shipped: ["Shipped", "#409cff"], delivered: ["Delivered", "#30d158"], exchange: ["Exchange", "#ffb340"], credited: ["Fulfilled", "#b48cff"], failed: ["Failed", "#ff6961"] };
+  const STATUS = { ordered: ["Ordered", "#a1a1a6"], shipped: ["Shipped", "#409cff"], delivered: ["Delivered", "#30d158"], exchange: ["Exchange", "#ffb340"], credited: ["Kept", "#b48cff"], failed: ["Failed", "#ff6961"] };
   const HOUSE = { Abram: ["aframe", "#8f2a3a", "#661c2a", "The A-frame"], Alex: ["saltbox", "#2f6650", "#1f4838", "The saltbox"], Jaxon: ["log", "#2f4b74", "#1f3558", "The log cabin"], Preston: ["victorian", "#6e2230", "#4e1622", "The Victorian"], Isaac: ["cottage", "#3c6670", "#2a4a52", "The cottage"] };
   const STYLES = Object.values(HOUSE);
   const FRIEND_X = [520, 1060, 1600, 2780, 3330];

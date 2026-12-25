@@ -12,9 +12,9 @@
      ordered            gold satin ribbon along two edges and a gold bow
      shipped            the same, with a small sleigh tag, and now and then a golden glint (one tile at a time)
      exchange           cranberry ribbon and a swap tag
-     delivered, Fulfilled (stored as "credited")   unwrapped: the logo alone, with a loose gold curl
+     delivered, Kept (stored as "credited")   unwrapped: the logo alone, with a loose gold curl
      failed             plain
-   An order you watched while it was open, and that has since become Delivered or Fulfilled, unwraps once (about a
+   An order you watched while it was open, and that has since become Delivered or Kept, unwraps once (about a
    second) the first time you see it. What has been unwrapped is remembered on this device, so a refresh, a reload or
    the app's 20-second update never plays it again. */
 (function () {
