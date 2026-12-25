@@ -2,6 +2,11 @@
 
 Live site: thesquiggas.store. Railway deploys `main` automatically.
 
+## Mockups first
+
+For any change to how the site looks or works that isn't very simple, show the owner mockups and get approval before
+building it. Draw them into the real screens with made-up data, and keep them in `mockups/<feature>/`.
+
 ## Changelogs
 
 There is one changelog page for friends, and every new changelog goes into it.
