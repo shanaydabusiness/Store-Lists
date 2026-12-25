@@ -564,7 +564,7 @@ function row(o) {
         <div class="name">${esc(o.store)}</div>
         <div class="meta num">${dates}${o.rating && stepsOf(o).length <= 2 ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${xmark(o)}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}</div>
       </div>
-      <div class="pcol">${avatar(o.by)}<span><b>${esc(o.by)}</b>${o.rating ? stars(o.rating, 14) : ""}</span></div>
+      <span class="row-by" role="img" aria-label="Ordered by ${esc(o.by)}" title="${esc(o.by)}">${avatar(o.by)}</span>
       <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
       <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
       <div class="amount num">${money.format(o.amount)}</div>
@@ -591,6 +591,31 @@ function openStore(name) {
 }
 function closeStore() { drawerStore = null; $("#drawer").classList.remove("open"); $("#drawerBg").classList.remove("open"); }
 
+// The open store on my own Up Next list (mine: whoever is signed in, or picked on this device)
+const myPlan = store => { const me = remember("me"); return me && plans.find(p => p.person === me && sameStore(p.store, store)); };
+let nextBusy = false;
+async function drawerNext() {
+  const store = drawerStore;
+  if (!store || nextBusy) return;
+  if (myPlan(store)) {
+    closeStore(); Squad.go("next");
+    [...document.querySelectorAll(".pl")].find(c => c.dataset.person === remember("me"))?.scrollIntoView({ block: "center" });
+    return;
+  }
+  nextBusy = true;
+  try {
+    let me = remember("me");
+    if (!(me && PEOPLE[me])) { await askWho(); me = remember("me"); }
+    if (!(me && PEOPLE[me])) return;
+    const r = await api("POST", "/api/plans", { person: me, stores: [store] });
+    r.added.forEach(p => planJustAdded.add(p.id));
+    await refresh();
+    if (r.added.length) toast(`${store} added to your Up Next`, "", { label: "Undo", fn: async () => {
+      try { await api("DELETE", `/api/plans/${r.added[0].id}`); await refresh(); } catch (err) { toast(err.message, "error"); }
+    } });
+  } catch (err) { toast(err.message, "error"); } finally { nextBusy = false; }
+}
+
 function renderDrawer() {
   if (!drawerStore) return;
   const name = drawerStore;
@@ -611,7 +636,10 @@ function renderDrawer() {
   const domain = STORE_DOMAINS[name.toLowerCase()] || "";
   $("#dSite").hidden = !domain;
   $("#dAddSite").hidden = !!domain || !STORE_IDS[name.toLowerCase()];
-  $(".d-actions").classList.toggle("solo", $("#dSite").hidden && $("#dAddSite").hidden); // store isn't on the list
+  const mine = myPlan(name); // on my Up Next already? then the button goes to the list
+  $("#dNext").classList.toggle("on", !!mine);
+  $("#dNext").innerHTML = mine ? `${CHECK}On your Up Next` : `${PLUS}Add to Up Next`;
+  $("#dNext").setAttribute("aria-label", mine ? `${name} is on your Up Next. See your list` : `Add ${name} to your Up Next`);
   if (domain) {
     $("#dSite").href = "https://" + domain; $("#dSite").innerHTML = `<span>${esc(domain)}</span>${EXT}`;
     $("#dSite").setAttribute("aria-label", `Go to ${domain}`); $("#dSite").title = `Go to ${domain}`;
@@ -1472,7 +1500,7 @@ $("#storeList2").addEventListener("click", e => {
 });
 $("#storeList2").addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "eName" || e.target.id === "eDomain")) { e.preventDefault(); saveStore(); } });
 $("#list").addEventListener("click", e => {
-  const t = e.target.closest(".mono"); if (!t) return;
+  const t = e.target.closest(".mono, .row-by"); if (!t) return; // the small picture sits on the logo
   e.stopPropagation(); openStore(orders.find(o => o.id === +t.closest(".row").dataset.id).store);
 }, true);
 $("#dClose").addEventListener("click", closeStore);
@@ -1483,6 +1511,7 @@ $("#dList").addEventListener("click", e => {
   openSheet(+r.dataset.id);
 });
 $("#dNew").addEventListener("click", () => openSheet(null, drawerStore));
+$("#dNext").addEventListener("click", drawerNext);
 $("#dAddSite").addEventListener("click", () => {
   const name = drawerStore; closeStore(); openStores();
   storeFind = name; $("#sFind").value = name; editingStore = name; renderStoreManager();
