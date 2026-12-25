@@ -28,7 +28,7 @@ Don't make a new artifact for each one.
 
 ## Store Wrapped
 
-A yearly, limited-time recap. Dates and settings are in `server/wrapped-config.js`,
+Switched off (`enabled: false`). A yearly, limited-time recap. Dates and settings are in `server/wrapped-config.js`,
 everything else is explained in `WRAPPED.md`. It never turns itself on for a new
 year: that needs new dates, reviewed and deployed on purpose.
 

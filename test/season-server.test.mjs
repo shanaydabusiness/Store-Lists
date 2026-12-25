@@ -54,16 +54,24 @@ after(async () => {
   }
 });
 
-const [eve, dec26, jan5, shipped] = await Promise.all([
+const [eve, dec26, jan5, shipped, shippedXmas] = await Promise.all([
   at("2026-12-25T23:59:00-05:00"), at("2026-12-26T00:00:01-05:00"), at("2027-01-05T00:00:00-05:00"),
-  at("2026-12-31T20:00:00-05:00", false),
+  at("2026-12-31T20:00:00-05:00", false), at("2026-12-25T12:00:00-05:00", false),
 ]);
 
 test("as shipped, New Year's Eve is the regular site: no theme, no notification waiting", () => {
   assert.equal(shipped.seasons.christmas, undefined);
   assert.equal(shipped.seasons.newyear, undefined);
+  assert.equal(shipped.seasons.christmasOff, true, "off for devices that had Christmas set to On too");
   assert.doesNotMatch(shipped.page, /\/newyear\//);
   assert.doesNotMatch(shipped.log(), /Seasonal notifications:/);
+});
+
+test("as shipped, December 25 is the regular site too: no Christmas, no Wrapped", () => {
+  assert.equal(shippedXmas.seasons.christmas, undefined);
+  assert.equal(shippedXmas.seasons.christmasOff, true);
+  assert.equal(shippedXmas.wrapped, null);
+  assert.doesNotMatch(shippedXmas.page, /\/wrapped\//);
 });
 
 test("December 25 at 11:59 PM: Christmas and Wrapped are on, New Year's is only scheduled", () => {

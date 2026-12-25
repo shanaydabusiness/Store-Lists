@@ -10,7 +10,7 @@ export const SEASONS = {
 
   // Christmas: North Pole After Dark (public/xmas/, CHRISTMAS.md).
   christmas: {
-    enabled: false,              // false: off now for everyone (devices set to "On" still get it; see SEASONS.md)
+    enabled: false,              // false: off now for everyone, whatever a device was set to (needs a deploy)
     activates: "2026-12-01T00:00:00-05:00",
     expires: "2026-12-26T00:00:00-05:00",   // all of Dec 25 included; Wrapped ends at the same moment
   },
@@ -55,7 +55,7 @@ const at = (s) => Date.parse(s);
 // once, quietly, when nobody is in the middle of anything (so turning a theme off early reaches open pages too).
 export function fingerprint(cfg = SEASONS) {
   const pick = (s, keys) => (s ? keys.map((k) => s[k]) : null);
-  const text = JSON.stringify([cfg.timeZone, pick(cfg.christmas, ["enabled", "activates", "expires"]),
+  const text = JSON.stringify([2, cfg.timeZone, pick(cfg.christmas, ["enabled", "activates", "expires"]),
     pick(cfg.newyear, ["enabled", "year", "activates", "eve", "midnight", "welcome", "expires"])]);
   let h = 0x811c9dc5; // FNV-1a
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
@@ -81,6 +81,8 @@ export function forPage(now = Date.now(), assets = {}, cfg = SEASONS) {
   const t = +now, out = { now: t, tz: cfg.timeZone, v: fingerprint(cfg) };
   const c = cfg.christmas;
   if (c?.enabled && t < at(c.expires)) out.christmas = { from: at(c.activates), until: at(c.expires) };
+  // switched off: off for every device, whatever it chose before (season.js)
+  if (c && !c.enabled) out.christmasOff = true;
   // Christmas preferences saved before this moment (e.g. "On all year") no longer count once it has passed
   if (c) out.christmasEnded = at(c.expires);
   const n = cfg.newyear;

@@ -5,7 +5,7 @@
 // notification. Pages already open close it and remove every trace at the moment it expires (on the server's clock).
 // Nothing turns it on again by itself: a new edition needs new dates here, reviewed and deployed on purpose.
 export const WRAPPED = {
-  enabled: true,               // false: off now, whatever the dates (the quick way to end it early; needs a deploy)
+  enabled: false,              // false: off now, whatever the dates (the quick way to end it early; needs a deploy)
   year: 2026,                  // which year's orders it describes (order dates Jan 1 – Dec 31 of this year)
 
   // ISO times with their UTC offset. America/Indiana/Indianapolis is UTC-5 in December (Eastern Standard Time).
