@@ -12,6 +12,7 @@ import * as followups from "./followups.js";
 import * as stale from "./stale.js";
 import * as wrapped from "./wrapped.js";
 import * as seasons from "./seasons.js";
+import * as announce from "./announce.js";
 import * as seasonConfig from "./season-config.js";
 import * as delivery from "./delivery.js";
 import * as trash from "./trash.js";
@@ -19,6 +20,7 @@ import { can, mayRestore } from "./access.js";
 import * as auth from "./auth.js";
 import * as money from "./money.js";
 import { routes as accessRoutes } from "./access-routes.js";
+import * as profiles from "./profiles.js";
 import "../public/tracker.js";
 
 const { plan: planSteps } = globalThis.Tracker;
@@ -198,7 +200,7 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, owed] = await Promise.all([
+  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, looks, owed] = await Promise.all([
     query("select id, name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
@@ -218,6 +220,7 @@ app.get("/api/state", async (req, res) => {
              left join plans p on p.id = a.plan_id left join orders o on o.id = a.order_id
            where a.created_at > now() - interval '30 days' and o.deleted_at is null
            order by a.created_at desc, a.id desc limit 300`),
+    profiles.all(), // Profiles 2.0: only the people who changed theirs (server/profiles.js)
     money.all(), // Where's my money? (server/money.js)
   ]);
   // A deleted order (Recently Deleted) is left out everywhere: its steps and follow-up aren't sent, and the
@@ -237,8 +240,9 @@ app.get("/api/state", async (req, res) => {
   res.set({ "cache-control": "no-cache, private", "x-server-now": String(Date.now()), "x-seasons": seasonConfig.fingerprint() }).json({
     people: people.rows.map((p) => ({ id: p.id, name: p.name, bg: p.bg, fg: p.fg })),
     // this device's sign-in (null: not signed in) and whether the site requires it
-    me: req.me ? { name: req.me.name, role: req.me.role, device: req.me.label } : null,
-    access: { private: req.private },
+    me: req.me ? { id: req.me.personId, name: req.me.name, role: req.me.role, device: req.me.label } : null,
+    profiles: looks,
+    access: { private: req.private, paused: req.auth === "suspended" },
     categories: categories.rows.map((c) => ({
       id: c.id, name: c.name,
       stores: stores.rows.filter((s) => s.category_id === c.id).map((s) => ({
@@ -728,6 +732,7 @@ app.get("/healthz", async (req, res) => {
 });
 
 accessRoutes(app, { HttpError, bad, id, text });
+profiles.routes(app, { HttpError, bad, id });
 money.routes(app, { HttpError, bad, allow, id, text, cents, date });
 
 /* ---------------- web app ---------------- */
@@ -756,6 +761,8 @@ const seasonAssets = {
     : {},
 };
 const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
+  .replace('href="/squad.css"', `href="/squad.css?v=${version("squad.css")}"`)
+  .replace('href="/profiles.css"', `href="/profiles.css?v=${version("profiles.css")}"`)
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
   .replace('href="/styles.css"', `href="/styles.css?v=${version("styles.css")}"`)
   .replace("__MANAGE_V__", version("manage.js"))
@@ -807,6 +814,7 @@ followups.start();
 stale.start();
 wrapped.start();
 seasons.start();
+announce.start(); // one-time announcements: nothing is enabled until announce-config.js says so
 delivery.start();
 // A redeploy stops this server: finish the notification being sent and send any still in their one-minute hold.
 // (Railway waits RAILWAY_DEPLOYMENT_DRAINING_SECONDS between SIGTERM and SIGKILL; 0 unless set. delivery.js copes

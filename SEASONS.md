@@ -1,5 +1,9 @@
 # Seasonal themes
 
+**Both themes are switched off** (December 25, 2026: `enabled: false` on `christmas` and `newyear` in
+`server/season-config.js`), so the site keeps its regular design and neither New Year's notification goes out. What
+follows is how they work when on; the tests, `check:seasons` and `preview:season` switch them on for themselves.
+
 The site has two seasonal themes and one seasonal event. All three switch on and off by themselves, at midnight in
 Indianapolis by the **server's** clock, with no deploy and no reload for anyone.
 
