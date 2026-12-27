@@ -505,3 +505,12 @@ do $$ begin
     update extras set packages = true, tags = true, returns = true;
   end if;
 end $$;
+-- Each person's own list of tags (server/tags.js). No row: the starting tags are on it, and so are ones made before lists
+-- were personal (tags.person is null); a tag someone made since is only on its maker's.
+alter table tags add column if not exists person text;
+create table if not exists tag_lists (
+  person text not null,
+  tag_id int not null references tags(id) on delete cascade,
+  has    boolean not null,
+  primary key (person, tag_id)
+);

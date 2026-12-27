@@ -102,7 +102,7 @@ window.Extras = (() => {
   const hasTag = (o, v) => (byOrder.get(o.id) || []).some(t => `tag-${t.id}` === v);
   const matches = (o, set) => byOrder.size > 0 && [...set].some(v => KEY.test(v) && hasTag(o, v));
   const tagLabel = v => { const t = tagList.find(x => `tag-${x.id}` === v); return t ? `<i class="fdot" style="--g:${t.color}"></i>${esc(t.name)}` : ""; };
-  const filterItems = (count, on) => tagList.length ? [{ sep: "Tags" }, ...filterKeys().map(v => ({ v, label: tagLabel(v), n: count(o => hasTag(o, v)), on: on.has(v) }))] : [];
+  const filterItems = (count, on) => tagList.length ? [{ sep: "Tags" }, ...tagList.map(t => { const v = `tag-${t.id}`; return { v, label: tagLabel(v), n: count(o => hasTag(o, v)), on: on.has(v), mine: t.mine }; }).filter(x => x.mine || x.n || x.on)] : [];
 
   function render() {
     let b = $("#pkPill");
@@ -119,8 +119,8 @@ window.Extras = (() => {
   /* ---------------- the order sheet ---------------- */
   // Still on its way: the tags and the return window are each one small button until it's tapped
   const coming = o => ["ordered", "shipped"].includes(o.status);
-  let sheetOrder = null, naming = false, tagsOpen = false, windowOpen = false;
-  function order(o) { sheetOrder = o ? o.id : null; naming = tagsOpen = windowOpen = false; drawOrder(); }
+  let sheetOrder = null, tagsOpen = false, windowOpen = false;
+  function order(o) { sheetOrder = o ? o.id : null; tagsOpen = windowOpen = false; drawOrder(); }
   function drawOrder() {
     const box = $("#exOrder"), o = sheetOrder && orderById(sheetOrder);
     const small = o && st.tags && coming(o) && !tagsOpen, chip = o && st.returns ? windowChip(o) : "";
@@ -128,19 +128,16 @@ window.Extras = (() => {
     box.hidden = !o || !(st.packages || st.tags || ret);
     if (box.hidden) { box.innerHTML = ""; return; }
     const mine = byOrder.get(o.id) || [];
-    const tags = (small ? tagList.filter(t => mine.some(x => x.id === t.id)) : tagList).map(t => {
+    const tags = tagList.filter(t => (t.mine && !small) || mine.some(x => x.id === t.id)).map(t => {
       const on = mine.find(x => x.id === t.id), n = on && tagDays(on);
-      const chip = `<button type="button" class="tg${on ? " on" : ""}" style="--c:${t.color}" data-tag="${t.id}" aria-pressed="${!!on}"><i></i>${esc(t.name)}${on ? `<small>${n ? dlabel(n) : "today"}</small>` : ""}</button>`;
-      return naming && t.own ? `<span style="display:inline-flex">${chip}<button type="button" class="tg-x" data-untag="${t.id}" aria-label="Remove the ${esc(t.name)} tag" title="Remove this tag">${X(12)}</button></span>` : chip;
+      return `<button type="button" class="tg${on ? " on" : ""}" style="--c:${t.color}" data-tag="${t.id}" aria-pressed="${!!on}"><i></i>${esc(t.name)}${on ? `<small>${n ? dlabel(n) : "today"}</small>` : ""}</button>`;
     }).join("");
     const list = sorted(onOrder.get(o.id) || []).map(p => {
       const back = p.dir === "out", [a, b] = says(p), r = remindOn(p);
       return `<button type="button" class="frow pk-row" style="--c:${color(p)}" data-pk="${p.id}"><span class="pk-ic">${icon(p, 17)}</span>
         <span class="pk-x"><b>${back ? "Return" : "To you"} · ${p.delivered ? `delivered ${short(p.delivered)}` : esc(a.toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun), .*/, () => a))}</b><small>${[esc(p.carrier || p.n), !p.delivered && b, r && r >= TODAY && `reminder ${longDate(r)}`].filter(Boolean).join(" · ")}</small></span>${CH}</button>`; }).join("");
     box.innerHTML = ret + (small ? `${tags ? `<div class="flabel">Tags</div>` : ""}<div class="tags${tags ? "" : " ex-line"}" role="group" aria-label="Tags">${tags}<button type="button" class="tg new" data-tagsopen>+ Add tag</button>${chip}</div>`
-      : st.tags ? `<div class="flabel">Tags</div><div class="tags" role="group" aria-label="Tags">${tags}${naming
-      ? `<span class="tg form"><input id="tgName" maxlength="24" placeholder="New tag" aria-label="New tag" enterkeyhint="done" autocomplete="off"><button type="button" data-tagadd>Add</button></span>`
-      : `<button type="button" class="tg new" data-tagnew>+ New tag</button>`}</div>` : "")
+      : st.tags ? `<div class="flabel">Tags</div><div class="tags" role="group" aria-label="Tags">${tags}<button type="button" class="tg new" data-tagedit>Edit tags</button></div>` : "")
       + (st.packages ? `<div class="flabel">Packages</div><div class="fgroup">${list}<button type="button" class="frow pk-row pk-add slim" data-pkadd>+ Add tracking number</button></div>` : "");
   }
   // Before it arrives: pick the window early, or see the one it will start with
@@ -182,32 +179,16 @@ window.Extras = (() => {
   // One at a time, in the order tapped; then the row and the sheet show what the server has
   let line = Promise.resolve();
   const change = fn => line = line.then(async () => {
-    const typed = $("#tgName")?.value;
     try { await fn(); await refresh(); } catch (err) { toast(err.message, "error"); }
-    drawOrder(); if (naming && typed) { $("#tgName").value = typed; $("#tgName").focus(); }
+    drawOrder();
   });
-  async function addTag() {
-    const name = $("#tgName").value.trim(); if (!name) return $("#tgName").focus();
-    const o = sheetOrder;
-    await change(async () => {
-      const t = await api("POST", "/api/tags", { name });
-      naming = false;
-      await api("PUT", `/api/orders/${o}/tags/${t.id}`);
-    });
-  }
   $("#exOrder").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset, o = sheetOrder;
     if (d.tag) change(() => api(b.getAttribute("aria-pressed") === "true" ? "DELETE" : "PUT", `/api/orders/${o}/tags/${d.tag}`)).then(() => $(`#exOrder [data-tag="${d.tag}"]`)?.focus({ preventScroll: true }));
-    else if ("tagsopen" in d) { tagsOpen = true; drawOrder(); $("#exOrder .tg[data-tag]:not(.on), #exOrder [data-tagnew]")?.focus({ preventScroll: true }); }
+    else if ("tagsopen" in d) { tagsOpen = true; drawOrder(); $("#exOrder .tg[data-tag]:not(.on), #exOrder [data-tagedit]")?.focus({ preventScroll: true }); }
     else if ("retopen" in d) { windowOpen = true; drawOrder(); $("#exOrder [data-ret]")?.focus({ preventScroll: true }); }
-    else if ("tagnew" in d) { naming = true; drawOrder(); $("#tgName").focus(); }
-    else if ("tagadd" in d) addTag();
-    else if (d.untag) {
-      const t = tagList.find(x => x.id === +d.untag), n = [...byOrder.values()].filter(l => l.some(x => x.id === t.id)).length;
-      askConfirm({ title: `Remove “${t.name}”?`, ok: "Remove", html: n ? `It comes off ${nOrders(n)}, for everyone.` : "Nobody will see it any more.",
-        onOk: async () => { await change(() => api("DELETE", `/api/tags/${t.id}`)); } });
-    }
+    else if ("tagedit" in d) open({ kind: "tags" });
     // Picked early: the window folds back into its button, now with the days on it
     else if (d.ret) change(async () => { await api("PUT", `/api/orders/${o}/return`, { days: +d.ret, tz: DEVICE_TZ }); windowOpen = false; }).then(() => $("#exOrder [data-retopen]")?.focus({ preventScroll: true }));
     else if (d.retsent) change(() => api("PUT", `/api/orders/${o}/return`, { sent: d.retsent === "true", tz: DEVICE_TZ }));
@@ -215,15 +196,10 @@ window.Extras = (() => {
     else if (d.pk) open({ kind: "one", id: +d.pk });
     else if ("pkadd" in d) openAdd("", o);
   });
-  // Enter names the tag; it must not save the order
-  $("#exOrder").addEventListener("keydown", e => {
-    if (e.target.id === "retDay" && e.key === "Enter") e.preventDefault();
-    if (e.target.id !== "tgName") return;
-    if (e.key === "Enter") { e.preventDefault(); addTag(); }
-    if (e.key === "Escape") { e.stopPropagation(); naming = false; drawOrder(); }
-  });
+  // Enter in the date must not save the order
+  $("#exOrder").addEventListener("keydown", e => { if (e.target.id === "retDay" && e.key === "Enter") e.preventDefault(); });
 
-  /* ---------------- the packages sheets ---------------- */
+  /* ---------------- the packages and tags sheets ---------------- */
   // One backdrop with a stack: the list, then one package or the add form on top. Closing goes one step back.
   const stack = []; let bg = null, wait = 0, returnTo = null;
   function backdrop() {
@@ -233,7 +209,7 @@ window.Extras = (() => {
     document.body.append(bg);
     bg.addEventListener("mousedown", e => { if (e.target === bg) back(); });
     bg.addEventListener("click", onClick); bg.addEventListener("change", onChange); bg.addEventListener("input", onInput);
-    bg.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("#pkNew")) openAdd(e.target.value); else if (e.key === "Enter" && e.target.matches("#pkNum, #pkNoteNew")) add(); else if (e.key === "Enter" && e.target.matches("#pkNote")) e.target.blur(); });
+    bg.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "etNew") newTag(); else if (e.key === "Enter" && e.target.matches("#pkNew")) openAdd(e.target.value); else if (e.key === "Enter" && e.target.matches("#pkNum, #pkNoteNew")) add(); else if (e.key === "Enter" && e.target.matches("#pkNote")) e.target.blur(); });
     return bg;
   }
   const top = () => stack.at(-1), sheetEl = () => backdrop().firstElementChild;
@@ -244,7 +220,7 @@ window.Extras = (() => {
   function watch(n = 0) {
     clearTimeout(wait);
     if (!stack.length || n > 30 || !pkgs.some(p => p.checking)) return;
-    wait = setTimeout(async () => { try { if (await loadState()) { renderAll(); drawOrder(); if (top() && top().kind !== "add" && document.activeElement?.id !== "pkNote" && document.activeElement?.id !== "pkNew") draw(); } } catch (e) {} watch(n + 1); }, 4000);
+    wait = setTimeout(async () => { try { if (await loadState()) { renderAll(); drawOrder(); if (top() && top().kind !== "add" && document.activeElement?.id !== "pkNote" && !["pkNew", "etNew"].includes(document.activeElement?.id)) draw(); } } catch (e) {} watch(n + 1); }, 4000);
   }
 
   const head = (t, s) => `<div class="sheet-head"><div><h3 id="exTitle">${t}</h3><p class="sheet-sub">${s}</p></div><button type="button" class="icon-btn" data-x aria-label="${stack.length > 1 ? "Back" : "Close"}">${svg('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>', 12)}</button></div>`;
@@ -254,7 +230,7 @@ window.Extras = (() => {
 
   function draw(fresh) {
     const s = top(), el = sheetEl(), y = el.scrollTop;
-    el.innerHTML = s.kind === "list" ? listHtml(s) : s.kind === "add" ? addHtml(s) : oneHtml(s);
+    el.innerHTML = s.kind === "list" ? listHtml(s) : s.kind === "add" ? addHtml(s) : s.kind === "tags" ? tagsHtml() : oneHtml(s);
     el.scrollTop = fresh ? 0 : y;
   }
   const pkRow = p => {
@@ -271,6 +247,31 @@ window.Extras = (() => {
       + (pkgs.length ? "" : `<div class="pk-none"><b>No packages yet</b>Paste a tracking number to follow it, coming or going back.</div>`)
       + (done.length ? `<div class="flabel">Finished</div>${s.done ? `<div class="pk-list">` : `<div class="fgroup">`}<button type="button" class="frow pk-row slim" data-done aria-expanded="${!!s.done}"><span class="pk-x">${done.length} package${done.length === 1 ? "" : "s"}</span>${CH}</button>${s.done ? done.map(pkRow).join("") : ""}</div>` : "")
       + (st.live ? "" : `<p class="push-hint">Live tracking isn't set up yet, so these don't update by themselves. Open one to mark it delivered.</p>`);
+  }
+
+  /* your own list of tags */
+  function tagsHtml() {
+    const yours = tagList.filter(t => t.mine), more = tagList.filter(t => !t.mine), me = remember("me");
+    const row = (t, end) => `<div class="et" style="--c:${t.color}"><i></i><span>${esc(t.name)}${!t.mine && t.by && t.by !== me ? `<small>made by ${esc(t.by)}</small>` : ""}</span>${end}</div>`;
+    return head("Edit tags", "Only changes your own list")
+      + `<div class="pk-in"><input id="etNew" placeholder="New tag" aria-label="New tag" maxlength="24" autocomplete="off" enterkeyhint="done"><button type="button" class="btn btn-primary" data-etnew>Add</button></div><p class="add-error" id="etError" role="alert"></p>`
+      + (yours.length ? `<div class="flabel">Your tags</div><div class="pk-list">${yours.map(t => row(t, `<button type="button" class="et-x" data-etoff="${t.id}" aria-label="Remove ${esc(t.name)}">${X(14)}</button>`)).join("")}</div>` : "")
+      + (more.length ? `<div class="flabel">Add to yours</div><div class="pk-list">${more.map(t => row(t, `<button type="button" class="et-a" data-eton="${t.id}" aria-label="Add ${esc(t.name)}">Add</button>`)).join("")}</div>` : "")
+      + `<p class="push-hint">Removing a tag only takes it off your list. Orders that already have it keep it.</p>`;
+  }
+  // What's typed stays through a change; at: which button to land on, so a keyboard keeps its place
+  async function tagChange(fn, at) {
+    let bad = "";
+    await (line = line.then(async () => { try { await fn(); } catch (e) { bad = e.message; } await refresh().catch(() => {}); }));
+    drawOrder(); if (top()?.kind !== "tags") return !bad;
+    const typed = $("#etNew").value; draw(); $("#etNew").value = typed; $("#etError").textContent = bad;
+    if (at) { const l = sheetEl().querySelectorAll("[data-etoff], [data-eton]"); l[Math.min(at.i, l.length - 1)]?.focus({ preventScroll: true }); }
+    return !bad;
+  }
+  async function newTag() {
+    const name = $("#etNew").value.trim(); if (!name) return $("#etNew").focus();
+    const ok = await tagChange(() => api("POST", "/api/tags", { name }));
+    const el = $("#etNew"); if (el) { if (ok) el.value = ""; el.focus({ preventScroll: true }); }
   }
 
   /* add one */
@@ -372,6 +373,8 @@ window.Extras = (() => {
     const s = top(), d = b.dataset;
     if ("x" in d) back();
     else if ("new" in d) openAdd($("#pkNew").value);
+    else if ("etnew" in d) newTag();
+    else if (d.etoff || d.eton) { const at = { i: [...sheetEl().querySelectorAll("[data-etoff], [data-eton]")].indexOf(b) }; tagChange(() => api(d.etoff ? "DELETE" : "PUT", `/api/tags/${d.etoff || d.eton}`), at); }
     else if (d.pk) open({ kind: "one", id: +d.pk });
     else if ("done" in d) { s.done = !s.done; draw(); sheetEl().querySelector("[data-done]").focus({ preventScroll: true }); }
     else if (d.dir) { if (s.remind === (s.dir === "out" ? 7 : null)) s.remind = d.dir === "out" ? 7 : null; s.dir = d.dir; draw(); }

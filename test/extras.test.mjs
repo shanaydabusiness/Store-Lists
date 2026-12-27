@@ -73,10 +73,6 @@ test("tags: shared by everyone who has them on, invisible to the rest", async ()
   assert.deepEqual(await state("Theo"), before, "someone without Tags gets exactly what they got before");
   await call("Theo", "PUT", "/api/extras", { tags: true });
   assert.deepEqual((await extras("Theo")).tagged.map((t) => [t.order, t.tag]), [[order, tagList[3].id]]);
-  const mine = await call("Theo", "POST", "/api/tags", { name: "Called" });
-  assert.equal(mine.status, 201); assert.equal((await call("Maya", "POST", "/api/tags", { name: "called" })).status, 409);
-  await call("Maya", "DELETE", `/api/tags/${mine.json.id}`); await call("Maya", "DELETE", `/api/tags/${tagList[0].id}`);
-  assert.equal((await extras("Maya")).tagList.length, 5, "one people made can go; a built-in one stays");
   await call("Maya", "DELETE", `/api/orders/${order}`); assert.equal((await extras("Maya")).tagged.length, 0, "a deleted order's tags hide with it");
   await call("Maya", "POST", `/api/orders/${order}/restore`); assert.equal((await extras("Maya")).tagged.length, 1);
 });
@@ -160,4 +156,29 @@ test("the month's packages used up: it says so, and can be marked delivered by h
   assert.equal((await call("Maya", "PATCH", `/api/packages/${id}`, { delivered: "2999-01-01" })).status, 400);
   await call("Maya", "PATCH", `/api/packages/${id}`, { delivered: null }); assert.equal((await get()).delivered, undefined);
   assert.equal((await call("Maya", "DELETE", `/api/packages/${id}`)).status, 200); assert.equal(await get(), undefined);
+});
+
+test("each person's list of tags is their own; a tag on an order still shows for everyone", async () => {
+  for (const p of ["Maya", "Theo"]) await call(p, "PUT", "/api/extras", { tags: true });
+  const list = async (who) => (await extras(who)).tagList.filter((t) => t.mine).map((t) => t.name), five = await list("Maya");
+  const order = (await state("Maya")).orders[1].id, add = (who, name) => call(who, "POST", "/api/tags", { name });
+  const made = await add("Theo", "Completed"), id = made.json.id; assert.equal(made.status, 201);
+  assert.deepEqual([await list("Theo"), await list("Maya")], [[...five, "Completed"], five]);
+  await call("Theo", "PUT", `/api/orders/${order}/tags/${id}`);
+  const maya = await extras("Maya"); assert.ok(maya.tagged.some((t) => t.order === order && t.tag === id));
+  assert.deepEqual(maya.tagList.filter((t) => !t.mine).map((t) => [t.name, t.by]), [["Completed", "Theo"]]);
+  // a starting tag can go too, for that person only, and come back
+  const first = maya.tagList[0].id;
+  await call("Maya", "DELETE", `/api/tags/${first}`); assert.deepEqual(await list("Maya"), five.slice(1)); assert.ok((await list("Theo")).includes(five[0]));
+  await call("Maya", "PUT", `/api/tags/${first}`); assert.deepEqual(await list("Maya"), five);
+  // the same name is the same tag
+  assert.equal((await add("Maya", "completed")).json.id, id); assert.equal((await add("Maya", "COMPLETED")).status, 409);
+  await call("Theo", "DELETE", `/api/tags/${id}`); assert.ok((await list("Maya")).includes("Completed")); assert.ok(!(await list("Theo")).includes("Completed"));
+  await call("Maya", "DELETE", `/api/tags/${id}`);
+  const all = async () => (await extras("Maya")).tagList.length;
+  assert.equal(await all(), 6, "still on an order, so it's kept"); assert.ok((await extras("Theo")).tagged.some((t) => t.tag === id));
+  await call("Theo", "DELETE", `/api/orders/${order}/tags/${id}`);
+  await add("Theo", "Oops"); assert.equal(await all(), 7); const oops = (await extras("Theo")).tagList.at(-1).id;
+  await call("Theo", "DELETE", `/api/tags/${oops}`); assert.equal(await all(), 6, "on nobody's list and no order: gone for good");
+  assert.equal((await call("Maya", "PUT", "/api/tags/999999")).status, 404);
 });

@@ -16,7 +16,7 @@ export async function on(person) {
 // For /api/state: which are on, and the data of those only.
 export async function see(person) {
   const has = await on(person);
-  const [p, t, r] = await Promise.all([has.packages ? packages.list(person) : null, has.tags ? tags.list() : null, has.returns ? returns.list() : null]);
+  const [p, t, r] = await Promise.all([has.packages ? packages.list(person) : null, has.tags ? tags.list(person) : null, has.returns ? returns.list() : null]);
   return { ...has, ...(p || {}), ...(t || {}), ...(r || {}) };
 }
 

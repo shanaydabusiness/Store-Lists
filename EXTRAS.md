@@ -24,7 +24,9 @@ reminder goes out as usual.
   minutes, then every 10, then every 30 for the first day.
 - **Checks:** every 2 to 3 hours on the way, every 30 minutes once it's out for delivery. Never after delivery.
 - **Finished:** two days after delivery (or after its reminder) a package moves to Finished and leaves the order's row.
-- **Tags** are shared by everyone with Tags on. People can add their own and remove those; the first five stay.
+- **Tags** on an order are seen by everyone with Tags on. The list to pick from is each person's own ("Edit tags"): a tag
+  someone makes is only on their list, and others can add it to theirs. Taking one off a list leaves it on orders. A tag
+  that's on nobody's list and no order is deleted, except the five starting ones.
 - **Return deadlines** count from the day an order was delivered, or to a day picked by hand. Reminders go out at 9 AM, 7
   and 2 days before, to who set it. The label turns amber for the last 3 days. Sent back, Kept and Failed end it.
 - **Before it arrives** (Ordered or Shipped) the order sheet has two small buttons, "+ Add tag" and "+ Return window".
