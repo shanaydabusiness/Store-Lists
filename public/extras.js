@@ -34,6 +34,8 @@ window.Extras = (() => {
   const finished = p => !!p.delivered && [p.delivered, remindOn(p) || ""].sort().at(-1) < plus(TODAY, -1);
   const lastScan = p => p.events[0]?.at.slice(0, 10);
   const quiet = p => days(lastScan(p) || iso(new Date(p.added)), TODAY);
+  // Added in the last day and the tracking service has nothing yet, even if the carrier does
+  const fresh = p => !p.events.length && Date.now() - p.added < 864e5;
   // The same rules as the alert (server/packages.js trouble())
   function trouble(p) {
     if (p.delivered || p.checking || p.problem || !st.live) return "";
@@ -59,7 +61,7 @@ window.Extras = (() => {
     if (p.state === "out") return ["Today", "out for delivery", ""];
     if (p.checking) return ["Looking…", "", ""];
     if (!st.live || p.problem) return ["Added", short(iso(new Date(p.added))), ""];
-    return [p.state === "moving" ? "Moving" : "Waiting", p.state === "moving" ? "no date yet" : p.state === "label" ? "for pickup" : "for a scan", ""];
+    return [p.state === "moving" ? "Moving" : "Waiting", p.state === "moving" ? "no date yet" : p.state === "label" ? "for pickup" : fresh(p) ? "checking again soon" : "for a scan", ""];
   }
   const rank = p => ["problem", "stuck", "late"].includes(trouble(p)) ? 0 : p.delivered ? 2 : 1;
   const sorted = l => [...l].sort((a, b) => rank(a) - rank(b) || (a.eta || "9").localeCompare(b.eta || "9") || b.id - a.id);
@@ -324,6 +326,7 @@ window.Extras = (() => {
       : p.eta ? [p.eta === TODAY || p.eta === plus(TODAY, 1) ? relDay(p.eta) : full(p.eta), `Estimated arrival${p.etaBy ? `, by ${at(p.etaBy)}` : ""}`, ""]
       : p.checking ? ["Looking it up…", "The first look can take a minute", ""]
       : unseen ? ["Not tracked live", PROBLEM[p.problem] || "Live tracking isn't set up yet. You can mark it delivered yourself.", ""]
+      : p.state === "pending" && fresh(p) ? ["Waiting", "No tracking details yet. They can take a while to come through, so it keeps checking.", ""]
       : [a, b[0].toUpperCase() + b.slice(1), ""];
     const n = stage(p), when = d => d ? short(d) : "—", rOn = remindOn(p);
     const steps = [["Label", p.steps.label], ["Moving", p.steps.moving], ["Out", p.steps.out], ["Delivered", p.delivered]];

@@ -20,6 +20,8 @@ reminder goes out as usual.
 - **Who gets its alerts:** only the person who added it, each one once, and only while they have Packages on.
 - **Late or stuck:** past its date, no scans for 5 days, or the carrier reports a problem. Sent between 9 AM and 9 PM.
 - **Reminders** go out at 9 AM, 3 to 30 days after delivery.
+- **Just added:** Ship24 often has nothing for a new number at first, even when the carrier does. It's asked again every 2
+  minutes, then every 10, then every 30 for the first day.
 - **Checks:** every 2 to 3 hours on the way, every 30 minutes once it's out for delivery. Never after delivery.
 - **Finished:** two days after delivery (or after its reminder) a package moves to Finished and leaves the order's row.
 - **Tags** are shared by everyone with Tags on. People can add their own and remove those; the first five stay.

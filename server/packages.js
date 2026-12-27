@@ -19,6 +19,8 @@ export const STUCK_DAYS = 5;              // no scans for this long
 const A_DAY = 50;                         // new packages per person, a day
 const MIN = 60_000, HOUR = 60 * MIN;
 const EVERY = { pending: 3 * HOUR, label: 3 * HOUR, moving: 2 * HOUR, out: 30 * MIN, attempt: HOUR, pickup: 3 * HOUR, problem: 6 * HOUR };
+// Just added and nothing came back yet: the tracking service is often still fetching it from the carrier, so ask again soon
+const soon = (age) => (age < 10 * MIN ? 2 * MIN : age < HOUR ? 10 * MIN : age < 24 * HOUR ? 30 * MIN : EVERY.pending);
 const RETRY_WINDOW_MS = HOUR;
 
 const addDays = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -69,7 +71,8 @@ async function lookUp(id, now, look) {
   const deliveredOn = r.state === "delivered" ? r.deliveredOn || here : null;
   // Delivered: nothing more to look for. A number with no news for two months is left alone too.
   const last = r.events[0]?.at.slice(0, 10) || new Date(p.created_at).toISOString().slice(0, 10);
-  const next = deliveredOn || daysApart(last, here) > 60 ? null : new Date(+now + EVERY[r.state]);
+  const next = deliveredOn || daysApart(last, here) > 60 ? null
+    : new Date(+now + (r.state === "pending" && !r.events.length ? soon(+now - +new Date(p.created_at)) : EVERY[r.state]));
   const { rows: [saved] } = await query(`update packages set tracker_id = coalesce($2, tracker_id), state = $3, events = $4, eta_on = $5, eta_by = $6,
       delivered_on = $7, delivered_at = $8, carrier = case when $9 <> '' then $9 else carrier end, problem = null, checked_at = $10, next_at = $11
     where id = $1 and not manual returning *`,
@@ -160,7 +163,9 @@ export async function check(now = new Date(), { send = push.attempt, look = trac
 }
 export function start() {
   const tick = () => check().catch((e) => console.error("Package check failed:", e));
-  tick();
+  // New ones still without any news don't wait out a longer turn across a restart
+  query(`update packages set next_at = now() where next_at > now() and state = 'pending' and events = '[]' and not manual and problem is null and created_at > now() - interval '1 day'`)
+    .catch((e) => console.error("Package catch-up failed:", e)).then(tick);
   setInterval(tick, MIN).unref?.();
 }
 

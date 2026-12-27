@@ -135,3 +135,11 @@ test("a failed look is tried again later and keeps what was known; a tracker tha
   assert.equal(looks.length, 2); let p = await get(id); assert.equal(p.state, "moving"); assert.equal(p.problem, null); assert.equal(p.tracker_id, "t1");
   says = new tracking.TrackingError("gone"); await run(AT("2026-12-20", "13:11")); assert.equal((await get(id)).tracker_id, null);
 });
+
+test("just added and the service has nothing yet: asked again in minutes, easing off; once there's a scan, the usual pace", async () => {
+  const id = await add(), wait = async (d, hm) => { await query("update packages set next_at = $1", [AT(d, hm)]); await run(AT(d, hm)); return (+(await get(id)).next_at - +AT(d, hm)) / 60000; };
+  says = { state: "pending" };
+  assert.deepEqual([await wait("2026-12-20", "10:00"), await wait("2026-12-20", "10:09"), await wait("2026-12-20", "10:30"), await wait("2026-12-20", "15:00"), await wait("2026-12-21", "11:00")], [2, 2, 10, 30, 180]);
+  says = { state: "attempt", events: [EV("attempt", "2026-12-20T13:32")] };
+  assert.equal(await wait("2026-12-20", "10:05"), 60); assert.equal((await get(id)).state, "attempt");
+});
