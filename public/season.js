@@ -99,12 +99,15 @@
   const xmasLoaded = document.documentElement.classList.contains("xmas");
 
   // ---------- New Year's: comes and goes in place ----------
+  const tabIcon = (f) => { const l = document.querySelector('link[rel="icon"]'); if (l) l.href = f; };
   function nyLoad() {
     if (document.getElementById("ny-css") || !nyAssets["newyear.js"]) return;
+    tabIcon("/icon-gold.svg");
     const l = document.createElement("link"); l.rel = "stylesheet"; l.id = "ny-css"; l.href = nyUrl("newyear.css"); document.head.appendChild(l);
     const s = document.createElement("script"); s.id = "ny-js"; s.src = nyUrl("newyear.js"); document.head.appendChild(s);
   }
   function nyUnload() {
+    tabIcon("/icon.svg");
     try { window.NewYear && window.NewYear.stop(); } catch (e) {}
     document.querySelectorAll("#ny-css, #ny-js").forEach((e) => e.remove());
     try { delete window.NewYear; } catch (e) { window.NewYear = undefined; }

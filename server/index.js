@@ -60,7 +60,7 @@ app.use("/api", (req, res, next) => {
 const joinPage = () => fs.readFileSync(path.join(here, "..", "public", "join.html"), "utf8");
 const sendJoin = (res, status = 200) => res.status(status)
   .set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" }).send(joinPage());
-const OPEN_FILES = new Set(["/join", "/join.js", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png",
+const OPEN_FILES = new Set(["/icon-gold.svg", "/icon-gold-192.png", "/join", "/join.js", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png",
   "/icon-maskable-512.png", "/apple-touch-icon.png", "/og.jpg", "/sw.js", "/healthz", "/favicon.ico"]);
 const OPEN_API = /^\/api\/auth\/(status|invite|invite\/accept|code\/redeem|recover)$/;
 app.use((req, res, next) => {

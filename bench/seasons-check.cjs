@@ -69,7 +69,7 @@ const state = (page) => page.evaluate(() => {
   const h = document.documentElement, q = (s) => !!document.querySelector(s);
   return {
     xmas: h.classList.contains("xmas"), ny: h.classList.contains("ny"), xmasFiles: q('link[href*="/xmas/"], script[src*="/xmas/"]'),
-    nyFiles: q("#ny-css, #ny-js"), wrapped: q("#wrBanner, #wrappedConfig, #wr-css"), today: document.getElementById("today")?.textContent || "",
+    nyFiles: q("#ny-css, #ny-js"), tab: document.querySelector('link[rel="icon"]').getAttribute("href"), wrapped: q("#wrBanner, #wrappedConfig, #wr-css"), today: document.getElementById("today")?.textContent || "",
     count: document.querySelector(".ny-count")?.textContent || "", big: document.querySelector(".ny-big .n")?.textContent || "",
     pill: q(".ny-final"), cel: q(".ny-cel"), card: q(".ny-card"), decor: q(".ny-sky, .ny-head, .ny-card, .ny-final, .ny-big, .ny-cel, .ny-count, [data-ny]"),
     seen: localStorage.getItem("ny-2027-celebrated"), phase: window.NewYear ? window.NewYear.phase : null,
@@ -370,6 +370,7 @@ const CHECKS = {
       await sleep(1000);
       let s = await state(a.page);
       check("Jan 4 11:59 PM, Christmas set to On: New Year's, not Christmas", s.ny && !s.xmas && !s.xmasFiles && /Welcome to 2027/.test(s.today));
+      check("Jan 4: the browser tab's icon is gold", s.tab === "/icon-gold.svg", s.tab);
       check("The old Christmas: On choice is forgotten", (await a.page.evaluate(() => localStorage.getItem("xmas-theme"))) === null);
       await a.page.click("#brandBtn"); await a.page.waitForSelector("#pushBackdrop.open");
       const loads = a.loads(), before = await a.page.evaluate(() => document.getElementById("today").textContent);
@@ -378,6 +379,7 @@ const CHECKS = {
       await a.page.click("#pushClose"); await sleep(2500);
       s = await state(a.page);
       check("Jan 5: every New Year's decoration, countdown and file is gone, in place", !s.ny && !s.nyFiles && !s.decor && !s.count && a.loads() === loads, s.today);
+      check("Jan 5: the browser tab's icon is the regular one", s.tab === "/icon.svg", s.tab);
       const own = await a.page.evaluate(() => new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
       check("Jan 5: the date line is the app's own again", s.today === own, `${before} → ${s.today}`);
       check("Jan 5: no Christmas, no Wrapped", !s.xmas && !s.xmasFiles && !s.wrapped);

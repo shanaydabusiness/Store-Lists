@@ -46,6 +46,10 @@ then the page comes back. **Skip** (or Escape) ends it. Never any sound.
 - **Reduce Motion:** no big numbers (the small pill), no fireworks or confetti; the words fade in and out over 4 s.
 - A page asleep since before midnight and woken after January 1 moves straight to "Welcome to 2027" without it.
 
+**Icons:** while it's on, the browser tab (`public/icon-gold.svg`) and notifications on Android and computers
+(`public/icon-gold-192.png`, added by `server/push.js` as each is sent) are gold. The installed app's icon stays the
+regular one: iPhones only change it by removing and adding the app again, and Chrome asks each person.
+
 **Per device** (logo → settings): New Year's theme **Automatic / Off**. Off shows the regular app on that device
 until it ends. While New Year's is on, the Christmas settings aren't shown.
 

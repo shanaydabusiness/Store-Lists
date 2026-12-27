@@ -8,7 +8,7 @@ self.addEventListener("push", (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || "Store Lists", {
     body: d.body || "",
-    icon: "/icon-192.png",
+    icon: d.icon || "/icon-192.png",
     tag: d.tag,
     renotify: Boolean(d.tag),
     data: { url: d.url || "/" },

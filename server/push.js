@@ -4,6 +4,7 @@
 import webpush from "web-push";
 import { query } from "./db.js";
 import { mayNotify } from "./auth.js";
+import { current } from "./season-config.js";
 
 // Stuck orders: how many days with no status change, and who gets them for anyone who doesn't (see stale.js)
 export const STALE_DAYS = Math.max(1, Math.round(Number(process.env.STALE_DAYS) || 7));
@@ -101,6 +102,9 @@ export async function sendToPerson(person, msg) {
 // Network errors that happen before anything reaches the push service: safe to try again.
 const NOT_SENT = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ENETUNREACH", "EHOSTUNREACH"]);
 
+// While New Year's is on, notifications carry the gold icon (iPhones always show the home screen's own).
+export const dressed = (msg, now = Date.now(), cfg) => (current(now, cfg) === "newyear" ? { ...msg, icon: "/icon-gold-192.png" } : msg);
+
 // One attempt to hand a message to a device's push service (Apple, Google, Mozilla, Microsoft). The outcome:
 //   accepted  the push service took it. That is not proof the phone showed it: the service delivers it when the
 //             phone is reachable (within TTL, 24 hours), and nothing tells us when or whether it did.
@@ -120,7 +124,7 @@ export async function attempt(s, msg) {
   try {
     const res = await webpush.sendNotification(
       { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-      JSON.stringify(msg),
+      JSON.stringify(dressed(msg)),
       { vapidDetails: { subject, publicKey, privateKey }, TTL: 24 * 3600, urgency: "normal", timeout: 10_000 });
     return { outcome: "accepted", status: res?.statusCode || 201 };
   } catch (err) {

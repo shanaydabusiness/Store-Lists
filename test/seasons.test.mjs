@@ -315,3 +315,15 @@ test("a notification switched off in the config never goes out", async () => {
   assert.deepEqual(await seasons.check(new Date("2026-12-26T12:00:00-05:00"), fakeSend, LIVE, cfg), { skipped: "nothing due" });
   assert.equal(sends.length, 0);
 });
+
+test("notifications carry the gold icon only while New Year's is on", async () => {
+  const { dressed } = await import("../server/push.js"), msg = { title: "Hi", tag: "t" };
+  const icon = (t, cfg) => dressed(msg, Date.parse(t), cfg).icon;
+  assert.equal(icon("2026-12-25T23:59:59-05:00"), undefined);
+  assert.equal(icon("2026-12-26T00:00:00-05:00"), "/icon-gold-192.png"); assert.equal(icon("2027-01-04T23:59:59-05:00"), "/icon-gold-192.png");
+  assert.equal(icon("2027-01-05T00:00:00-05:00"), undefined);
+  assert.equal(icon("2026-12-28T12:00:00-05:00", { ...SEASONS, newyear: { ...SEASONS.newyear, enabled: false } }), undefined);
+  assert.deepEqual(msg, { title: "Hi", tag: "t" });
+  assert.ok(fs.existsSync("public/icon-gold-192.png") && fs.existsSync("public/icon-gold.svg"));
+  assert.match(fs.readFileSync("public/sw.js", "utf8"), /icon: d\.icon \|\| "\/icon-192\.png"/);
+});
