@@ -1,15 +1,16 @@
-// Extras (Settings > Extras, EXTRAS.md): optional tools each person switches on for themselves. Off for everyone to
-// begin with. Their data goes only to people who have them on, so nobody else's pages change or grow.
+// Extras (Settings > Extras, EXTRAS.md): optional tools, on for everyone until a person switches one off for
+// themselves. Their data goes only to people who have them on.
 import { query } from "./db.js";
 import * as packages from "./packages.js";
 import * as tags from "./tags.js";
 import * as returns from "./returns.js";
 
-const OFF = { packages: false, tags: false, returns: false };
+const OFF = { packages: false, tags: false, returns: false }; // nobody picked on this device yet: nothing to show them
+const ON = { packages: true, tags: true, returns: true };
 export async function on(person) {
   if (!person) return OFF;
   const { rows: [r] } = await query("select packages, tags, returns from extras where person = $1", [person]);
-  return r ? { packages: r.packages, tags: r.tags, returns: r.returns } : OFF;
+  return r ? { packages: r.packages, tags: r.tags, returns: r.returns } : ON;
 }
 
 // For /api/state: which are on, and the data of those only.

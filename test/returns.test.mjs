@@ -66,3 +66,14 @@ test("marked delivered late: the reminder whose day already passed isn't sent, t
   await run("2027-01-01", "12:01"); assert.equal(sent.length, 0);
   await run("2027-01-03", "09:00"); assert.equal(sent.length, 1);
 });
+
+test("someone who never touched Extras gets reminders: they're on until switched off", async () => {
+  await query("delete from extras"); await run("2026-12-29", "10:00"); assert.equal(sent.length, 1);
+});
+
+test("the change to on for everyone happens once: a choice made after it stays", async () => {
+  await query("alter table extras drop column started_on"); await query("update extras set returns = false, tags = false");
+  await migrate(); assert.deepEqual((await query("select distinct packages, tags, returns from extras")).rows, [{ packages: true, tags: true, returns: true }]);
+  await query("update extras set tags = false"); await migrate();
+  assert.deepEqual((await query("select distinct packages, tags, returns from extras")).rows, [{ packages: true, tags: false, returns: true }]);
+});

@@ -1,4 +1,4 @@
-/* Store Lists · Extras (Settings › Extras, EXTRAS.md): packages, tags and return deadlines, each off until a person switches it on.
+/* Store Lists · Extras (Settings › Extras, EXTRAS.md): packages, tags and return deadlines, each on until a person switches it off.
 
    - Loaded after app.js and uses its data and helpers. With an extra off, its hooks return nothing, so the pages are
      exactly what they are without it (the server doesn't send its data either).

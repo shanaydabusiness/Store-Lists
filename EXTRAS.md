@@ -1,7 +1,8 @@
 # Extras: packages, tags and return deadlines
 
-Optional tools in Settings (tap the logo). All are off for everyone until they switch them on, each person for
-themselves. The server sends their data only to people who have them on, so nobody else's pages change.
+Optional tools in Settings (tap the logo). All are on for everyone, and each person can switch any of them off
+for themselves. The server sends their data only to people who have them on, so someone with one off doesn't see it at
+all. A device where nobody has picked a name yet shows none of them.
 
 ## Live tracking (needs a key)
 

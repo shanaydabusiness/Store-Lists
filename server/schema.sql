@@ -494,3 +494,14 @@ create table if not exists return_windows (
   days     int  not null,
   tz       text not null default 'UTC'
 );
+-- Extras are on for everyone unless a person switches one off (December 26, 2026; they started out off). Once, the first
+-- time this runs, everyone who already had a row gets all of them too; after that each person's own choice stays.
+alter table extras alter column packages set default true;
+alter table extras alter column tags set default true;
+alter table extras alter column returns set default true;
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'extras' and column_name = 'started_on') then
+    alter table extras add column started_on boolean not null default true;
+    update extras set packages = true, tags = true, returns = true;
+  end if;
+end $$;

@@ -17,6 +17,8 @@ const wrappedCfg = await import("../server/wrapped-config.js");
 // What the site ships with. Everything below tests the themes with their switches on, whether or not they are today.
 const SHIPPED = structuredClone(SEASONS);
 SEASONS.christmas.enabled = SEASONS.newyear.enabled = true;
+// The checks below follow the first notification on the theme's first day; this edition's really goes out a day later (checked below)
+Object.assign(SEASONS.newyear.notifications[0], { at: "2026-12-26T10:00:00-05:00", until: "2026-12-27T00:00:00-05:00" });
 wrappedCfg.WRAPPED.enabled = true;
 after(async () => { await close?.(); fs.rmSync(dir, { recursive: true, force: true }); });
 
@@ -26,19 +28,22 @@ const local = (ms, tz = SEASONS.timeZone) => new Intl.DateTimeFormat("en-CA", {
 }).format(ms).replace(",", "");
 const NY = SEASONS.newyear, XM = SEASONS.christmas;
 
-/* ---------------- as shipped: both themes off ---------------- */
+/* ---------------- as shipped: New Year's on, Christmas off ---------------- */
 
-test("both themes are switched off: the regular site at every moment, and no seasonal notification", () => {
+test("as shipped: New Year's from Dec 26 to Jan 5 and nothing else, its notifications at 10 AM on Dec 27 and Jan 1", () => {
   assert.equal(SHIPPED.christmas.enabled, false);
-  assert.equal(SHIPPED.newyear.enabled, false);
+  assert.equal(SHIPPED.newyear.enabled, true);
+  assert.deepEqual([SHIPPED.newyear.notifications[0].at, SHIPPED.newyear.notifications[0].until], ["2026-12-27T10:00:00-05:00", "2026-12-28T00:00:00-05:00"]);
   for (let t = T("2026-12-20T00:00:00-05:00"); t < T("2027-01-10T00:00:00-05:00"); t += 600e3) {
-    assert.equal(current(t, SHIPPED), null);
-    assert.deepEqual(seasons.due(t, SHIPPED), []);
+    assert.equal(current(t, SHIPPED), t >= T("2026-12-26T00:00:00-05:00") && t < T("2027-01-05T00:00:00-05:00") ? "newyear" : null);
+    const day = local(t).slice(0, 10), ten = local(t).slice(11) >= "10:00:00";
+    assert.deepEqual(seasons.due(t, SHIPPED).map((n) => n.id), ten && day === "2026-12-27" ? ["countdown"] : ten && day === "2027-01-01" ? ["happy"] : []);
   }
   const page = forPage(T("2026-12-31T12:00:00-05:00"), {}, SHIPPED);
   assert.equal(page.christmas, undefined);
-  assert.equal(page.newyear, undefined);
-  assert.notEqual(fingerprint(SHIPPED), fingerprint(SEASONS), "open pages hear of the switch");
+  assert.equal(page.newyear.year, 2027);
+  const off = structuredClone(SHIPPED); off.newyear.enabled = false;
+  assert.notEqual(fingerprint(SHIPPED), fingerprint(off), "open pages hear of the switch");
 });
 
 /* ---------------- the dates ---------------- */

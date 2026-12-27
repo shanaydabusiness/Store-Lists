@@ -1,8 +1,7 @@
 # Seasonal themes
 
-**Both themes are switched off** (December 25, 2026: `enabled: false` on `christmas` and `newyear` in
-`server/season-config.js`), so the site keeps its regular design and neither New Year's notification goes out. What
-follows is how they work when on; the tests, `check:seasons` and `preview:season` switch them on for themselves.
+**New Year's is switched on and Christmas is off** (`enabled` in `server/season-config.js`, December 26, 2026). What
+follows is how both work when on; the tests, `check:seasons` and `preview:season` switch them on for themselves.
 
 The site has two seasonal themes and one seasonal event. All three switch on and off by themselves, at midnight in
 Indianapolis by the **server's** clock, with no deploy and no reload for anyone.
@@ -87,7 +86,7 @@ Two, to every device with notifications on (whatever kinds it chose), set in `se
 
 | Key | Window (Indianapolis) | Title | Body | Tapping it |
 |---|---|---|---|---|
-| `newyear_2027_countdown` | Dec 26, 10:00 AM – midnight | 🥂 The countdown begins! | Christmas is over, but the celebrations aren't. Check out our new look as we count down to 2027. | opens the site |
+| `newyear_2027_countdown` | Dec 27, 10:00 AM – midnight | 🥂 The countdown begins! | Christmas is over, but the celebrations aren't. Check out our new look as we count down to 2027. | opens the site |
 | `newyear_2027_happy` | Jan 1, 10:00 AM – midnight | 🎉 Happy New Year, Squiggas! | New year, same questionable financial decisions. Here's to 2027. | opens the site; the celebration plays if this device hasn't seen it |
 
 - **Never early, never stale:** only between `at` and `until`. A server that's down all day sends nothing late.
@@ -108,7 +107,7 @@ Two, to every device with notifications on (whatever kinds it chose), set in `se
 - `SEASON_PUSH=off` on Railway stops them (takes effect on the next deploy or restart). `SEASON_PUSH=on` forces them
   on anywhere, for a deliberate test against real devices; never set it on a computer by accident.
 - **Check they're armed, without sending anything:** each deploy's log (Railway → the deployment → Deploy Logs)
-  starts with one line: `Seasonal notifications: on. newyear_2027_countdown Dec 26, 2026, 10:00 AM to Dec 27, 2026,
+  starts with one line: `Seasonal notifications: on. newyear_2027_countdown Dec 27, 2026, 10:00 AM to Dec 28, 2026,
   12:00 AM; newyear_2027_happy …`. If it says `off on this server`, the server isn't Railway's production
   environment or `SEASON_PUSH=off` is set. After Jan 1 ends there's no line.
 - Each pass that reaches new devices logs `Seasonal notification <key>: accepted for N of M new devices` (and how

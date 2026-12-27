@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What's new in Store Lists</title>
-<meta name="claude:search" content="A short, dark release notes page for the Store Lists shopping app. Newest first: Extras, optional package tracking, order tags and return deadlines (December 26, 2026), then Fits, outfit photos with where to buy each piece, then Store Lists 2.0, the Squad Update, with a dock on phones, a Squad page, custom profiles and a tidier Up Next (December 25, 2026), then stuck-order notifications, the Christmas theme, the order sheet and follow-up times, and the first updates, tracker and profiles. Each update has a card with a phone screenshot per feature.">
+<meta name="claude:search" content="A short, dark release notes page for the Store Lists shopping app. Newest first: Extras, optional package tracking, order tags and return deadlines, on for everyone, with a black and gold New Year's look (December 26, 2026), then Fits, outfit photos with where to buy each piece, then Store Lists 2.0, the Squad Update, with a dock on phones, a Squad page, custom profiles and a tidier Up Next (December 25, 2026), then stuck-order notifications, the Christmas theme, the order sheet and follow-up times, and the first updates, tracker and profiles. Each update has a card with a phone screenshot per feature.">
 <style>
   :root { color-scheme: dark; --bg: #111113; --surface: #1c1c1f; --line: rgba(255,255,255,.08); --text: #f5f5f7; --text-2: #a1a1a8; --text-3: #6e6e75; }
   * { box-sizing: border-box; min-width: 0; }
@@ -25,6 +25,10 @@
   .swap { color: #ffb340; font-weight: 700; }
   .one { margin-top: 16px; background: var(--surface); border-radius: 20px; padding: 16px 20px; color: var(--text-2); }
   .one b { color: var(--text); }
+  .wide { margin-top: 36px; grid-template-columns: minmax(0, 1fr) minmax(0, 390px); gap: 32px; align-items: center; padding: 28px; }
+  .cards + .wide { margin-top: 16px; }
+  .wide + .cards { margin-top: 16px; }
+  .wide .say { display: grid; gap: 14px; } .wide h2 { font-size: 28px; } .wide p { font-size: 18px; max-width: 40ch; }
   .cards.solo { grid-template-columns: minmax(0, 1fr); max-width: 360px; }
   .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 720px; }
   .earlier { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 20px; }
@@ -37,15 +41,25 @@
   .release h3 { margin: 0; font-size: 24px; letter-spacing: -.025em; }
   .release .when { color: var(--text-2); font-size: 15px; margin: 0 0 4px; }
   .release .cards { margin-top: 18px; }
-  @media (max-width: 860px) { .cards, .cards.two { grid-template-columns: minmax(0, 1fr); max-width: 460px; } main { padding: 36px 16px 48px; } }
+  @media (max-width: 860px) { .cards, .cards.two { grid-template-columns: minmax(0, 1fr); max-width: 460px; } main { padding: 36px 16px 48px; } .wide { grid-template-columns: minmax(0, 1fr); max-width: 460px; gap: 16px; padding: 22px; } .wide h2 { font-size: 24px; } .wide p { font-size: 16px; } }
 </style>
 </head>
 <body>
 <main>
   <p class="eyebrow">Store Lists · December 26, 2026</p>
   <h1>Extras</h1>
-  <p class="lede">Three new tools for keeping on top of orders. They're off until you want them.</p>
+  <p class="lede">Three new tools for keeping on top of orders. Plus a new look for New Year's.</p>
 
+  <article class="wide">
+    <div class="say">
+      <div class="head">
+        <div class="icon" style="background:linear-gradient(135deg,#30d158,#0a84ff)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.500" y="7" width="19" height="10" rx="5"/><circle cx="16.500" cy="12" r="2.200"/></svg></div>
+        <h2>They're already on</h2>
+      </div>
+      <p>Don't want one? <b>Tap the Store Lists logo</b> at the top, find <b>Extras</b>, and switch it off. It only changes what you see.</p>
+    </div>
+    <div class="shot"><img src="s-extras.png" alt="Extras in Settings with Packages, Tags and Return deadlines all switched on" width="780" height="620"></div>
+  </article>
   <div class="cards">
     <article>
       <div class="head">
@@ -72,7 +86,16 @@
       <div class="shot"><img src="s-returns.png" alt="An H&amp;M order with 3 days left to return it and a Sent back button" width="780" height="1290"></div>
     </article>
   </div>
-  <p class="one"><b>To turn them on,</b> tap the logo and find <b>Extras</b>.</p>
+  <article class="wide">
+    <div class="say">
+      <div class="head">
+        <div class="icon" style="background:linear-gradient(135deg,#d9a441,#8a5a12)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v6M12 15v6M3 12h6M15 12h6M6 6l3.500 3.500M14.500 14.500 18 18M18 6l-3.500 3.500M9.500 14.500 6 18"/></svg></div>
+        <h2>New Year's</h2>
+      </div>
+      <p>The site is black and gold <b>until January 4</b>, with a countdown to midnight. To turn it off, tap the logo, then <b>New Year's theme</b>.</p>
+    </div>
+    <div class="shot"><img src="s-newyear.png" alt="The Orders page in black and gold with 6 days till 2027 under the logo" width="780" height="840"></div>
+  </article>
 
   <details class="earlier">
   <summary>Earlier updates</summary>

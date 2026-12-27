@@ -1,4 +1,4 @@
-// Extras through the real server: off until switched on, per person; nothing about them reaches anyone who has them off;
+// Extras through the real server: on until switched off, per person; nothing about them reaches anyone who has them off;
 // a package on its own is only its owner's; tags are shared. Throwaway database with made-up people (SEED=demo).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -45,9 +45,16 @@ after(async () => {
   carrier?.close(); fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("off for everyone to begin with, on only for the person who switches it on", async () => {
+test("on for everyone to begin with, off only for the person who switches it off", async () => {
   const off = { packages: false, tags: false, returns: false };
-  assert.deepEqual(await extras("Maya"), off); assert.deepEqual(await extras(null), off);
+  const which = async (who) => { const { packages, tags, returns } = await extras(who); return { packages, tags, returns }; }, all = { packages: true, tags: true, returns: true };
+  assert.deepEqual(await which("Maya"), all); assert.deepEqual(await which("Theo"), all);
+  assert.deepEqual(await extras(null), off, "a device where nobody is picked yet: nothing");
+  assert.deepEqual((await call("Maya", "PUT", "/api/extras", { returns: false })).json, { ...all, returns: false });
+  assert.deepEqual(await which("Theo"), all);
+  // the checks below start from both having everything off
+  for (const who of ["Maya", "Theo"]) await call(who, "PUT", "/api/extras", off);
+  assert.deepEqual(await extras("Maya"), off);
   assert.deepEqual((await call("Maya", "PUT", "/api/extras", { tags: true })).json, { ...off, tags: true });
   assert.deepEqual((await call("Maya", "PUT", "/api/extras", { packages: true })).json, { ...off, packages: true, tags: true });
   assert.deepEqual(await extras("Theo"), off);

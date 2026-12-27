@@ -17,7 +17,7 @@ export const SEASONS = {
 
   // New Year's: Grand Midnight (public/newyear/).
   newyear: {
-    enabled: false,              // false: off now for everyone (needs a deploy)
+    enabled: true,               // false: off now for everyone (needs a deploy)
     year: 2027,                  // the year being counted down to: the countdown, "2027" artwork and greetings say it
     activates: "2026-12-26T00:00:00-05:00",  // the moment Christmas and Wrapped end
     eve: "2026-12-31T00:00:00-05:00",        // from here the date line counts hours, minutes and seconds
@@ -30,8 +30,8 @@ export const SEASONS = {
     notifications: [
       {
         id: "countdown",
-        at: "2026-12-26T10:00:00-05:00",
-        until: "2026-12-27T00:00:00-05:00",
+        at: "2026-12-27T10:00:00-05:00",      // a day after the theme starts: it was switched on late on Dec 26
+        until: "2026-12-28T00:00:00-05:00",
         title: "🥂 The countdown begins!",
         body: "Christmas is over, but the celebrations aren't. Check out our new look as we count down to 2027.",
         url: "/",

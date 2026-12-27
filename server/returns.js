@@ -53,8 +53,8 @@ export async function check(now = new Date(), send = push.attempt) {
   if (running) return; running = true;
   try {
     const { rows } = await query(`select r.*, o.store, (select array_agg(key) from return_alerts a where a.order_id = r.order_id) as told
-      from return_deadlines r join orders o on o.id = r.order_id join extras e on e.person = r.person and e.returns
-      where r.sent_on is null and o.deleted_at is null and o.status in ('delivered', 'exchange') and r.last_day >= $1`,
+      from return_deadlines r join orders o on o.id = r.order_id left join extras e on e.person = r.person
+      where coalesce(e.returns, true) and r.sent_on is null and o.deleted_at is null and o.status in ('delivered', 'exchange') and r.last_day >= $1`,
       [addDays(now.toISOString().slice(0, 10), -1)]);
     for (const r of rows) {
       const d = due(r, now);

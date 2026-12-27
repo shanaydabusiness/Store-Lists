@@ -129,8 +129,8 @@ delivery.onSettled("package:", async (sum, ctx) => { if (ctx && !sum.accepted &&
 
 async function sendAlerts(now, send) {
   const { rows } = await query(`select p.*, o.store, (select array_agg(key) from package_alerts a where a.package_id = p.id) as sent
-    from packages p join extras e on e.person = p.person and e.packages left join orders o on o.id = p.order_id
-    where o.deleted_at is null and (p.delivered_on is null or p.remind_days is not null or p.delivered_on >= $1)`,
+    from packages p left join extras e on e.person = p.person left join orders o on o.id = p.order_id
+    where coalesce(e.packages, true) and o.deleted_at is null and (p.delivered_on is null or p.remind_days is not null or p.delivered_on >= $1)`,
     [addDays(now.toISOString().slice(0, 10), -3)]);
   for (const p of rows) {
     for (const a of alerts(p, now)) {

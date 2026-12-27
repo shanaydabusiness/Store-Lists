@@ -227,7 +227,7 @@ app.get("/api/state", async (req, res) => {
     profiles.all(), // Profiles 2.0: only the people who changed theirs (server/profiles.js)
     money.see(req.me), // Where's my money?: only what this person may see (server/money.js)
     fits.cards(), // Fits (server/fits.js)
-    extras.see(actor(req)), // Extras: packages and tags, only for someone who switched them on (server/extras.js)
+    extras.see(actor(req)), // Extras: packages, tags and return deadlines, only for someone who has them on (server/extras.js)
   ]);
   // A deleted order (Recently Deleted) is left out everywhere: its steps and follow-up aren't sent, and the
   // statistics, worked out on each device from this list, never see it.
