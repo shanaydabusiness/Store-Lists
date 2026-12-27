@@ -45,7 +45,7 @@ window.Extras = (() => {
   const color = p => trouble(p) ? "var(--t-exchange)" : p.delivered ? "var(--s-delivered)" : "var(--t-shipped)";
   const icon = (p, n) => (p.dir === "out" ? BACK : BOX)(n);
   const stage = p => ({ label: 1, moving: 2, out: 3, attempt: 3, pickup: 3, problem: 2, delivered: 4 }[p.state] || 0);
-  const pic = p => orderOf(p) ? tile(orderOf(p).store) : `<span class="pk-ic">${icon(p, 18)}</span>`;
+  const pic = p => orderOf(p) ? tile(orderOf(p).store) + `<span class="pk-by" role="img" aria-label="Ordered by ${esc(orderOf(p).by)}" title="${esc(orderOf(p).by)}">${avatar(orderOf(p).by)}</span>` : `<span class="pk-ic">${icon(p, 18)}</span>`;
   // [big, small, class]: the short answer to "where is it?"
   function says(p) {
     const t = trouble(p);

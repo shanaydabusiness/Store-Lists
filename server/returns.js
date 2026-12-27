@@ -115,7 +115,8 @@ export function routes(app, { HttpError, bad, id, date, who }) {
     if (b.days != null) {
       days = WINDOWS.includes(b.days) ? b.days : bad(`Pick ${WINDOWS.slice(0, -1).join(", ")} or ${WINDOWS.at(-1)} days.`);
       const coming = COMING.includes(o.status);
-      if (!coming && (o.status !== "delivered" || !o.resolved_on)) bad("The days are counted from delivery. Mark the order Delivered first.");
+      if (o.status === "delivered" && !o.resolved_on) bad("Check the Delivered on date and tap Save first.");
+      if (!coming && o.status !== "delivered") bad("The days are counted from delivery. Mark the order Delivered first.");
       await query(`insert into store_returns (store_key, days, tz) values ($1, $2, $3) on conflict (store_key) do update set days = excluded.days, tz = excluded.tz`,
         [o.store.toLowerCase(), days, tz]);
       if (coming) {

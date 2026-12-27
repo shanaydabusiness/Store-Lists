@@ -66,6 +66,9 @@ button.tg { cursor: pointer; }
 .pk:hover, button.pk-row:hover { background: var(--fill-2); } .pk:focus-visible { outline-offset: -2px; border-radius: 14px; }
 .pk + .pk::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: 1px; background: var(--line); }
 .pk .mono { width: 40px; height: 40px; }
+/* Whose order it is, on the logo's corner like in the Orders list */
+.pk-by { position: absolute; left: 42px; top: 50%; margin-top: 5px; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 2px var(--fill-2); }
+.pk-by .av { width: 100%; height: 100%; font-size: 9px; line-height: 20px; display: grid; }
 .pk b { display: block; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk small { display: block; color: var(--text-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk > :last-child { text-align: right; font-size: 14px; font-weight: 600; } .pk > :last-child small { font-weight: 400; font-size: 12px; }

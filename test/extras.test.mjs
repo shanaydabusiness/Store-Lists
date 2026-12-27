@@ -115,6 +115,9 @@ test("return window picked before it arrives: the countdown starts on delivery, 
   assert.equal((await off(b)).status, 200); assert.equal(await win(b), undefined);
   await save(b, "delivered", "2026-12-12"); assert.equal(await by(b), undefined, "removed: nothing starts");
   assert.equal((await put(await make("failed", "2026-12-12"), { days: 30 })).status, 400);
+  // Orders from before delivery dates were kept have none until they're saved again
+  const old = (await state("Maya")).orders.find((o) => o.status === "delivered" && !o.resolved), undated = await put(old.id, { days: 30 });
+  assert.equal(undated.status, 400); assert.match(undated.json.error, /Delivered on date and tap Save/);
   assert.equal((await extras("Theo")).returnWindows, undefined);
 });
 
