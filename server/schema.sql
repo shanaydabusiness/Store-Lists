@@ -463,3 +463,27 @@ create table if not exists package_alerts (
   created_at timestamptz not null default now(),
   primary key (package_id, key)
 );
+-- Return deadlines (server/returns.js). days: the store's window it was counted from, null when the last day was picked
+-- itself. person: who gets the reminders. sent_on: marked as sent back, so the countdown is over.
+alter table extras add column if not exists returns boolean not null default false;
+create table if not exists return_deadlines (
+  order_id   int  primary key references orders(id) on delete cascade,
+  person     text not null,
+  last_day   text not null check (last_day ~ '^\d{4}-\d{2}-\d{2}$'),
+  days       int,
+  sent_on    text,
+  tz         text not null default 'UTC',
+  created_at timestamptz not null default now()
+);
+create table if not exists return_alerts (
+  order_id   int  not null references return_deadlines(order_id) on delete cascade,
+  key        text not null,
+  created_at timestamptz not null default now(),
+  primary key (order_id, key)
+);
+-- The window last picked for a store: its next order starts with the same one.
+create table if not exists store_returns (
+  store_key text primary key,
+  days      int  not null,
+  tz        text not null default 'UTC'
+);

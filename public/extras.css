@@ -1,7 +1,8 @@
 /* Store Lists · Extras: packages and tags (extras.js, EXTRAS.md). Nothing here shows for someone with both off. */
 /* on an order's row: a line under it, or on a computer, spread across the empty middle (an order with stars keeps the line) */
 .pw { grid-column: 2 / -1; grid-row: auto; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; font-size: 12px; font-weight: 600; min-width: 0; }
-.pw-tags { display: contents; }
+.pw-tags, .pw-pk { display: contents; }
+.pw-t.quiet { --c: var(--text-2); }
 .pw-t { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 8px; border-radius: 980px; background: var(--fill-2); color: var(--text-2); white-space: nowrap; font-weight: 600; max-width: 100%; min-width: 0; }
 .pw-t i, .tg i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
 .pw-t svg { color: var(--c, var(--t-shipped)); flex: none; }
@@ -17,7 +18,8 @@
 }
 @media (min-width: 1001px) {
   #list .row .pw.mid { grid-column: 3 / 5; grid-row: 1; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; justify-items: center; }
-  #list .row .pw.mid .pw-tags { display: flex; flex-direction: column; align-items: center; gap: 4px; grid-column: 2; min-width: 0; max-width: 100%; }
+  #list .row .pw.mid .pw-tags, #list .row .pw.mid .pw-pk { display: flex; flex-direction: column; align-items: center; gap: 4px; grid-row: 1; grid-column: 2; min-width: 0; max-width: 100%; }
+  #list .row .pw.mid .pw-pk { grid-column: 1; }
   #list .row.has-pw .pill, #list .row.has-pw .amount, #list .row.has-pw .rcol { grid-row: 1; }
   #list .row.has-pw .rcol { grid-column: 3; } #list .row.has-pw .amount { grid-column: 6; }
 }
@@ -37,6 +39,12 @@ button.tg { cursor: pointer; }
 .tg.form button { border: 0; background: var(--accent); color: #fff; height: 28px; padding: 0 12px; border-radius: 980px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .tg-x { border: 0; background: none; color: var(--text-3); margin: 0 -8px 0 -2px; width: 28px; height: 36px; display: inline-grid; place-items: center; cursor: pointer; }
 .tg:focus-visible, .tg-x:focus-visible, .pk:focus-visible, .pk-row:focus-visible, .pk-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* return deadlines */
+.rd-big { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--fill-2); border-radius: 14px; padding: 14px 16px; }
+.rd-n { font-family: var(--font-display); font-size: 34px; font-weight: 600; letter-spacing: -.03em; line-height: 1; color: var(--c, var(--text)); display: grid; }
+.rd-big b { font-weight: 600; font-size: 15px; display: block; } .rd-big small { color: var(--text-2); font-size: 13px; }
+.rd-sent { border: 0; background: var(--fill); color: var(--text); border-radius: 980px; height: 36px; padding: 0 14px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.rd-sent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* packages */
 .pk-row { width: 100%; border: 0; background: none; color: var(--text); text-align: left; min-height: 60px; gap: 12px; justify-content: flex-start; cursor: pointer; }
 .pk-row.slim { min-height: 48px; }

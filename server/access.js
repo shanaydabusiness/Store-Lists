@@ -10,7 +10,7 @@ export const ACTIONS = {
   "devices.own": "member",          // see and sign out your own devices, make a 6-digit code
   "money.edit": "owner",            // Where's my money?: a member sees only their own, only the owner changes it (money.js)
   "fits.delete": "owner",           // delete a fit; anyone can still rename theirs or swap its pieces (fits.js)
-  "extras.use": "guest",            // Packages and Tags, for whoever switched them on (extras.js)
+  "extras.use": "guest",            // Packages, Tags and Return deadlines, for whoever switched them on (extras.js)
   "orders.purge": "owner",          // delete an order for good (from Recently Deleted)
   "admin": "owner",                 // Manage Store: members, invitations, devices, activity, Require Sign-In
 };

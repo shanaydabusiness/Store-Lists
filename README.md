@@ -34,7 +34,7 @@ Backups and restoring: see [BACKUPS.md](BACKUPS.md).
 
 Fits (outfits in Up Next, and where to buy each piece): see [FITS.md](FITS.md).
 
-Extras (packages and tags, off until someone switches them on in Settings): see [EXTRAS.md](EXTRAS.md).
+Extras (packages, tags and return deadlines, off until someone switches them on in Settings): see [EXTRAS.md](EXTRAS.md).
 Sign-in, invitations, Manage Store and making the site private: see [ACCESS.md](ACCESS.md).
 
 ## Deploy on Railway

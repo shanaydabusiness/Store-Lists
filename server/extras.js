@@ -3,19 +3,20 @@
 import { query } from "./db.js";
 import * as packages from "./packages.js";
 import * as tags from "./tags.js";
+import * as returns from "./returns.js";
 
-const OFF = { packages: false, tags: false };
+const OFF = { packages: false, tags: false, returns: false };
 export async function on(person) {
   if (!person) return OFF;
-  const { rows: [r] } = await query("select packages, tags from extras where person = $1", [person]);
-  return r ? { packages: r.packages, tags: r.tags } : OFF;
+  const { rows: [r] } = await query("select packages, tags, returns from extras where person = $1", [person]);
+  return r ? { packages: r.packages, tags: r.tags, returns: r.returns } : OFF;
 }
 
 // For /api/state: which are on, and the data of those only.
 export async function see(person) {
   const has = await on(person);
-  const [p, t] = await Promise.all([has.packages ? packages.list(person) : null, has.tags ? tags.list() : null]);
-  return { ...has, ...(p || {}), ...(t || {}) };
+  const [p, t, r] = await Promise.all([has.packages ? packages.list(person) : null, has.tags ? tags.list() : null, has.returns ? returns.list() : null]);
+  return { ...has, ...(p || {}), ...(t || {}), ...(r || {}) };
 }
 
 export function routes(app, h) {
@@ -25,10 +26,11 @@ export function routes(app, h) {
   app.put("/api/extras", async (req, res) => {
     const me = await who(req), now = { ...(await on(me)) };
     for (const k of Object.keys(OFF)) if (typeof req.body?.[k] === "boolean") now[k] = req.body[k];
-    await query(`insert into extras (person, packages, tags) values ($1, $2, $3)
-      on conflict (person) do update set packages = excluded.packages, tags = excluded.tags`, [me, now.packages, now.tags]);
+    await query(`insert into extras (person, packages, tags, returns) values ($1, $2, $3, $4)
+      on conflict (person) do update set packages = excluded.packages, tags = excluded.tags, returns = excluded.returns`, [me, now.packages, now.tags, now.returns]);
     res.json(now);
   });
   packages.routes(app, { ...h, who });
   tags.routes(app, { ...h, who });
+  returns.routes(app, { ...h, who });
 }

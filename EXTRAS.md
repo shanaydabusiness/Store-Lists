@@ -1,6 +1,6 @@
-# Extras: packages and tags
+# Extras: packages, tags and return deadlines
 
-Optional tools in Settings (tap the logo). Both are off for everyone until they switch them on, each person for
+Optional tools in Settings (tap the logo). All are off for everyone until they switch them on, each person for
 themselves. The server sends their data only to people who have them on, so nobody else's pages change.
 
 ## Live tracking (needs a key)
@@ -22,10 +22,14 @@ reminder goes out as usual.
 - **Checks:** every 2 to 3 hours on the way, every 30 minutes once it's out for delivery. Never after delivery.
 - **Finished:** two days after delivery (or after its reminder) a package moves to Finished and leaves the order's row.
 - **Tags** are shared by everyone with Tags on. People can add their own and remove those; the first five stay.
-- A deleted order's packages and tags hide with it, and come back if it's restored.
+- **Return deadlines** count from the day an order was delivered, or to a day picked by hand. Reminders go out at 9 AM, 7
+  and 2 days before, to who set it. The label turns amber for the last 3 days. Sent back, Kept and Failed end it.
+- **A store's window is remembered:** its next order starts the same countdown when it's marked Delivered, with the
+  reminders for whoever's order it is. Removing a countdown forgets the store's window too.
+- A deleted order's packages, tags and countdown hide with it, and come back if it's restored.
 
 ## Files
 
 `server/extras.js` (who has what on), `server/packages.js` (alerts, routes), `server/tracking.js` (Ship24),
-`server/tags.js`, `public/extras.js`, `public/extras.css`, `public/carriers.js` (which carrier a number belongs to).
-Tests: `test/packages.test.mjs`, `test/extras.test.mjs`. `TRACKING_URL` points at a stand-in for Ship24 when testing.
+`server/tags.js`, `server/returns.js` (return deadlines), `public/extras.js`, `public/extras.css`, `public/carriers.js` (which carrier a number belongs to).
+Tests: `test/packages.test.mjs`, `test/returns.test.mjs`, `test/extras.test.mjs`. `TRACKING_URL` points at a stand-in for Ship24 when testing.

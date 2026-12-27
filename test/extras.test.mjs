@@ -46,10 +46,10 @@ after(async () => {
 });
 
 test("off for everyone to begin with, on only for the person who switches it on", async () => {
-  const off = { packages: false, tags: false };
+  const off = { packages: false, tags: false, returns: false };
   assert.deepEqual(await extras("Maya"), off); assert.deepEqual(await extras(null), off);
-  assert.deepEqual((await call("Maya", "PUT", "/api/extras", { tags: true })).json, { packages: false, tags: true });
-  assert.deepEqual((await call("Maya", "PUT", "/api/extras", { packages: true })).json, { packages: true, tags: true });
+  assert.deepEqual((await call("Maya", "PUT", "/api/extras", { tags: true })).json, { ...off, tags: true });
+  assert.deepEqual((await call("Maya", "PUT", "/api/extras", { packages: true })).json, { ...off, packages: true, tags: true });
   assert.deepEqual(await extras("Theo"), off);
   assert.equal((await call(null, "PUT", "/api/extras", { tags: true })).status, 400);
   assert.equal((await call("Nobody", "PUT", "/api/extras", { tags: true })).status, 400);
@@ -72,6 +72,28 @@ test("tags: shared by everyone who has them on, invisible to the rest", async ()
   assert.equal((await extras("Maya")).tagList.length, 5, "one people made can go; a built-in one stays");
   await call("Maya", "DELETE", `/api/orders/${order}`); assert.equal((await extras("Maya")).tagged.length, 0, "a deleted order's tags hide with it");
   await call("Maya", "POST", `/api/orders/${order}/restore`); assert.equal((await extras("Maya")).tagged.length, 1);
+});
+
+test("return deadlines: counted from delivery, remembered for the store, and only for people who have them on", async () => {
+  await call("Maya", "PUT", "/api/extras", { returns: true });
+  const make = async (status, on, store = "Example Outfitters") => (await call("Maya", "POST", "/api/orders", { store, amount: 20, date: "2026-12-01", status, on, by: "Jules" })).json.id;
+  const save = (oid, status, on) => call("Maya", "PATCH", `/api/orders/${oid}`, { store: "Example Outfitters", amount: 20, date: "2026-12-01", status, on, by: "Jules" });
+  const of = async (oid, who = "Maya") => (await extras(who)).returnBy?.find((r) => r.order === oid);
+  const put = (oid, b) => call("Maya", "PUT", `/api/orders/${oid}/return`, b);
+  const a = await make("delivered", "2026-12-10"), b = await make("shipped", "2026-12-05");
+  assert.equal(await of(a), undefined);
+  assert.equal((await put(b, { days: 30 })).status, 400, "not delivered yet"); assert.equal((await put(a, { days: 31 })).status, 400);
+  assert.equal((await put(a, { days: 30 })).status, 200);
+  assert.deepEqual(await of(a), { order: a, by: "Maya", day: "2027-01-09", days: 30 });
+  assert.equal((await extras("Theo")).returnBy, undefined);
+  await save(a, "delivered", "2026-12-12"); assert.equal((await of(a)).day, "2027-01-11", "follows a corrected delivery day");
+  await save(b, "delivered", "2026-12-15"); assert.deepEqual(await of(b), { order: b, by: "Jules", day: "2027-01-14", days: 30 }, "the store's next order starts with the same one");
+  await put(b, { day: "2027-01-20" }); assert.deepEqual(await of(b), { order: b, by: "Jules", day: "2027-01-20" });
+  await save(b, "delivered", "2026-12-16"); assert.equal((await of(b)).day, "2027-01-20", "a day picked by hand stays");
+  assert.equal((await put(b, { day: "2026-11-01" })).status, 400);
+  await put(b, { sent: true }); assert.match((await of(b)).sent, /^\d{4}-/); await put(b, { sent: false }); assert.equal((await of(b)).sent, undefined);
+  assert.equal((await call("Maya", "DELETE", `/api/orders/${a}/return`)).status, 200); assert.equal(await of(a), undefined);
+  assert.equal(await of(await make("delivered", "2026-12-18")), undefined, "removed: not started for the next one");
 });
 
 test("packages: only the number is sent to the tracking service; one on its own is private", async () => {

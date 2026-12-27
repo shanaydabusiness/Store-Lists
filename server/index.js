@@ -22,6 +22,7 @@ import * as money from "./money.js";
 import * as fits from "./fits.js";
 import * as extras from "./extras.js";
 import * as packages from "./packages.js";
+import * as returns from "./returns.js";
 import { routes as accessRoutes } from "./access-routes.js";
 import * as profiles from "./profiles.js";
 import "../public/tracker.js";
@@ -304,6 +305,7 @@ app.post("/api/orders", async (req, res) => {
   const by = await person(req.body.by);
   const who = await actorName(req);
   const orderId = await tx((q) => createOrder(q, f, by, who, req.me));
+  await returns.orderSaved(orderId, null); // its return deadline, if the store has one (an extra)
   push.orderCreated(orderInfo(orderId, f, by), actor(req));
   res.status(201).json({ id: orderId });
 });
@@ -331,6 +333,7 @@ app.patch("/api/orders/:id", async (req, res) => {
     await query("delete from follow_ups where order_id = $1", [orderId]);
     await query("delete from activity where kind = 'follow' and order_id = $1", [orderId]);
   }
+  await returns.orderSaved(orderId, before.status);
   push.orderChanged(before, orderInfo(orderId, f, by), actor(req));
   res.json({ ok: true });
 });
@@ -572,6 +575,7 @@ app.post("/api/plans/:id/complete", async (req, res) => {
     await q("delete from plans where id = $1", [planId]);
     return order.id;
   });
+  await returns.orderSaved(orderId, null);
   push.orderCreated(orderInfo(orderId, f, by), actor(req));
   res.status(201).json({ id: orderId });
 });
@@ -829,6 +833,7 @@ daily(); setInterval(daily, 864e5).unref();
 followups.start();
 stale.start();
 packages.start();
+returns.start();
 wrapped.start();
 seasons.start();
 announce.start(); // one-time announcements: nothing is enabled until announce-config.js says so

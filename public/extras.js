@@ -1,9 +1,10 @@
-/* Store Lists · Extras (Settings › Extras, EXTRAS.md): packages and tags, each off until a person switches it on.
+/* Store Lists · Extras (Settings › Extras, EXTRAS.md): packages, tags and return deadlines, each off until a person switches it on.
 
    - Loaded after app.js and uses its data and helpers. With an extra off, its hooks return nothing, so the pages are
      exactly what they are without it (the server doesn't send its data either).
    - Tags: chips in the order sheet, a chip on the order's row, and a section in the Status filter.
    - Packages: a button by the Orders title opens the list; an order's sheet has its own; tapping one opens it.
+   - Return deadlines: days left in the order sheet and on its row (server/returns.js).
    - Everything saves as it's tapped. Alerts are the server's (server/packages.js). */
 window.Extras = (() => {
   const $ = s => document.querySelector(s);
@@ -13,14 +14,14 @@ window.Extras = (() => {
   const X = n => svg('<path d="M6 6l12 12M18 6 6 18"/>', n);
   const CH = '<svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   const REMIND = [3, 7, 14, 21, 30], SHOWN = 2, STUCK = 5;
-  let st = { packages: false, tags: false }, pkgs = [], tagList = [], byOrder = new Map(), onOrder = new Map();
+  let st = { packages: false, tags: false, returns: false }, pkgs = [], tagList = [], byOrder = new Map(), onOrder = new Map(), returnOf = new Map();
 
   function load(state) {
     const e = state.extras || {};
-    st = { packages: !!e.packages, tags: !!e.tags, live: !!e.live };
+    st = { packages: !!e.packages, tags: !!e.tags, returns: !!e.returns, live: !!e.live };
     pkgs = e.pkgs || [];
     tagList = e.tagList || [];
-    byOrder = new Map(); onOrder = new Map();
+    byOrder = new Map(); onOrder = new Map(); returnOf = new Map((e.returnBy || []).map(r => [r.order, r]));
     for (const t of e.tagged || []) { const tag = tagList.find(x => x.id === t.tag); if (tag) (byOrder.get(t.order) || byOrder.set(t.order, []).get(t.order)).push({ ...tag, at: t.at }); }
     for (const p of pkgs) if (p.order) (onOrder.get(p.order) || onOrder.set(p.order, []).get(p.order)).push(p);
   }
@@ -75,13 +76,23 @@ window.Extras = (() => {
 
   /* ---------------- Orders ---------------- */
   const tagDays = t => Math.max(0, days(iso(new Date(t.at)), TODAY));
+  // Still counting down: not sent back, not over, and the order is one you could return
+  const CAL = n => svg('<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>', n);
+  const RETURN = [14, 30, 45, 60, 90], SOON = 3;
+  const left = r => days(TODAY, r.day);
+  const counting = (o, r) => !!r && !r.sent && left(r) >= 0 && ["delivered", "exchange"].includes(o.status);
+  function returnChip(r) {
+    const n = left(r), words = n === 0 ? "Last day to return" : n <= SOON ? `Return by ${parse(r.day).toLocaleDateString("en-US", { weekday: "short" })} · ${n}d left` : `Return by ${short(r.day)} · ${n}d`;
+    return `<span class="pw-t ${n <= SOON ? "warn" : "quiet"}">${CAL(12)}${words}</span>`;
+  }
   // Goes in an order's row: "" for nothing to show
   function row(o) {
     const open = st.packages ? sorted((onOrder.get(o.id) || []).filter(p => !finished(p))) : [], tags = byOrder.get(o.id) || [];
-    if (!open.length && !tags.length) return "";
+    const r = returnOf.get(o.id), back = counting(o, r);
+    if (!open.length && !tags.length && !back) return "";
     const p = open[0], [cls, words] = p ? chip(p) : [];
     const more = (n) => n > 0 ? ` +${n}` : "";
-    return `<span class="pw${o.rating ? "" : " mid"}">${p ? `<span class="pw-t ${cls}">${icon(p, 13)}${words}${more(open.length - 1)}</span>` : ""}${tags.length ? `<span class="pw-tags">${tags.slice(0, SHOWN).map((t, i) =>
+    return `<span class="pw${o.rating ? "" : " mid"}">${p || back ? `<span class="pw-pk">${p ? `<span class="pw-t ${cls}">${icon(p, 13)}${words}${more(open.length - 1)}</span>` : ""}${back ? returnChip(r) : ""}</span>` : ""}${tags.length ? `<span class="pw-tags">${tags.slice(0, SHOWN).map((t, i) =>
       `<span class="pw-t" style="--c:${t.color}"><i></i>${esc(t.name)}${tagDays(t) ? ` · ${tagDays(t)}d` : ""}${i === SHOWN - 1 ? more(tags.length - SHOWN) : ""}</span>`).join("")}</span>` : ""}</span>`;
   }
   const KEY = /^tag-(\d+)$/;
@@ -108,7 +119,8 @@ window.Extras = (() => {
   function order(o) { sheetOrder = o ? o.id : null; naming = false; drawOrder(); }
   function drawOrder() {
     const box = $("#exOrder"), o = sheetOrder && orderById(sheetOrder);
-    box.hidden = !o || !(st.packages || st.tags);
+    const ret = o && st.returns ? returnHtml(o) : "";
+    box.hidden = !o || !(st.packages || st.tags || ret);
     if (box.hidden) { box.innerHTML = ""; return; }
     const mine = byOrder.get(o.id) || [];
     const tags = tagList.map(t => {
@@ -120,11 +132,34 @@ window.Extras = (() => {
       const back = p.dir === "out", [a, b] = says(p), r = remindOn(p);
       return `<button type="button" class="frow pk-row" style="--c:${color(p)}" data-pk="${p.id}"><span class="pk-ic">${icon(p, 17)}</span>
         <span class="pk-x"><b>${back ? "Return" : "To you"} · ${p.delivered ? `delivered ${short(p.delivered)}` : esc(a.toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun), .*/, () => a))}</b><small>${[esc(p.carrier || p.n), !p.delivered && b, r && r >= TODAY && `reminder ${longDate(r)}`].filter(Boolean).join(" · ")}</small></span>${CH}</button>`; }).join("");
-    box.innerHTML = (st.tags ? `<div class="flabel">Tags</div><div class="tags" role="group" aria-label="Tags">${tags}${naming
+    box.innerHTML = ret + (st.tags ? `<div class="flabel">Tags</div><div class="tags" role="group" aria-label="Tags">${tags}${naming
       ? `<span class="tg form"><input id="tgName" maxlength="24" placeholder="New tag" aria-label="New tag" enterkeyhint="done" autocomplete="off"><button type="button" data-tagadd>Add</button></span>`
       : `<button type="button" class="tg new" data-tagnew>+ New tag</button>`}</div>` : "")
       + (st.packages ? `<div class="flabel">Packages</div><div class="fgroup">${list}<button type="button" class="frow pk-row pk-add slim" data-pkadd>+ Add tracking number</button></div>` : "");
   }
+  // Return by: pick how long the store gives, then the days left. Only once it has arrived.
+  function returnHtml(o) {
+    const r = returnOf.get(o.id), own = !remember("me") || r?.by === remember("me");
+    if (!r) return o.status !== "delivered" ? "" : `<div class="flabel">Return by</div>
+      <div class="fu-days">${RETURN.map(n => `<button type="button" data-ret="${n}" aria-pressed="false"><b>${n}</b><small>days</small></button>`).join("")}</div>
+      <div class="fgroup" style="margin-top:10px"><label class="frow"><span>Or pick the last day</span><input type="date" id="retDay" min="${TODAY}"></label></div>
+      <p class="push-hint">Counted from the day it was delivered. Your next ${esc(o.store)} order starts with the same one.</p>`;
+    if (!["delivered", "exchange"].includes(o.status)) return "";
+    const n = left(r), gives = r.days ? ` · ${esc(o.store)} gives ${r.days} days` : "";
+    const btn = (on, w) => `<button type="button" class="rd-sent" data-retsent="${on}">${w}</button>`;
+    const big = r.sent ? `<span class="rd-n" style="--c:var(--s-delivered)">${svg('<path d="m5 12 5 5 9-10"/>', 28)}</span><span><b>Sent back</b><small>${longDate(r.sent)}</small></span>${btn(false, "Undo")}`
+      : n < 0 ? `<span class="rd-n" style="--c:var(--text-3)">${CAL(28)}</span><span><b>The last day has passed</b><small>${longDate(r.day)}${gives}</small></span>${btn(true, "Sent back")}`
+      : `<span class="rd-n num"${n <= SOON ? ` style="--c:var(--t-exchange)"` : ""}>${n}</span><span><b>${n === 1 ? "day left" : "days left"}</b><small>${n ? longDate(r.day) : "Today"}${gives}</small></span>${btn(true, "Sent back")}`;
+    return `<div class="flabel">Return by</div><div class="rd-big">${big}</div>${r.sent ? "" : `
+      <div class="fgroup" style="margin-top:10px"><label class="frow"><span>Last day</span><input type="date" id="retDay" value="${r.day}"></label>${n < 0 ? "" : `<div class="frow"><span>Remind ${own ? "me" : esc(r.by)}</span><span class="pk-val">7 and 2 days before</span></div>`}</div>`}
+      <p class="push-hint"><button type="button" class="linkbtn" data-retoff>Remove countdown</button></p>`;
+  }
+  $("#exOrder").addEventListener("change", e => {
+    // While a year is being typed the date is briefly something like 0002: wait for a real one
+    if (e.target.id !== "retDay" || (e.target.value && e.target.value < "2020")) return;
+    const o = sheetOrder, day = e.target.value;
+    if (day) change(() => api("PUT", `/api/orders/${o}/return`, { day, tz: DEVICE_TZ })); else drawOrder();
+  });
   // One at a time, in the order tapped; then the row and the sheet show what the server has
   let line = Promise.resolve();
   const change = fn => line = line.then(async () => {
@@ -152,11 +187,15 @@ window.Extras = (() => {
       askConfirm({ title: `Remove “${t.name}”?`, ok: "Remove", html: n ? `It comes off ${nOrders(n)}, for everyone.` : "Nobody will see it any more.",
         onOk: async () => { await change(() => api("DELETE", `/api/tags/${t.id}`)); } });
     }
+    else if (d.ret) change(() => api("PUT", `/api/orders/${o}/return`, { days: +d.ret, tz: DEVICE_TZ }));
+    else if (d.retsent) change(() => api("PUT", `/api/orders/${o}/return`, { sent: d.retsent === "true", tz: DEVICE_TZ }));
+    else if ("retoff" in d) change(() => api("DELETE", `/api/orders/${o}/return`));
     else if (d.pk) open({ kind: "one", id: +d.pk });
     else if ("pkadd" in d) openAdd("", o);
   });
   // Enter names the tag; it must not save the order
   $("#exOrder").addEventListener("keydown", e => {
+    if (e.target.id === "retDay" && e.key === "Enter") e.preventDefault();
     if (e.target.id !== "tgName") return;
     if (e.key === "Enter") { e.preventDefault(); addTag(); }
     if (e.key === "Escape") { e.stopPropagation(); naming = false; drawOrder(); }
@@ -331,7 +370,7 @@ window.Extras = (() => {
 
   /* ---------------- Settings ---------------- */
   function settings() {
-    $("#extrasBody").innerHTML = `<div class="flabel">Extras</div><div class="fgroup">${sw("Packages", st.packages, 'data-ex="packages"', "Track shipments and returns by tracking number")}${sw("Tags", st.tags, 'data-ex="tags"', "Note where an order stands, like Contacted or In limbo")}</div><p class="push-hint">Only changes what you see. Turning one off hides it and keeps what you saved.</p>`;
+    $("#extrasBody").innerHTML = `<div class="flabel">Extras</div><div class="fgroup">${sw("Packages", st.packages, 'data-ex="packages"', "Track shipments and returns by tracking number")}${sw("Tags", st.tags, 'data-ex="tags"', "Note where an order stands, like Contacted or In limbo")}${sw("Return deadlines", st.returns, 'data-ex="returns"', "A countdown to the last day you can send something back")}</div><p class="push-hint">Only changes what you see. Turning one off hides it and keeps what you saved.</p>`;
   }
   // (app.js calls settings() again when someone else is picked for this device)
   $("#extrasBody").addEventListener("change", async e => {
