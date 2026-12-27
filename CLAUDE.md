@@ -23,10 +23,26 @@ Don't make a new artifact for each one.
   text and one phone screenshot each). Every earlier update sits inside the
   collapsed "Earlier updates" section, newest first, each as its own
   `section.release` with its date and a heading.
-- Link preview: `preview.png` (1200x630) is the picture chat apps show for the link. Make a new one for each update with
-  `mockups/link-preview/make.cjs` (change the words in `CARDS`), copy it over and publish it with the page.
+- Every update gets a new link preview picture (see Link previews).
 - Keep it short; people skim it. Screenshots are phone size (390 wide at 2x)
   from a local demo server with made-up data, never real orders.
+
+## Link previews
+
+Anything the owner shares with friends as a link gets its own preview picture, made to be clicked on. Never leave it to
+the automatic screenshot.
+
+- The look the owner picked: a big, short hook that names a feeling or a question ("Where's my package?") with one word
+  in color, one line under it, the logo, and the real screen tilted on the right with made-up data. Match the theme
+  that's on (gold for New Year's), otherwise the site's blue, purple and pink.
+- 1200x630 PNG under 1 MB. Chat apps show it about 500 wide, so check it reads at that size.
+- Make it with `mockups/link-preview/make.cjs` (words and colors in `CARDS`). For a new look, show the owner options
+  first.
+- Changelog: save it as `mockups/changelog/preview.png` and publish it with the page. `index.html` names it right after
+  its title, in `<link rel="artifact-thumbnail" href="preview.png">`. That works for any artifact published from files.
+- The site itself: `public/og.jpg`, named in `public/index.html`.
+- The line "Try out Artifacts created by Claude users" can't be changed on a Claude link, and Discord can keep showing an
+  old picture for a while.
 
 ## Store Wrapped
 
