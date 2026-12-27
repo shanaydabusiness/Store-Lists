@@ -398,3 +398,68 @@ create table if not exists fit_uses (
   person     text not null,
   created_at timestamptz not null default now()
 );
+
+-- ---------------- Extras (Settings > Extras): see EXTRAS.md ----------------
+-- Which extras each person switched on. No row: none, and nothing about them is sent to their devices.
+create table if not exists extras (
+  person   text primary key,
+  packages boolean not null default false,
+  tags     boolean not null default false
+);
+-- Tags on orders. The five that come with it are built in; anyone using Tags can add (and remove) others.
+create table if not exists tags (
+  id         serial primary key,
+  name       text not null,
+  color      text not null,
+  builtin    boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists tags_name on tags (lower(name));
+insert into tags (name, color, builtin) values ('Contacted', '#409cff', true), ('Following up', '#ff6fa0', true),
+  ('Awaiting reply', '#ffb340', true), ('In limbo', '#b48cff', true), ('Refund pending', '#30d158', true)
+  on conflict (lower(name)) do nothing;
+create table if not exists order_tags (
+  order_id   int  not null references orders(id) on delete cascade,
+  tag_id     int  not null references tags(id) on delete cascade,
+  person     text,
+  created_at timestamptz not null default now(),
+  primary key (order_id, tag_id)
+);
+-- A package being tracked (server/packages.js). person: who added it, and who its alerts go to. order_id: null when it
+-- stands on its own (then only that person sees it). events: its scans, newest first. Dates and times from the carrier
+-- are kept as written (local to where it was scanned).
+create table if not exists packages (
+  id           serial primary key,
+  person       text not null,
+  order_id     int references orders(id) on delete cascade,
+  number       text not null,
+  carrier      text not null default '',
+  direction    text not null default 'in' check (direction in ('in', 'out')),
+  note         text not null default '',
+  alert_out    boolean not null default false,
+  alert_done   boolean not null default true,
+  alert_late   boolean not null default true,
+  remind_days  int,
+  tz           text not null default 'UTC',
+  tracker_id   text,
+  state        text not null default 'pending',
+  eta_on       text,
+  eta_by       text,
+  events       jsonb not null default '[]',
+  delivered_on text,
+  delivered_at text,
+  manual       boolean not null default false,
+  problem      text,
+  checked_at   timestamptz,
+  next_at      timestamptz,
+  created_at   timestamptz not null default now()
+);
+create index if not exists packages_order on packages (order_id);
+create index if not exists packages_next on packages (next_at) where next_at is not null;
+-- Each alert or reminder already handled, so none is ever sent twice.
+create table if not exists package_alerts (
+  package_id int  not null references packages(id) on delete cascade,
+  key        text not null,
+  created_at timestamptz not null default now(),
+  primary key (package_id, key)
+);

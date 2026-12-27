@@ -20,6 +20,8 @@ import { can, mayRestore } from "./access.js";
 import * as auth from "./auth.js";
 import * as money from "./money.js";
 import * as fits from "./fits.js";
+import * as extras from "./extras.js";
+import * as packages from "./packages.js";
 import { routes as accessRoutes } from "./access-routes.js";
 import * as profiles from "./profiles.js";
 import "../public/tracker.js";
@@ -201,7 +203,7 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, looks, owed, outfits] = await Promise.all([
+  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, looks, owed, outfits, extra] = await Promise.all([
     query("select id, name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
@@ -224,6 +226,7 @@ app.get("/api/state", async (req, res) => {
     profiles.all(), // Profiles 2.0: only the people who changed theirs (server/profiles.js)
     money.see(req.me), // Where's my money?: only what this person may see (server/money.js)
     fits.cards(), // Fits (server/fits.js)
+    extras.see(actor(req)), // Extras: packages and tags, only for someone who switched them on (server/extras.js)
   ]);
   // A deleted order (Recently Deleted) is left out everywhere: its steps and follow-up aren't sent, and the
   // statistics, worked out on each device from this list, never see it.
@@ -276,6 +279,7 @@ app.get("/api/state", async (req, res) => {
     deleted,
     money: owed,
     fits: outfits,
+    extras: extra,
     fitFinder: fits.enabled(), // New Fit shows only when its keys are set
   });
 });
@@ -738,6 +742,7 @@ app.get("/healthz", async (req, res) => {
 accessRoutes(app, { HttpError, bad, id, text });
 profiles.routes(app, { HttpError, bad, id });
 money.routes(app, { HttpError, bad, allow, id, text, cents, date });
+extras.routes(app, { HttpError, bad, allow, id, text, date, actorName });
 fits.routes(app, { HttpError, bad, id, text, normalizeLink, savePhoto, person, actorName, logActivity });
 
 /* ---------------- web app ---------------- */
@@ -767,6 +772,7 @@ const seasonAssets = {
 };
 const indexHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
   .replace('href="/squad.css"', `href="/squad.css?v=${version("squad.css")}"`)
+  .replace('href="/extras.css"', `href="/extras.css?v=${version("extras.css")}"`)
   .replace('href="/fits.css"', `href="/fits.css?v=${version("fits.css")}"`)
   .replace('href="/profiles.css"', `href="/profiles.css?v=${version("profiles.css")}"`)
   .replace(/src="\/([\w-]+\.js)"/g, (m, f) => `src="/${f}?v=${version(f)}"`)
@@ -822,6 +828,7 @@ const daily = async () => {
 daily(); setInterval(daily, 864e5).unref();
 followups.start();
 stale.start();
+packages.start();
 wrapped.start();
 seasons.start();
 announce.start(); // one-time announcements: nothing is enabled until announce-config.js says so

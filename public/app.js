@@ -50,7 +50,9 @@ async function api(method, url, body) {
 // Returns false (and leaves everything as it was) when nothing changed since the last load.
 let lastState = null;
 async function load() {
-  const res = await fetch("/api/state"); // the browser revalidates its copy (ETag), so an unchanged state is a tiny 304
+  // Not signed in, the name picked on this device says whose extras to send (extras.js)
+  const who = !ME && remember("me"), hd = who && /^[\x20-\x7e]+$/.test(who) ? { headers: { "x-person": who } } : undefined;
+  const res = await fetch("/api/state", hd); // the browser revalidates its copy (ETag), so an unchanged state is a tiny 304
   const body = await res.text();
   if (res.status === 401) { signedOut(); throw new Error("Signed out"); }
   if (!res.ok) { let e; try { e = JSON.parse(body).error; } catch (x) {} throw new Error(e || "Couldn't reach the server. Check your connection and try again."); }
@@ -76,10 +78,12 @@ async function load() {
   activity = st.activity || [];
   moneyData = st.money || null;
   window.Fits?.load(st);
+  window.Extras?.load(st);
   pruneFilters();
   lastState = body;
   return true;
 }
+const loadState = load; // for extras.js, which has its own load()
 async function refresh() { await load(); renderAll(); }
 const defaultPerson = () => LAST_BY || (ME && PEOPLE[ME.name] ? ME.name : Object.keys(PEOPLE)[0]);
 const rememberPerson = p => { LAST_BY = p; remember("lastBy", p); };
@@ -369,7 +373,7 @@ const inRadio = (k, v, o) => inDate(o, v);
 // Does an order pass every filter (and the search), skipping one filter so its own menu can count what each choice would give?
 function passes(o, skip) {
   const f = state.f, q = state.q.trim().toLowerCase();
-  if (skip !== "status" && f.status.size && !f.status.has(o.status) && !(f.status.has(EVER_X) && exchanges(o))) return false;
+  if (skip !== "status" && f.status.size && !f.status.has(o.status) && !(f.status.has(EVER_X) && exchanges(o)) && !window.Extras?.matches(o, f.status)) return false;
   if (skip !== "person" && f.person.size && !f.person.has(o.by)) return false;
   if (skip !== "cat" && f.cat.size && !catsOf(o.store).some(c => f.cat.has(c))) return false;
   for (const k in RADIO) if (skip !== k && !inRadio(k, f[k], o)) return false;
@@ -379,7 +383,7 @@ function passes(o, skip) {
 // Picked values that no longer exist (a person or category removed meanwhile) would hide everything, so drop them.
 function pruneFilters() {
   const keep = (k, ok) => state.f[k].forEach(v => { if (!ok.includes(v)) state.f[k].delete(v); });
-  keep("status", [...STATUSES, EVER_X]); keep("person", peopleInOrders()); keep("cat", catNames());
+  keep("status", [...STATUSES, EVER_X, ...(window.Extras?.filterKeys() || [])]); keep("person", peopleInOrders()); keep("cat", catNames());
   for (const k in RADIO) if (!RADIO[k].some(([v]) => v === state.f[k])) state.f[k] = "any";
   if (!SORTS.some(([v]) => v === state.sort)) state.sort = "new";
 }
@@ -392,7 +396,7 @@ function filterLabel(k) {
   const set = f[k];
   if (set.size === 1) {
     const v = [...set][0];
-    if (k === "status") return v === EVER_X ? `<span class="xmark solo">${SWAP(13)}</span>Ever exchanged` : `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`;
+    if (k === "status") return v === EVER_X ? `<span class="xmark solo">${SWAP(13)}</span>Ever exchanged` : LABEL[v] ? `<i class="fdot" data-s="${v}"></i>${LABEL[v]}` : window.Extras?.tagLabel(v) || "";
     if (k === "person") return `${avatar(v)}${esc(v)}`;
     return esc(v);
   }
@@ -428,6 +432,7 @@ function menuItems(k) {
   if (k === "sort") return SORTS.map(([v, l]) => ({ v, label: l, n: null, on: state.sort === v, radio: true }));
   if (k in RADIO) return RADIO[k].map(([v, l]) => ({ v, label: l, n: count(o => inRadio(k, v, o)), on: f[k] === v, radio: true }));
   if (k === "status") return [...STATUSES.map(v => ({ v, label: `<i class="fdot" data-s="${v}"></i>${LABEL[v]}`, n: count(o => o.status === v), on: f.status.has(v) })),
+    ...(window.Extras?.filterItems(count, f.status) || []),
     { sep: "History" },
     { v: EVER_X, label: `<span class="xmark solo">${SWAP(13)}</span>Ever exchanged`, n: count(o => exchanges(o) > 0), on: f.status.has(EVER_X),
       note: "Orders that were exchanged at some point, whatever they say now." }];
@@ -557,9 +562,9 @@ const SWAP = (sz = 12) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24"
 const xmark = o => { const n = exchanges(o); return n && o.status !== "exchange" ? `<span class="xmark" title="Exchanged before" aria-label="Exchanged before${n > 1 ? `, ${n} times` : ""}">${SWAP(12)}${n > 1 ? `<b>${n}</b>` : ""}</span>` : ""; };
 
 function row(o) {
-  const dates = dateLine(o);
+  const dates = dateLine(o), extra = window.Extras?.row(o) || "";
   return `
-    <button class="row" data-id="${o.id}">
+    <button class="row${extra ? " has-pw" : ""}" data-id="${o.id}">
       ${tile(o.store)}
       <div class="info">
         <div class="name">${esc(o.store)}</div>
@@ -568,7 +573,7 @@ function row(o) {
       <span class="row-by" role="img" aria-label="Ordered by ${esc(o.by)}" title="${esc(o.by)}">${avatar(o.by)}</span>
       <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
       <span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>
-      <div class="amount num">${money.format(o.amount)}</div>
+      <div class="amount num">${money.format(o.amount)}</div>${extra}
     </button>`;
 }
 
@@ -1154,7 +1159,7 @@ function openSheet(id, presetStore, preset = {}) {
 
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
 
-  closeBy(false); renderSheetControls(); sizeAmount(); renderFuAdd();
+  closeBy(false); renderSheetControls(); sizeAmount(); renderFuAdd(); window.Extras?.order(o);
   $("#backdrop").classList.add("open");
   setTimeout(() => (o ? $("#fStore") : $("#fAmount")).focus(), 60);
 }
@@ -1343,7 +1348,7 @@ function setView(v) {
 }
 
 let renderedAt = 0, renderedDay = ""; // when the screen was last drawn (poll() redraws stale "x min ago" text)
-function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); wrRender(); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); renderTrashLink(); window.Money?.render(); window.Fits?.render(); }
+function renderAll() { renderedAt = Date.now(); renderedDay = iso(new Date()); wrRender(); renderStats(); renderStatModal(); renderFilters(); renderList(); renderStores(); renderDrawer(); renderPerson(); renderPlans(); renderFollowUps(); renderUpdates(); renderTrashLink(); window.Money?.render(); window.Fits?.render(); window.Extras?.render(); }
 
 $("#today").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -2158,7 +2163,7 @@ function renderPush() {
 }
 
 async function openPush() {
-  renderAcct();
+  renderAcct(); window.Extras?.settings();
   $("#pushBody").innerHTML = `<p class="push-hint">Loading…</p>`;
   $("#pushBackdrop").classList.add("open");
   try { await pushRefresh(); } catch (err) { $("#pushBody").innerHTML = `<p class="add-error">${esc(err.message)}</p>`; return; }
@@ -2306,7 +2311,7 @@ $("#pushClose").addEventListener("click", closePush);
 $("#pushBackdrop").addEventListener("mousedown", e => { if (e.target.id === "pushBackdrop") closePush(); });
 $("#pushBody").addEventListener("click", e => {
   const person = e.target.closest("#pushPeople button");
-  if (person) { push.me = person.dataset.p; remember("me", push.me); pushError(""); renderPush(); savePushPrefs(); renderPlans(); renderUpdates(); return; }
+  if (person) { push.me = person.dataset.p; remember("me", push.me); pushError(""); renderPush(); savePushPrefs(); renderPlans(); renderUpdates(); refresh().then(() => window.Extras?.settings()).catch(() => {}); return; }
   if (e.target.closest("#pushOn")) pushTurnOn();
   else if (e.target.closest("#pushOff")) pushTurnOff();
   else if (e.target.closest("#pushTest")) pushTest();
@@ -2321,9 +2326,11 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#pushBa
 // Tapping a notification opens the order or store it's about (?order=12 or ?store=Nike).
 function openFromLink(href) {
   const u = new URL(href, location.href);
+  const pkg = Number(u.searchParams.get("package"));
   const orderId = Number(u.searchParams.get("order")), store = u.searchParams.get("store"), who = u.searchParams.get("person");
   // a Wrapped link (its notification) opens it while it's on; after it ends it's just the site
   if (u.searchParams.has("wrapped")) wrFromLink(u.searchParams.get("wrapped"), u.searchParams.get("person"));
+  else if (pkg) window.Extras?.openLink(pkg);
   else if (orderId && orders.some(o => o.id === orderId)) { setView("orders"); openSheet(orderId); }
   else if (who && PEOPLE[who]) openPerson(who);
   else if (store) { setView("stores"); openStore(store); }
