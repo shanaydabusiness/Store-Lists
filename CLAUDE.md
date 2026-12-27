@@ -23,6 +23,8 @@ Don't make a new artifact for each one.
   text and one phone screenshot each). Every earlier update sits inside the
   collapsed "Earlier updates" section, newest first, each as its own
   `section.release` with its date and a heading.
+- Link preview: `preview.png` (1200x630) is the picture chat apps show for the link. Make a new one for each update with
+  `mockups/link-preview/make.cjs` (change the words in `CARDS`), copy it over and publish it with the page.
 - Keep it short; people skim it. Screenshots are phone size (390 wide at 2x)
   from a local demo server with made-up data, never real orders.
 
