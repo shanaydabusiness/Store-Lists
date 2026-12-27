@@ -14,14 +14,14 @@ window.Extras = (() => {
   const X = n => svg('<path d="M6 6l12 12M18 6 6 18"/>', n);
   const CH = '<svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   const REMIND = [3, 7, 14, 21, 30], SHOWN = 2, STUCK = 5;
-  let st = { packages: false, tags: false, returns: false }, pkgs = [], tagList = [], byOrder = new Map(), onOrder = new Map(), returnOf = new Map();
+  let st = { packages: false, tags: false, returns: false }, pkgs = [], tagList = [], byOrder = new Map(), onOrder = new Map(), returnOf = new Map(), windowOf = new Map();
 
   function load(state) {
     const e = state.extras || {};
     st = { packages: !!e.packages, tags: !!e.tags, returns: !!e.returns, live: !!e.live };
     pkgs = e.pkgs || [];
     tagList = e.tagList || [];
-    byOrder = new Map(); onOrder = new Map(); returnOf = new Map((e.returnBy || []).map(r => [r.order, r]));
+    byOrder = new Map(); onOrder = new Map(); returnOf = new Map((e.returnBy || []).map(r => [r.order, r])); windowOf = new Map((e.returnWindows || []).map(w => [w.order, w]));
     for (const t of e.tagged || []) { const tag = tagList.find(x => x.id === t.tag); if (tag) (byOrder.get(t.order) || byOrder.set(t.order, []).get(t.order)).push({ ...tag, at: t.at }); }
     for (const p of pkgs) if (p.order) (onOrder.get(p.order) || onOrder.set(p.order, []).get(p.order)).push(p);
   }
@@ -115,15 +115,18 @@ window.Extras = (() => {
   }
 
   /* ---------------- the order sheet ---------------- */
-  let sheetOrder = null, naming = false;
-  function order(o) { sheetOrder = o ? o.id : null; naming = false; drawOrder(); }
+  // Still on its way: the tags and the return window are each one small button until it's tapped
+  const coming = o => ["ordered", "shipped"].includes(o.status);
+  let sheetOrder = null, naming = false, tagsOpen = false, windowOpen = false;
+  function order(o) { sheetOrder = o ? o.id : null; naming = tagsOpen = windowOpen = false; drawOrder(); }
   function drawOrder() {
     const box = $("#exOrder"), o = sheetOrder && orderById(sheetOrder);
-    const ret = o && st.returns ? returnHtml(o) : "";
+    const small = o && st.tags && coming(o) && !tagsOpen, chip = o && st.returns ? windowChip(o) : "";
+    const ret = o && st.returns ? returnHtml(o) + (chip && !small ? `<div class="tags ex-line">${chip}</div>` : "") : "";
     box.hidden = !o || !(st.packages || st.tags || ret);
     if (box.hidden) { box.innerHTML = ""; return; }
     const mine = byOrder.get(o.id) || [];
-    const tags = tagList.map(t => {
+    const tags = (small ? tagList.filter(t => mine.some(x => x.id === t.id)) : tagList).map(t => {
       const on = mine.find(x => x.id === t.id), n = on && tagDays(on);
       const chip = `<button type="button" class="tg${on ? " on" : ""}" style="--c:${t.color}" data-tag="${t.id}" aria-pressed="${!!on}"><i></i>${esc(t.name)}${on ? `<small>${n ? dlabel(n) : "today"}</small>` : ""}</button>`;
       return naming && t.own ? `<span style="display:inline-flex">${chip}<button type="button" class="tg-x" data-untag="${t.id}" aria-label="Remove the ${esc(t.name)} tag" title="Remove this tag">${X(12)}</button></span>` : chip;
@@ -132,14 +135,28 @@ window.Extras = (() => {
       const back = p.dir === "out", [a, b] = says(p), r = remindOn(p);
       return `<button type="button" class="frow pk-row" style="--c:${color(p)}" data-pk="${p.id}"><span class="pk-ic">${icon(p, 17)}</span>
         <span class="pk-x"><b>${back ? "Return" : "To you"} · ${p.delivered ? `delivered ${short(p.delivered)}` : esc(a.toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun), .*/, () => a))}</b><small>${[esc(p.carrier || p.n), !p.delivered && b, r && r >= TODAY && `reminder ${longDate(r)}`].filter(Boolean).join(" · ")}</small></span>${CH}</button>`; }).join("");
-    box.innerHTML = ret + (st.tags ? `<div class="flabel">Tags</div><div class="tags" role="group" aria-label="Tags">${tags}${naming
+    box.innerHTML = ret + (small ? `${tags ? `<div class="flabel">Tags</div>` : ""}<div class="tags${tags ? "" : " ex-line"}" role="group" aria-label="Tags">${tags}<button type="button" class="tg new" data-tagsopen>+ Add tag</button>${chip}</div>`
+      : st.tags ? `<div class="flabel">Tags</div><div class="tags" role="group" aria-label="Tags">${tags}${naming
       ? `<span class="tg form"><input id="tgName" maxlength="24" placeholder="New tag" aria-label="New tag" enterkeyhint="done" autocomplete="off"><button type="button" data-tagadd>Add</button></span>`
       : `<button type="button" class="tg new" data-tagnew>+ New tag</button>`}</div>` : "")
       + (st.packages ? `<div class="flabel">Packages</div><div class="fgroup">${list}<button type="button" class="frow pk-row pk-add slim" data-pkadd>+ Add tracking number</button></div>` : "");
   }
+  // Before it arrives: pick the window early, or see the one it will start with
+  function windowChip(o) {
+    if (!coming(o) || windowOpen || returnOf.get(o.id)?.sent) return "";
+    const w = windowOf.get(o.id), r = returnOf.get(o.id), n = w?.days || r?.days;
+    return n ? `<button type="button" class="tg rw" data-retopen>${CAL(14)}${n} days to return</button>` : `<button type="button" class="tg new" data-retopen>+ Return window</button>`;
+  }
+  function windowHtml(o) {
+    const w = windowOf.get(o.id), n = w?.days || returnOf.get(o.id)?.days;
+    return `<div class="flabel">Return window</div>
+      <div class="fu-days">${RETURN.map(x => `<button type="button" data-ret="${x}" aria-pressed="${x === n}"><b>${x}</b><small>days</small></button>`).join("")}</div>
+      <p class="push-hint">The countdown starts when it's delivered. Your next ${esc(o.store)} order starts with the same one.${n ? ` <button type="button" class="linkbtn" data-retoff>Remove</button>` : ""}</p>`;
+  }
   // Return by: pick how long the store gives, then the days left. Only once it has arrived.
   function returnHtml(o) {
     const r = returnOf.get(o.id), own = !remember("me") || r?.by === remember("me");
+    if (coming(o)) return windowOpen ? windowHtml(o) : "";
     if (!r) return o.status !== "delivered" ? "" : `<div class="flabel">Return by</div>
       <div class="fu-days">${RETURN.map(n => `<button type="button" data-ret="${n}" aria-pressed="false"><b>${n}</b><small>days</small></button>`).join("")}</div>
       <div class="fgroup" style="margin-top:10px"><label class="frow"><span>Or pick the last day</span><input type="date" id="retDay" min="${TODAY}"></label></div>
@@ -180,6 +197,8 @@ window.Extras = (() => {
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset, o = sheetOrder;
     if (d.tag) change(() => api(b.getAttribute("aria-pressed") === "true" ? "DELETE" : "PUT", `/api/orders/${o}/tags/${d.tag}`)).then(() => $(`#exOrder [data-tag="${d.tag}"]`)?.focus({ preventScroll: true }));
+    else if ("tagsopen" in d) { tagsOpen = true; drawOrder(); $("#exOrder .tg[data-tag]:not(.on), #exOrder [data-tagnew]")?.focus({ preventScroll: true }); }
+    else if ("retopen" in d) { windowOpen = true; drawOrder(); $("#exOrder [data-ret]")?.focus({ preventScroll: true }); }
     else if ("tagnew" in d) { naming = true; drawOrder(); $("#tgName").focus(); }
     else if ("tagadd" in d) addTag();
     else if (d.untag) {
@@ -187,9 +206,10 @@ window.Extras = (() => {
       askConfirm({ title: `Remove “${t.name}”?`, ok: "Remove", html: n ? `It comes off ${nOrders(n)}, for everyone.` : "Nobody will see it any more.",
         onOk: async () => { await change(() => api("DELETE", `/api/tags/${t.id}`)); } });
     }
-    else if (d.ret) change(() => api("PUT", `/api/orders/${o}/return`, { days: +d.ret, tz: DEVICE_TZ }));
+    // Picked early: the window folds back into its button, now with the days on it
+    else if (d.ret) change(async () => { await api("PUT", `/api/orders/${o}/return`, { days: +d.ret, tz: DEVICE_TZ }); windowOpen = false; }).then(() => $("#exOrder [data-retopen]")?.focus({ preventScroll: true }));
     else if (d.retsent) change(() => api("PUT", `/api/orders/${o}/return`, { sent: d.retsent === "true", tz: DEVICE_TZ }));
-    else if ("retoff" in d) change(() => api("DELETE", `/api/orders/${o}/return`));
+    else if ("retoff" in d) change(async () => { await api("DELETE", `/api/orders/${o}/return`); windowOpen = false; });
     else if (d.pk) open({ kind: "one", id: +d.pk });
     else if ("pkadd" in d) openAdd("", o);
   });

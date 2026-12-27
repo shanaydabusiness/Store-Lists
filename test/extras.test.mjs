@@ -82,7 +82,7 @@ test("return deadlines: counted from delivery, remembered for the store, and onl
   const put = (oid, b) => call("Maya", "PUT", `/api/orders/${oid}/return`, b);
   const a = await make("delivered", "2026-12-10"), b = await make("shipped", "2026-12-05");
   assert.equal(await of(a), undefined);
-  assert.equal((await put(b, { days: 30 })).status, 400, "not delivered yet"); assert.equal((await put(a, { days: 31 })).status, 400);
+  assert.equal((await put(a, { days: 31 })).status, 400);
   assert.equal((await put(a, { days: 30 })).status, 200);
   assert.deepEqual(await of(a), { order: a, by: "Maya", day: "2027-01-09", days: 30 });
   assert.equal((await extras("Theo")).returnBy, undefined);
@@ -94,6 +94,28 @@ test("return deadlines: counted from delivery, remembered for the store, and onl
   await put(b, { sent: true }); assert.match((await of(b)).sent, /^\d{4}-/); await put(b, { sent: false }); assert.equal((await of(b)).sent, undefined);
   assert.equal((await call("Maya", "DELETE", `/api/orders/${a}/return`)).status, 200); assert.equal(await of(a), undefined);
   assert.equal(await of(await make("delivered", "2026-12-18")), undefined, "removed: not started for the next one");
+});
+
+test("return window picked before it arrives: the countdown starts on delivery, for who picked it", async () => {
+  const store = "Early Goods", make = async (status, on) => (await call("Maya", "POST", "/api/orders", { store, amount: 20, date: "2026-12-01", status, on, by: "Jules" })).json.id;
+  const save = (oid, status, on) => call("Maya", "PATCH", `/api/orders/${oid}`, { store, amount: 20, date: "2026-12-01", status, on, by: "Jules" });
+  const put = (oid, b) => call("Maya", "PUT", `/api/orders/${oid}/return`, b), off = (oid) => call("Maya", "DELETE", `/api/orders/${oid}/return`);
+  const win = async (oid) => (await extras("Maya")).returnWindows.find((w) => w.order === oid), by = async (oid) => (await extras("Maya")).returnBy.find((r) => r.order === oid);
+  const a = await make("ordered"), b = await make("shipped", "2026-12-05");
+  assert.equal(await win(a), undefined); assert.equal((await put(a, { days: 31 })).status, 400);
+  assert.equal((await put(a, { days: 45 })).status, 200); assert.deepEqual(await win(a), { order: a, days: 45, by: "Maya" });
+  assert.deepEqual(await win(b), { order: b, days: 45 }, "the store's other order shows what it will start with");
+  assert.equal(await by(a), undefined, "no countdown before it arrives");
+  await put(a, { days: 14 }); await save(a, "shipped", "2026-12-04"); assert.equal((await win(a)).days, 14);
+  await put(b, { days: 60 });
+  await save(a, "delivered", "2026-12-10"); assert.deepEqual(await by(a), { order: a, by: "Maya", day: "2026-12-24", days: 14 }, "its own window wins over the store's");
+  assert.equal(await win(a), undefined);
+  await save(a, "shipped", "2026-12-04"); assert.equal((await put(a, { days: 30 })).status, 200);
+  assert.equal(await by(a), undefined); await save(a, "delivered", "2026-12-11"); assert.equal((await by(a)).day, "2027-01-10", "moved back, changed, delivered again");
+  assert.equal((await off(b)).status, 200); assert.equal(await win(b), undefined);
+  await save(b, "delivered", "2026-12-12"); assert.equal(await by(b), undefined, "removed: nothing starts");
+  assert.equal((await put(await make("failed", "2026-12-12"), { days: 30 })).status, 400);
+  assert.equal((await extras("Theo")).returnWindows, undefined);
 });
 
 test("packages: only the number is sent to the tracking service; one on its own is private", async () => {

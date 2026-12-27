@@ -33,6 +33,8 @@ button.tg { cursor: pointer; }
 .tg.on { background: var(--fill); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--c); }
 .tg.on i { opacity: 1; }
 .tg.new { color: var(--accent); }
+.tags.ex-line { margin-top: 18px; }
+.tg.rw { color: var(--text); }
 .tg small { color: var(--text-2); font-size: 13px; }
 .tg.form { padding: 0 4px 0 13px; box-shadow: inset 0 0 0 1.5px var(--accent); }
 .tg.form input { border: 0; outline: none; background: none; color: var(--text); width: 118px; font-size: 16px; }

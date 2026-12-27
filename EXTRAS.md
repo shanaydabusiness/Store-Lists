@@ -24,6 +24,8 @@ reminder goes out as usual.
 - **Tags** are shared by everyone with Tags on. People can add their own and remove those; the first five stay.
 - **Return deadlines** count from the day an order was delivered, or to a day picked by hand. Reminders go out at 9 AM, 7
   and 2 days before, to who set it. The label turns amber for the last 3 days. Sent back, Kept and Failed end it.
+- **Before it arrives** (Ordered or Shipped) the order sheet has two small buttons, "+ Add tag" and "+ Return window".
+  A window picked then starts its countdown on delivery, with the reminders for who picked it.
 - **A store's window is remembered:** its next order starts the same countdown when it's marked Delivered, with the
   reminders for whoever's order it is. Removing a countdown forgets the store's window too.
 - A deleted order's packages, tags and countdown hide with it, and come back if it's restored.

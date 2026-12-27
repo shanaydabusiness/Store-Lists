@@ -487,3 +487,10 @@ create table if not exists store_returns (
   days      int  not null,
   tz        text not null default 'UTC'
 );
+-- A return window picked before the order arrived: its countdown starts when it's marked Delivered (server/returns.js).
+create table if not exists return_windows (
+  order_id int  primary key references orders(id) on delete cascade,
+  person   text not null,
+  days     int  not null,
+  tz       text not null default 'UTC'
+);
