@@ -41,8 +41,10 @@ the automatic screenshot.
 - Changelog: save it as `mockups/changelog/preview.png` and publish it with the page. `index.html` names it right after
   its title, in `<link rel="artifact-thumbnail" href="preview.png">`. That works for any artifact published from files.
 - The site itself: `public/og.jpg`, named in `public/index.html`.
-- The line "Try out Artifacts created by Claude users" can't be changed on a Claude link, and Discord can keep showing an
-  old picture for a while.
+- On a Claude link the picture sits in a light frame and its bottom sixth is cut off, so keep words out of there.
+- Discord keeps the old picture for a link it has seen. Give the owner the link with a new ending each update (`?v=2`,
+  `?v=3`...), which opens the same page but gets a fresh preview. `?v=2` was used on December 26, 2026.
+- The line "Try out Artifacts created by Claude users" can't be changed on a Claude link.
 
 ## Store Wrapped
 
