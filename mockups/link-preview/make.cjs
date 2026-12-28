@@ -10,19 +10,22 @@ const CARDS = {
   color: { a: "Where's my", b: "package?", sub: "Now you'll know. Plus order tags and return countdowns.", shot: "../changelog/s-packages.png",
     css: `body{background:radial-gradient(800px 560px at 96% 0,#4b3aa59c,transparent),radial-gradient(640px 460px at 0 100%,#0a5fb866,transparent),radial-gradient(600px 420px at 100% 100%,#a83a5e66,transparent),#131316}
       .b{background-image:linear-gradient(95deg,#1a8cff,#7d5cff 50%,#ff5f86)} .logo{background:linear-gradient(140deg,#1a8cff,#7d5cff 55%,#ff5f86);color:#fff} .shot{background-color:#1f1f21;box-shadow:0 40px 90px #000b,0 0 0 1.5px #ffffff1c,0 0 120px #7d5cff40}` },
+  // December 28, 2026: order notes. at: where the picture sits, when it isn't the usual place
+  note: { a: "Which size", b: "was it?", sub: "Now you can write it down.", shot: "src-note.png", gold: true, at: "top:64px;height:452px;background-position:0 100%" },
 };
 let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const confetti = () => Array.from({ length: 46 }, () => { const x = R() * 1200, y = R() * 630; if (x < 640 && y > 170 && y < 600) return ""; const s = 5 + R() * 9;
   return `<i style="left:${x}px;top:${y}px;width:${s}px;height:${s * (R() > .5 ? .45 : 1)}px;transform:rotate(${R() * 180}deg);opacity:${.25 + R() * .6};background:${["#f6dc98", "#d9a441", "#fff4d0"][Math.floor(R() * 3)]}"></i>`; }).join("");
 (async () => {
+  for (const c of Object.values(CARDS)) if (c.gold) c.css = CARDS.gold.css;
   const br = await chromium.launch(), p = await br.newPage({ viewport: { width: 1200, height: 630 } });
   for (const [n, c] of Object.entries(CARDS)) {
     await p.setContent(`<style>*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;font-family:Inter,sans-serif;color:#f7f3ea}
       .say{position:absolute;left:64px;top:62px;width:600px} .top{display:flex;align-items:center;gap:18px;font-size:32px;font-weight:600} .logo{width:64px;height:64px;border-radius:17px;display:grid;place-items:center}
       h1{font-family:"Inter Display",Inter;font-weight:800;font-size:108px;line-height:1;letter-spacing:-.045em;margin:52px 0 30px} .b{display:block;padding-bottom:16px;-webkit-background-clip:text;background-clip:text;color:transparent}
       p{margin:0;font-size:32px;line-height:1.32;color:#c9c3b6;font-weight:500;width:540px} .conf i{position:absolute;border-radius:2px}
-      .shot{position:absolute;left:676px;top:52px;width:484px;height:660px;border-radius:38px;transform:rotate(-4deg);background:url(${img(c.shot)}) 0 -222px/484px auto no-repeat} ${c.css}</style>
-      ${n === "gold" ? `<div class="conf">${confetti()}</div>` : ""}<div class="shot"></div><div class="say"><div class="top"><span class="logo">${BAG}</span>What's new</div><h1>${c.a}<span class="b">${c.b}</span></h1><p>${c.sub}</p></div>`);
+      .shot{position:absolute;left:676px;top:52px;width:484px;height:660px;border-radius:38px;transform:rotate(-4deg);background:url(${img(c.shot)}) 0 -222px/484px auto no-repeat} ${c.css} .shot{${c.at || ""}}</style>
+      ${n === "gold" || c.gold ? `<div class="conf">${confetti()}</div>` : ""}<div class="shot"></div><div class="say"><div class="top"><span class="logo">${BAG}</span>What's new</div><h1>${c.a}<span class="b">${c.b}</span></h1><p>${c.sub}</p></div>`);
     await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(200);
     await p.screenshot({ path: path.join(__dirname, `${n}.png`) });
   }

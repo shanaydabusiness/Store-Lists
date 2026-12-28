@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What's new in Store Lists</title>
 <link rel="artifact-thumbnail" href="preview.png">
-<meta name="claude:search" content="A short, dark release notes page for the Store Lists shopping app. Newest first: Extras, optional package tracking, order tags and return deadlines, on for everyone, with a black and gold New Year's look (December 26, 2026), then Fits, outfit photos with where to buy each piece, then Store Lists 2.0, the Squad Update, with a dock on phones, a Squad page, custom profiles and a tidier Up Next (December 25, 2026), then stuck-order notifications, the Christmas theme, the order sheet and follow-up times, and the first updates, tracker and profiles. Each update has a card with a phone screenshot per feature.">
+<meta name="claude:search" content="A short, dark release notes page for the Store Lists shopping app. Newest first: order notes (December 28, 2026), then Extras, optional package tracking, order tags and return deadlines, on for everyone, with a black and gold New Year's look (December 26, 2026), then Fits, outfit photos with where to buy each piece, then Store Lists 2.0, the Squad Update, with a dock on phones, a Squad page, custom profiles and a tidier Up Next (December 25, 2026), then stuck-order notifications, the Christmas theme, the order sheet and follow-up times, and the first updates, tracker and profiles. Each update has a card with a phone screenshot per feature.">
 <style>
   :root { color-scheme: dark; --bg: #111113; --surface: #1c1c1f; --line: rgba(255,255,255,.08); --text: #f5f5f7; --text-2: #a1a1a8; --text-3: #6e6e75; }
   * { box-sizing: border-box; min-width: 0; }
@@ -41,15 +41,41 @@
   .release { margin-top: 28px; }
   .release h3 { margin: 0; font-size: 24px; letter-spacing: -.025em; }
   .release .when { color: var(--text-2); font-size: 15px; margin: 0 0 4px; }
-  .release .cards { margin-top: 18px; }
+  .release .cards, .release .wide { margin-top: 18px; }
+  .release .cards + .wide, .release .wide + .cards { margin-top: 16px; }
   @media (max-width: 860px) { .cards, .cards.two { grid-template-columns: minmax(0, 1fr); max-width: 460px; } main { padding: 36px 16px 48px; } .wide { grid-template-columns: minmax(0, 1fr); max-width: 460px; gap: 16px; padding: 22px; } .wide h2 { font-size: 24px; } .wide p { font-size: 16px; } }
 </style>
 </head>
 <body>
 <main>
-  <p class="eyebrow">Store Lists · December 26, 2026</p>
-  <h1>Extras</h1>
-  <p class="lede">Three new tools for keeping on top of orders. Plus a new look for New Year's.</p>
+  <p class="eyebrow">Store Lists · December 28, 2026</p>
+  <h1>Notes</h1>
+  <p class="lede">Keep what you learned about a store right on the order.</p>
+
+  <div class="cards two">
+    <article>
+      <div class="head">
+        <div class="icon" style="background:linear-gradient(135deg,#d9a441,#8a5a12)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v10l-6 6H5zM19 14h-6v6M9 9h6"/></svg></div>
+        <h2>Add a note</h2>
+      </div>
+      <p>Open an order, tap the <b>note icon</b> next to the clock, type, and tap <b>Save</b>.</p>
+      <div class="shot"><img src="s-note.png" alt="A Banana Republic order with a note above the buttons: Runs small, size up next time. Ask for Dana in chat." width="780" height="1290"></div>
+    </article>
+    <article>
+      <div class="head">
+        <div class="icon" style="background:linear-gradient(135deg,#d9a441,#8a5a12)" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/></svg></div>
+        <h2>Spot it in Orders</h2>
+      </div>
+      <p>A <b>small page</b> on an order means there's a note, and <b>everyone can read it</b>.</p>
+      <div class="shot"><img src="s-note-list.png" alt="The Orders list with a small page icon beside a Zara order that has a note" width="780" height="1290"></div>
+    </article>
+  </div>
+
+  <details class="earlier">
+  <summary>Earlier updates</summary>
+  <section class="release">
+  <p class="when">December 26, 2026</p>
+  <h3>Extras</h3>
 
   <article class="wide">
     <div class="say">
@@ -97,9 +123,8 @@
     </div>
     <div class="shot"><img src="s-newyear.png" alt="The Orders page in black and gold with 6 days till 2027 under the logo" width="780" height="840"></div>
   </article>
+  </section>
 
-  <details class="earlier">
-  <summary>Earlier updates</summary>
   <section class="release">
   <p class="when">December 25, 2026</p>
   <h3>Fits</h3>
