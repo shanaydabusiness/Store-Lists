@@ -78,27 +78,12 @@ function message(ev) {
     body: `${o.person}'s order · ${money.format(o.amount)}${stars(o.rating)}` };
 }
 
-// A one-time line on one notification: the owner's North Face order being marked Failed. It goes out once ever
-// (claimed in meta), before `until`, and to everyone with notifications on, whatever events they picked.
-// Safe to delete once it has been sent.
-const ONE_TIME = { key: "one-time:north-face-failed", store: "the north face", until: Date.parse("2027-01-05T00:00:00-05:00"),
-  line: "shouldn't be over $400" };
-export async function oneTimeLine(ev, now = Date.now()) {
-  const o = ev.order;
-  if (ev.type !== "status" || o.status !== "failed" || now >= ONE_TIME.until || o.store.trim().toLowerCase() !== ONE_TIME.store) return null;
-  const { rows: [owner] } = await query("select name from people where role = 'owner'");
-  if (o.person !== owner?.name) return null;
-  const { rowCount } = await query("insert into meta (key, value) values ($1, $2) on conflict (key) do nothing", [ONE_TIME.key, String(o.id)]);
-  return rowCount ? ONE_TIME.line : null;
-}
-
 // Send to every device that wants this event, except the person who made the change.
 async function deliver(ev) {
-  const msg = message(ev), line = await oneTimeLine(ev);
-  if (line) msg.body += `\n${line}`;
+  const msg = message(ev);
   const { rows } = await query(
-    "select id, endpoint, p256dh, auth, origin from push_subs where ($3 or $1 = any(events)) and (person is null or $2::text is null or person <> $2)",
-    [msg.event, ev.actor || null, !!line]);
+    "select id, endpoint, p256dh, auth, origin from push_subs where $1 = any(events) and (person is null or $2::text is null or person <> $2)",
+    [msg.event, ev.actor || null]);
   await Promise.all(rows.map((s) => sendTo(s, msg)));
 }
 
