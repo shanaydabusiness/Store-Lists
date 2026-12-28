@@ -1320,6 +1320,7 @@ async function save(e, opts = {}) {
   // Only when it was changed, so saving something else never puts back an older note
   const note = $("#fNote").value.trim();
   if (note !== (editing?.note || "")) body.note = note;
+  if (opts.followUp) body.keepFollowUp = true;
   const btn = $("#saveBtn"); btn.disabled = true;
   try {
     let msg, savedId;
@@ -1725,11 +1726,11 @@ function openFuList() { renderFuList(); $("#fuListBackdrop").classList.add("open
 function closeFuList() { $("#fuListBackdrop").classList.remove("open"); }
 
 // The order sheet's Follow up button: shows the reminder when there is one
-// Follow-ups are only for orders already logged and still on the normal journey (Ordered, Shipped, Delivered):
-// not while adding a new order, and not for Exchange, Kept or Failed (saving an order as one of those clears its follow-up).
+// On every order already logged, whatever its status (not while adding a new one). Moving an order to Exchange, Kept or
+// Failed still clears the follow-up it had, unless that save came from this button.
 function renderFuAdd() {
   const b = $("#fuAddBtn");
-  b.hidden = !editing || !TRACK.includes(fStatus);
+  b.hidden = !editing;
   const f = editing && fuFor(editing.id);
   const label = f ? `Follow up ${longDate(f.due)}${f.note ? ": " + f.note : ""}` : "Set a follow-up";
   b.setAttribute("aria-label", label); b.title = label;

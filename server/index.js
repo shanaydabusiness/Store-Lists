@@ -337,8 +337,9 @@ app.patch("/api/orders/:id", async (req, res) => {
     await auth.log(req.me, "order.edit", { order: orderId, detail: orderNote(f, by) + (old.status !== f.status ? ` · ${LABEL[f.status]}` : "") }, q);
     return old;
   });
-  // Follow-ups are only for Ordered, Shipped and Delivered orders: moving to Exchange, Kept or Failed clears it
-  if (!FOLLOW_UP_STATUSES.includes(f.status)) {
+  // Any order can have a follow-up, but moving to Exchange, Kept or Failed clears the one from before the move (it was
+  // about getting the order), unless this save came from the Follow up button. Other edits leave it alone.
+  if (before.status !== f.status && CLEARS_FOLLOW_UP.includes(f.status) && req.body.keepFollowUp !== true) {
     await query("delete from follow_ups where order_id = $1", [orderId]);
     await query("delete from activity where kind = 'follow' and order_id = $1", [orderId]);
   }
@@ -384,7 +385,7 @@ app.get("/api/orders/deleted", async (req, res) => {
 });
 
 /* ---------------- follow-ups ---------------- */
-const FOLLOW_UP_STATUSES = ["ordered", "shipped", "delivered"];
+const CLEARS_FOLLOW_UP = ["exchange", "credited", "failed"];
 // Set or change an order's follow-up. A new date starts the reminders over.
 app.put("/api/orders/:id/follow-up", async (req, res) => {
   const orderId = id(req.params.id);
@@ -395,10 +396,9 @@ app.put("/api/orders/:id/follow-up", async (req, res) => {
   const times = req.body.times === undefined ? ["09:00"] : followups.parseTimes(req.body.times);
   if (!times) bad(`Pick 1 to ${followups.MAX_TIMES} reminder times.`);
   const daily = req.body.daily === true;
-  const { rows: [order] } = await query("select status, deleted_at from orders where id = $1", [orderId]);
+  const { rows: [order] } = await query("select deleted_at from orders where id = $1", [orderId]);
   if (!order) throw new HttpError(404, GONE_FOR_GOOD);
   if (order.deleted_at) throw new HttpError(409, WAS_DELETED);
-  if (!FOLLOW_UP_STATUSES.includes(order.status)) bad("Follow-ups are only for ordered, shipped and delivered orders.");
   const { rows: [prev] } = await query("select person from follow_ups where order_id = $1", [orderId]);
   // A new day starts the reminders over. Otherwise what's been sent stands: a time added later today still goes out,
   // and switching to repeat picks up again after the nudge.

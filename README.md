@@ -70,6 +70,7 @@ Once a minute the server looks for orders still **Ordered**, **Shipped** or **Ex
 Open an order, tap **Follow up**, choose how many business days to wait (counted from the delivery date, or from today if it hasn't arrived), add a note, and pick who to remind. Business days skip weekends and the main US holidays (New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving, Christmas).
 
 - The reminder goes out at 9:00 AM on that day, in the time zone of the phone that set it, only to the devices of the person picked (whatever their other notification choices). If it isn't marked done, one more goes out the next business day.
+- Any saved order can have one, whatever its status. Moving an order to Exchange, Kept or Failed clears the reminder it had before (set a new one from the order if you still need it).
 - On Orders, a **Follow up** button next to the title lists the open ones; while one is overdue it turns into a red strip. Tap ✓ once you've reached out.
 - If that person hasn't turned notifications on anywhere yet, the reminder waits and goes out once they do.
 - Optional: `FOLLOW_UP_HOUR` (0–23) changes the 9:00 AM send time.
