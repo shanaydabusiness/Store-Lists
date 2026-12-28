@@ -946,6 +946,21 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .fu-sq.set::after { content: ""; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #ff375f; box-shadow: 0 0 0 2px var(--surface); }
 .fu-sq:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sheet-foot .fu-sq:not([hidden]) + .btn-primary { margin-left: 0; }
+/* ---------- Order notes: the button beside the follow-up one, its box above the buttons, the mark on a row ---------- */
+.nt-sq + .fu-sq, .nt-sq + .fu-sq[hidden] + .btn-primary { margin-left: 0; }
+.nt-sq.noted, .nt-sq[aria-expanded="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--fill-2)); }
+.nt-box { margin-top: 18px; }
+#sheet .sheet-foot { scroll-margin-bottom: 28px; }
+.nt-box[hidden] { display: none; }
+.nt-box textarea { max-height: 180px; }
+.nt-mark { display: inline-grid; place-items: center; color: var(--text-2); margin-left: 2px; }
+.name .nt-mark { display: none; }
+@media (max-width: 640px) { /* a finished order's dates fill the line here, so the mark sits beside the name */
+  .row .meta .nt-mark { display: none; }
+  .row .name.noted { display: flex; align-items: center; gap: 4px; }
+  .row .name.noted > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .row .name .nt-mark { display: inline-grid; flex: none; }
+}
 /* follow-up sheet */
 .fu-times { display: flex; flex-wrap: wrap; gap: 8px; }
 .fu-chips { display: contents; }

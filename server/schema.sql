@@ -190,6 +190,8 @@ create index if not exists activity_created on activity (created_at);
 -- that device), shown in Recently Deleted.
 alter table orders add column if not exists deleted_at timestamptz;
 alter table orders add column if not exists deleted_by text;
+-- A note about the order (what to remember about the store), for everyone to read. Null: none.
+alter table orders add column if not exists note text;
 create index if not exists orders_deleted on orders (deleted_at) where deleted_at is not null;
 
 -- One-off notifications (seasonal, follow-up reminders): one row per message per device, written before sending,

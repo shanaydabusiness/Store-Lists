@@ -151,3 +151,18 @@ test("there is no 'delete forever' and no other way in yet (that waits for sign-
     assert.ok([404, 405].includes((await call(m, u)).status), `${m} ${u}`);
   }
 });
+
+test("an order's note: saved with its line breaks, kept when it isn't sent, back after a restore, removed when emptied", async () => {
+  const body = { store: "Noted", amount: 10, date: "2026-12-01", status: "ordered", by: "Theo" };
+  const { json: { id } } = await call("POST", "/api/orders", { ...body, note: "  Runs small\nAsk for Dana  " });
+  const note = async () => (await state()).orders.find((o) => o.id === id)?.note;
+  assert.equal(await note(), "Runs small\nAsk for Dana");
+  await call("PATCH", `/api/orders/${id}`, { ...body, status: "shipped", on: "2026-12-03" });
+  assert.equal(await note(), "Runs small\nAsk for Dana", "a page from before notes doesn't wipe it");
+  await call("DELETE", `/api/orders/${id}`); await call("POST", `/api/orders/${id}/restore`);
+  assert.equal(await note(), "Runs small\nAsk for Dana");
+  assert.equal((await call("PATCH", `/api/orders/${id}`, { ...body, note: "x".repeat(501) })).status, 400);
+  await call("PATCH", `/api/orders/${id}`, { ...body, note: " " });
+  assert.equal(await note(), undefined);
+  await call("DELETE", `/api/orders/${id}`);
+});

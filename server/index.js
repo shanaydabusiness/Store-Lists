@@ -92,6 +92,12 @@ const text = (v, field, max = 120, { optional = false } = {}) => {
   if (s.length > max) bad(`${field} is too long.`);
   return s;
 };
+// A note keeps its line breaks (null: no note)
+const noteText = (v) => {
+  const s = typeof v === "string" ? v.replace(/\r\n?/g, "\n").trim() : "";
+  if (s.length > 500) bad("Note is too long.");
+  return s || null;
+};
 const cents = (v, field, { allowZero = false } = {}) => {
   const n = Math.round(Number(v) * 100);
   if (!Number.isFinite(n) || n < 0 || (!allowZero && n === 0) || n > 100_000_000) bad(`${field} must be a positive amount.`);
@@ -132,7 +138,9 @@ function orderFields(b) {
   if (stepOn < orderedOn) bad("That date is before the order date.");
   const rating = RATED.includes(status) && b.rating ? Number(b.rating) : null;
   if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) bad("Rating must be 1 to 5 stars.");
-  return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, stepOn, resolvedOn, rating };
+  // undefined = not sent (a page from before notes, or the note wasn't touched): what's saved stays
+  const note = b.note === undefined ? undefined : noteText(b.note);
+  return { store: text(b.store, "Store"), amount: cents(b.amount, "Amount"), orderedOn, status, stepOn, resolvedOn, rating, note };
 }
 
 // Who's doing this: the person signed in on this device. Not signed in (only while sign-in isn't required), the name
@@ -209,7 +217,7 @@ app.get("/api/state", async (req, res) => {
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
     // deleted orders too (only to count Recently Deleted and leave out their steps and follow-ups, below)
-    query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating, deleted_at, created_by_id
+    query(`select id, store, amount_cents, ordered_on, status, person, resolved_on, rating, deleted_at, created_by_id, note
            from orders order by ordered_on desc, id desc`),
     query("select id, store, person from plans order by created_at, id"),
     query(`select id, plan_id, name, details, price_cents, link, person, photo_id
@@ -257,7 +265,7 @@ app.get("/api/state", async (req, res) => {
     })),
     orders: orders.map((o) => ({
       id: o.id, store: o.store, amount: o.amount_cents / 100, date: o.ordered_on, status: o.status,
-      by: o.person, resolved: o.resolved_on || undefined, rating: o.rating || undefined, steps: stepsOf.get(o.id) || [],
+      by: o.person, resolved: o.resolved_on || undefined, rating: o.rating || undefined, note: o.note || undefined, steps: stepsOf.get(o.id) || [],
       addedBy: nameOf.get(o.created_by_id) || undefined, // who added it, when they were signed in
     })),
     plans: plans.rows.map((p) => ({
@@ -289,9 +297,9 @@ app.get("/api/state", async (req, res) => {
 // by: whose order it is (their statistics). me: who's adding it, when signed in (req.me), kept as created_by_id.
 async function createOrder(q, f, by, who, me = null) {
   const { rows: [order] } = await q(
-    `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating, created_by_id)
-     values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
-    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, me?.personId ?? null]
+    `insert into orders (store, amount_cents, ordered_on, status, person, resolved_on, rating, created_by_id, note)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+    [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, me?.personId ?? null, f.note ?? null]
   );
   await saveSteps(q, order.id, f);
   await logActivity(q, "order", who, { order: order.id });
@@ -322,6 +330,7 @@ app.patch("/api/orders/:id", async (req, res) => {
     if (old.deleted_at) throw new HttpError(409, WAS_DELETED);
     await q(`update orders set store = $1, amount_cents = $2, ordered_on = $3, status = $4, person = $5, resolved_on = $6, rating = $7
              where id = $8`, [f.store, f.amount, f.orderedOn, f.status, by, f.resolvedOn, f.rating, orderId]);
+    if (f.note !== undefined) await q("update orders set note = $1 where id = $2", [f.note, orderId]);
     // A new step is an update for everyone else; a fix (an undone step) isn't, and takes its update away with it
     const added = await saveSteps(q, orderId, f);
     if (added) await logActivity(q, "status", who, { order: orderId, event: added });

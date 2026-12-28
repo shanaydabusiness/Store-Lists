@@ -561,14 +561,19 @@ const exchanges = o => stepsOf(o).filter(x => x.s === "exchange").length;
 const SWAP = (sz = 12) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>`;
 const xmark = o => { const n = exchanges(o); return n && o.status !== "exchange" ? `<span class="xmark" title="Exchanged before" aria-label="Exchanged before${n > 1 ? `, ${n} times` : ""}">${SWAP(12)}${n > 1 ? `<b>${n}</b>` : ""}</span>` : ""; };
 
+// A small page after the dates: this order has a note
+const NOTE_IC = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v10l-6 6H5zM19 14h-6v6M9 9h6"/></svg>`;
+
 function row(o) {
   const dates = dateLine(o), extra = window.Extras?.row(o) || "";
+  // after the dates; on phones beside the name instead, where there is always room (styles.css shows one of the two)
+  const note = o.note ? `<span class="nt-mark" title="${esc(o.note)}" role="img" aria-label="Has a note">${NOTE_IC}</span>` : "";
   return `
     <button class="row${extra ? " has-pw" : ""}" data-id="${o.id}">
       ${tile(o.store)}
       <div class="info">
-        <div class="name">${esc(o.store)}</div>
-        <div class="meta num">${dates}${o.rating && stepsOf(o).length <= 2 ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${xmark(o)}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}</div>
+        <div class="name${note && " noted"}">${note ? `<span>${esc(o.store)}</span>${note}` : esc(o.store)}</div>
+        <div class="meta num">${dates}${o.rating && stepsOf(o).length <= 2 ? `<span class="rate-inline">${stars(o.rating, 11)}</span>` : ""}${xmark(o)}${fuFor(o.id) ? `<span class="fu-mark" title="Follow-up set" aria-label="Follow-up set">${CLOCK(12)}</span>` : ""}${note}</div>
       </div>
       <span class="row-by" role="img" aria-label="Ordered by ${esc(o.by)}" title="${esc(o.by)}">${avatar(o.by)}</span>
       <div class="rcol">${o.rating ? stars(o.rating, 14) : ""}</div>
@@ -1160,9 +1165,17 @@ function openSheet(id, presetStore, preset = {}) {
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
 
   closeBy(false); renderSheetControls(); sizeAmount(); renderFuAdd(); window.Extras?.order(o);
-  $("#backdrop").classList.add("open");
+  $("#fNote").value = o?.note || ""; showNote(!!o?.note);
+  $("#backdrop").classList.add("open"); sizeNote();
   setTimeout(() => (o ? $("#fStore") : $("#fAmount")).focus(), 60);
 }
+
+// The order's note: a box above the buttons, already open when there is one. Closing it keeps what's typed.
+function showNote(open) {
+  $("#ntBox").hidden = !open; $("#ntBtn").setAttribute("aria-expanded", open);
+  $("#ntBtn").classList.toggle("noted", !!$("#fNote").value.trim());
+}
+function sizeNote() { const t = $("#fNote"); t.style.height = ""; if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + "px"; }
 
 function renderSheetControls() {
   $("#byVal").innerHTML = `${avatar(fBy)}${esc(fBy)}`;
@@ -1304,6 +1317,9 @@ async function save(e, opts = {}) {
   const resolved = RESOLVED.includes(fStatus) ? on : undefined;
   const rating = RATED.includes(fStatus) && fRating ? fRating : undefined;
   const body = { store, amount, date, status: fStatus, by: fBy, on, resolved, rating };
+  // Only when it was changed, so saving something else never puts back an older note
+  const note = $("#fNote").value.trim();
+  if (note !== (editing?.note || "")) body.note = note;
   const btn = $("#saveBtn"); btn.disabled = true;
   try {
     let msg, savedId;
@@ -1849,6 +1865,11 @@ $("#fuList").addEventListener("click", e => {
     finishFollowUp(orderId).then(() => { if (!openFollowUps().length) closeFuList(); }).catch(() => { b.disabled = false; });
   }
 });
+$("#ntBtn").addEventListener("click", () => {
+  const open = $("#ntBox").hidden; showNote(open);
+  if (open) { sizeNote(); $("#fNote").focus({ preventScroll: true }); $("#sheet .sheet-foot").scrollIntoView({ block: "end" }); }
+});
+$("#fNote").addEventListener("input", () => { showNote(true); sizeNote(); $("#sheet .sheet-foot").scrollIntoView({ block: "nearest" }); }); // a growing note keeps Save in view
 $("#fuAddBtn").addEventListener("click", () => save(null, { followUp: true }));
 $("#fuClose").addEventListener("click", closeFollowUp);
 $("#fuBackdrop").addEventListener("mousedown", e => { if (e.target.id === "fuBackdrop") closeFollowUp(); });
