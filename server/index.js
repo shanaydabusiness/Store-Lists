@@ -459,6 +459,9 @@ const STORE_BATCHES = [
     { name: "Hatch Sleep", category: "Home & Office", domain: "hatch.co", aka: ["Hatch"] },
     { name: "TYR", category: "Outdoor & Activewear", domain: "tyr.com" },
   ] },
+  { key: "stores:2026-12-28", stores: [
+    { name: "Barnes & Noble", category: "Home & Office", domain: "barnesandnoble.com", aka: ["Barnes and Noble", "B&N"] },
+  ] },
 ];
 const storeKey = (s) => s.toLowerCase().replace(/^the\s+/, "").replace(/[^a-z0-9]/g, "");
 async function addRequestedStores() {
