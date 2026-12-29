@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easier-to-see notes</title>
+<meta name="claude:search" content="Mockup page comparing ways to show order notes in a store tracking app: a notes section in the store overview, and three styles of note marker in the orders list, on computer and phone. Dark page with labeled screenshots and made-up data.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0b0d;color:#f5f5f7;font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:44px 20px 72px}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.1;letter-spacing:-.03em;margin:0 0 8px}
+h2{font-size:28px;letter-spacing:-.02em;margin:64px 0 4px}h3{font-size:20px;letter-spacing:-.01em;margin:36px 0 2px}
+p{margin:0;color:#b0b0b6;max-width:66ch}
+img{display:block;width:100%;height:auto;margin-top:16px;border-radius:16px;border:1px solid #38383d}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),370px));gap:0 28px;align-items:start}
+.opt{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:0 20px;align-items:start}
+@media(max-width:760px){.opt{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head><body><main>
+<h1>Easier-to-see notes</h1>
+<p>Nothing here is built yet. The people, orders and notes are made up.</p>
+<h2>Notes in the store overview</h2>
+<div class="row">
+<div><h3>1. Its own section (my pick)</h3><p>Below the orders, above New order. Tap a note to open its order. No notes, no section.</p><img src="s-store-desk-section.png" alt="Store overview with a Notes section under Orders"></div>
+<div><h3>2. Under each order</h3><p>Shorter, and each note stays with its order.</p><img src="s-store-desk-under.png" alt="Store overview with each note under its order"></div>
+<div><h3>1 on a phone</h3><p>Scrolled to the bottom.</p><img src="s-store-phone-section.png" alt="The Notes section on a phone"></div>
+</div>
+<h2>Notes in Orders</h2>
+<p>Lululemon and Banana Republic have notes; Gap doesn't. Computer and phone.</p>
+<h3>Now</h3><div class="opt"><img src="s-desk-now.png" alt="Today, on a computer"><img src="s-phone-now.png" alt="Today, on a phone"></div>
+<h3>A. Gold icon</h3><p>The same icon, slightly bigger, in the theme's color (blue after New Year's).</p><div class="opt"><img src="s-desk-a.png" alt="Option A on a computer"><img src="s-phone-a.png" alt="Option A on a phone"></div>
+<h3>B. Icon in a bubble (my pick)</h3><p>Matches the day bubbles, so it stands out without adding words.</p><div class="opt"><img src="s-desk-b.png" alt="Option B on a computer"><img src="s-phone-b.png" alt="Option B on a phone"></div>
+<h3>C. Bubble that says Note</h3><p>The clearest, but it cuts off longer store names on phones.</p><div class="opt"><img src="s-desk-c.png" alt="Option C on a computer"><img src="s-phone-c.png" alt="Option C on a phone"></div>
+</main></body></html>
