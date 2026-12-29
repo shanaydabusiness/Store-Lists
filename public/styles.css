@@ -724,6 +724,10 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .drow .amt { font-weight: 600; font-size: 15px; }
 .drow .meta { margin-top: 2px; }
 .drow .end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.dnote { grid-template-columns: 30px minmax(0, 1fr); align-items: start; }
+.dn-text { display: block; font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.dn-by { display: block; margin-top: 2px; color: var(--text-2); font-size: 13px; }
+#drawer > * { flex-shrink: 0; } /* a short screen scrolls the drawer instead of cutting off its lists */
 .d-empty { text-align: center; color: var(--text-2); padding: 28px 16px; }
 .d-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .d-actions.solo { grid-template-columns: minmax(0, calc(50% - 5px)); justify-content: center; }
@@ -953,7 +957,8 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 #sheet .sheet-foot { scroll-margin-bottom: 28px; }
 .nt-box[hidden] { display: none; }
 .nt-box textarea { max-height: 180px; }
-.nt-mark { display: inline-grid; place-items: center; color: var(--text-2); margin-left: 2px; }
+/* a bubble the size of the days ones */
+.nt-mark { display: inline-grid; place-items: center; height: 20px; padding: 0 7px; margin-left: 4px; border-radius: 980px; color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .name .nt-mark { display: none; }
 @media (max-width: 640px) { /* a finished order's dates fill the line here, so the mark sits beside the name */
   .row .meta .nt-mark { display: none; }

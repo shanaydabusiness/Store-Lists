@@ -676,6 +676,15 @@ function renderDrawer() {
         <div class="end"><span class="pill" data-s="${o.status}">${LABEL[o.status]}</span>${o.rating ? stars(o.rating, 12) : ""}</div>
       </button>`;
   }).join("") : `<div class="d-empty">No orders from ${esc(name)} yet.</div>`;
+
+  // Notes from this store's orders, newest order first; the section is only there when an order has one
+  const noted = list.filter(o => o.note);
+  $("#dNotesTitle").hidden = $("#dNotes").hidden = !noted.length;
+  $("#dNotes").innerHTML = noted.map(o => `
+      <button type="button" class="drow dnote" data-id="${o.id}">
+        ${avatar(o.by)}
+        <span class="info"><span class="dn-text">${esc(o.note)}</span><span class="dn-by num">${esc(o.by)} · ${md(o.date)} order</span></span>
+      </button>`).join("");
 }
 
 /* ---------------- A person's numbers ---------------- */
@@ -1528,7 +1537,7 @@ $("#list").addEventListener("click", e => {
 }, true);
 $("#dClose").addEventListener("click", closeStore);
 $("#drawerBg").addEventListener("click", closeStore);
-$("#dList").addEventListener("click", e => {
+for (const id of ["#dList", "#dNotes"]) $(id).addEventListener("click", e => {
   const r = e.target.closest(".drow"); if (!r) return;
   if (e.target.closest(".av")) return openPerson(orderById(+r.dataset.id)?.by);
   openSheet(+r.dataset.id);
