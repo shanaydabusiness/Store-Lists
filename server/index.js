@@ -19,6 +19,7 @@ import * as trash from "./trash.js";
 import { can, mayRestore } from "./access.js";
 import * as auth from "./auth.js";
 import * as money from "./money.js";
+import * as storeNotes from "./store-notes.js";
 import * as fits from "./fits.js";
 import * as extras from "./extras.js";
 import * as packages from "./packages.js";
@@ -212,7 +213,7 @@ async function savePhoto(q, dataUrl) {
 
 /* ---------------- read everything ---------------- */
 app.get("/api/state", async (req, res) => {
-  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, looks, owed, outfits, extra] = await Promise.all([
+  const [people, categories, stores, allOrders, plans, items, budgets, follow, events, activity, looks, owed, outfits, extra, notes] = await Promise.all([
     query("select id, name, bg, fg from people order by position, name"),
     query("select id, name from categories order by position, id"),
     query("select id, name, category_id, domain, created_at from stores order by lower(name)"),
@@ -236,6 +237,7 @@ app.get("/api/state", async (req, res) => {
     money.see(req.me), // Where's my money?: only what this person may see (server/money.js)
     fits.cards(), // Fits (server/fits.js)
     extras.see(actor(req)), // Extras: packages, tags and return deadlines, only for someone who has them on (server/extras.js)
+    storeNotes.list(req.me, actor(req)), // notes about a store itself (server/store-notes.js)
   ]);
   // A deleted order (Recently Deleted) is left out everywhere: its steps and follow-up aren't sent, and the
   // statistics, worked out on each device from this list, never see it.
@@ -287,6 +289,7 @@ app.get("/api/state", async (req, res) => {
     })),
     deleted,
     money: owed,
+    storeNotes: notes,
     fits: outfits,
     extras: extra,
     fitFinder: fits.enabled(), // New Fit shows only when its keys are set
@@ -510,6 +513,7 @@ app.patch("/api/stores/:id", async (req, res) => {
         // the budget follows the store, unless the new name already has one
         await q(`update budgets set store_key = $1 where store_key = $2
                  and not exists (select 1 from budgets where store_key = $1)`, [name.toLowerCase(), old.name.toLowerCase()]);
+        await q("update store_notes set store_key = $1 where store_key = $2", [name.toLowerCase(), old.name.toLowerCase()]);
       }
     }
   });
@@ -757,6 +761,7 @@ app.get("/healthz", async (req, res) => {
 
 accessRoutes(app, { HttpError, bad, id, text });
 profiles.routes(app, { HttpError, bad, id });
+storeNotes.routes(app, { HttpError, bad, id, text, noteText, actorName });
 money.routes(app, { HttpError, bad, allow, id, text, cents, date });
 extras.routes(app, { HttpError, bad, allow, id, text, date, actorName });
 fits.routes(app, { HttpError, bad, id, text, normalizeLink, savePhoto, person, actorName, logActivity });

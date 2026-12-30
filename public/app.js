@@ -15,6 +15,7 @@ let STORE_DOMAINS = {};   // lower-case store name -> website
 let STORE_ADDED = {};     // lower-case store name -> when it was added (ISO), if known
 let plans = [];
 let moneyData = null;     // Where's my money? (money.js)
+let storeNotes = [];      // notes about a store itself, newest first: { id, store (lower case), by, note, at, mine }
 let budgets = {};         // lower-case store name -> budget in dollars
 let followUps = [];       // [{ order: id, by, note, due, reminded, remindedOn }]: one per order at most
 let activity = [];        // Updates: the last 30 days of what people did, newest first
@@ -74,6 +75,7 @@ async function load() {
   DELETED_N = st.deleted || 0;
   plans = st.plans;
   budgets = st.budgets || {};
+  storeNotes = st.storeNotes || [];
   followUps = st.followUps || [];
   activity = st.activity || [];
   moneyData = st.money || null;
@@ -595,6 +597,7 @@ const sameStore = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 function openStore(name) {
   drawerStore = name;
+  if (snDraft && !$("#snText").value.trim()) snDraft = null; // one half typed for a store is still there on coming back to it
   renderDrawer();
   $("#drawer").classList.add("open"); $("#drawerBg").classList.add("open");
   $("#drawer").scrollTop = 0;
@@ -677,14 +680,66 @@ function renderDrawer() {
       </button>`;
   }).join("") : `<div class="d-empty">No orders from ${esc(name)} yet.</div>`;
 
-  // Notes from this store's orders, newest order first; the section is only there when an order has one
-  const noted = list.filter(o => o.note);
-  $("#dNotesTitle").hidden = $("#dNotes").hidden = !noted.length;
-  $("#dNotes").innerHTML = noted.map(o => `
+  // Notes: the store's own, newest first, then the ones from its orders, newest order first
+  const own = notesFor(name), noted = list.filter(o => o.note), writing = !!snDraft && sameStore(snDraft.store, name);
+  if (writing && snDraft.id && !own.some(n => n.id === snDraft.id)) snDraft.id = null; // deleted meanwhile (on another device): saving adds it again
+  const shown = own.filter(n => !(writing && n.id === snDraft.id));
+  $("#dNotesHead").hidden = !own.length && !noted.length && !writing;
+  $("#snAdd").hidden = writing; $("#snForm").hidden = !writing;
+  $("#snDelete").hidden = !(writing && snDraft.id); $("#snHint").hidden = !$("#snDelete").hidden;
+  $("#dNotes").hidden = writing && !shown.length && !noted.length;
+  $("#dNotes").innerHTML = !own.length && !noted.length ? `<button type="button" class="sn-empty">${NOTE_IC}Add a store note</button>`
+    : shown.map(n => {
+      const inner = `${avatar(n.by)}<span class="info"><span class="dn-text">${esc(n.note)}</span><span class="dn-by num">${esc(n.by)} · ${noteDay(n.at)}</span></span>`;
+      return n.mine ? `<button type="button" class="drow dnote" data-note="${n.id}" title="Edit your note">${inner}</button>` : `<div class="drow dnote fixed" data-by="${esc(n.by)}">${inner}</div>`;
+    }).join("") + noted.map(o => `
       <button type="button" class="drow dnote" data-id="${o.id}">
         ${avatar(o.by)}
         <span class="info"><span class="dn-text">${esc(o.note)}</span><span class="dn-by num">${esc(o.by)} · ${md(o.date)} order</span></span>
       </button>`).join("");
+}
+
+/* ---------------- Store notes ---------------- */
+// Written in the store's drawer; also shown on a new order for the store, and marked in Stores (server/store-notes.js).
+let snDraft = null; // the note being written: { store, id (null: a new one) }. Its text stays in the box, so a refresh never loses it.
+const notesFor = store => { const k = store.trim().replace(/\s+/g, " ").toLowerCase(); return storeNotes.filter(n => n.store === k); };
+const noteDay = at => { const d = new Date(at); return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}) }); };
+function sizeStoreNote() { const t = $("#snText"); t.style.height = ""; if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + "px"; }
+function writeStoreNote(n) {
+  snDraft = { store: drawerStore, id: n?.id || null };
+  $("#snText").value = n?.note || "";
+  renderDrawer(); sizeStoreNote();
+  $("#snText").focus({ preventScroll: true }); $("#snForm").scrollIntoView({ block: "nearest" });
+}
+function endStoreNote() { snDraft = null; $("#snText").value = ""; renderDrawer(); }
+async function saveStoreNote(e) {
+  e.preventDefault();
+  const d = snDraft, note = $("#snText").value.trim(), btn = $("#snSave");
+  if (!d || btn.disabled) return;
+  if (!note) return $("#snText").focus();
+  btn.disabled = true;
+  try {
+    await run(() => d.id ? api("PATCH", `/api/store-notes/${d.id}`, { note }) : api("POST", "/api/store-notes", { store: d.store, note }));
+    if (snDraft === d) endStoreNote();
+    await refresh(); toast("Note saved");
+  } catch (err) { /* reason already shown */ }
+  finally { btn.disabled = false; }
+}
+function deleteStoreNote() {
+  const d = snDraft; if (!d?.id) return;
+  askConfirm({ store: d.store, title: "Delete this note?", html: "It goes away for everyone.", ok: "Delete",
+    onOk: () => run(async () => {
+      await api("DELETE", `/api/store-notes/${d.id}`);
+      if (snDraft === d) endStoreNote();
+      await refresh(); toast("Note deleted");
+    }).catch(() => {}) });
+}
+// On a new order: the picked store's newest notes, under its name
+const TIP_MAX = 3;
+function renderStoreTip() {
+  const list = editing ? [] : notesFor($("#fStore").value), more = list.length - TIP_MAX;
+  $("#snTip").hidden = !list.length;
+  $("#snTip").innerHTML = list.length ? `${NOTE_IC}<div>${list.slice(0, TIP_MAX).map(n => `<p>${esc(n.note)} <b>${esc(n.by)}</b></p>`).join("")}${more > 0 ? `<p><b>${more} more on the store's page</b></p>` : ""}</div>` : "";
 }
 
 /* ---------------- A person's numbers ---------------- */
@@ -713,6 +768,7 @@ function renderStores() {
   const hot = new Set(orders.filter(o => parse(o.date) >= cutoff).map(o => o.store.toLowerCase()));
   // added to the list in the last 30 days (the ordered ring wins if a store is both)
   const isNew = s => { const a = STORE_ADDED[s.toLowerCase()]; return !!a && new Date(a) >= cutoff; };
+  const withNotes = new Set(storeNotes.map(n => n.store));
   const q = state.sq.trim().toLowerCase();
   const total = CATEGORIES.reduce((t, [, s]) => t + s.length, 0);
   // Most-ordered stores first; stores with the same count (including none) stay alphabetical.
@@ -750,7 +806,7 @@ function renderStores() {
         <h2>${esc(c)}</h2>
         <p class="count">${stores.length} stores</p>
         <div class="chips">${shown.map(s =>
-          `<button class="chip${hot.has(s.toLowerCase()) ? " hot" : isNew(s) ? " fresh" : ""}${s === justAdded ? " just-added" : ""}" data-store="${esc(s)}">${chipLogo(s)}${esc(s)}</button>`
+          `<button class="chip${hot.has(s.toLowerCase()) ? " hot" : isNew(s) ? " fresh" : ""}${s === justAdded ? " just-added" : ""}" data-store="${esc(s)}">${chipLogo(s)}${esc(s)}${withNotes.has(s.toLowerCase()) ? `<span class="nt-mark" role="img" aria-label="Has notes">${NOTE_IC}</span>` : ""}</button>`
         ).join("")}</div>${more}
       </section>`;
   }).join("");
@@ -1173,7 +1229,7 @@ function openSheet(id, presetStore, preset = {}) {
 
   $("#storeList").innerHTML = allStores().map(s => `<option value="${esc(s)}">`).join("");
 
-  closeBy(false); renderSheetControls(); sizeAmount(); renderFuAdd(); window.Extras?.order(o);
+  closeBy(false); renderStoreTip(); renderSheetControls(); sizeAmount(); renderFuAdd(); window.Extras?.order(o);
   $("#fNote").value = o?.note || ""; showNote(!!o?.note);
   $("#backdrop").classList.add("open"); sizeNote();
   setTimeout(() => (o ? $("#fStore") : $("#fAmount")).focus(), 60);
@@ -1537,8 +1593,21 @@ $("#list").addEventListener("click", e => {
 }, true);
 $("#dClose").addEventListener("click", closeStore);
 $("#drawerBg").addEventListener("click", closeStore);
+$("#snAdd").addEventListener("click", () => writeStoreNote());
+$("#snForm").addEventListener("submit", saveStoreNote);
+$("#snCancel").addEventListener("click", endStoreNote);
+$("#snDelete").addEventListener("click", deleteStoreNote);
+$("#snText").addEventListener("input", sizeStoreNote);
+$("#fStore").addEventListener("input", renderStoreTip);
 for (const id of ["#dList", "#dNotes"]) $(id).addEventListener("click", e => {
+  if (e.target.closest(".sn-empty")) return writeStoreNote();
   const r = e.target.closest(".drow"); if (!r) return;
+  if (r.dataset.by) { if (e.target.closest(".av")) openPerson(r.dataset.by); return; } // someone else's store note
+  if (r.dataset.note) {
+    // one half typed already isn't thrown away for this one
+    if (!$("#snForm").hidden && $("#snText").value.trim()) { $("#snForm").scrollIntoView({ block: "nearest" }); return $("#snText").focus({ preventScroll: true }); }
+    return writeStoreNote(storeNotes.find(n => n.id === +r.dataset.note));
+  }
   if (e.target.closest(".av")) return openPerson(orderById(+r.dataset.id)?.by);
   openSheet(+r.dataset.id);
 });
@@ -1627,6 +1696,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape" && $("#storeBackdrop").classList.contains("open")) closeStores();
   else if (e.key === "Escape" && $("#backdrop").classList.contains("open")) closeSheet();
   else if (e.key === "Escape" && statUI.open) closeStat();
+  else if (e.key === "Escape" && drawerStore && document.activeElement === $("#snText")) endStoreNote();
   else if (e.key === "Escape" && drawerStore) closeStore();
   else if (!typing && !e.metaKey && !e.ctrlKey && (e.key === "n" || e.key === "N") && !document.querySelector(".backdrop.open, .confirm-bg.open")) { e.preventDefault(); openSheet(); }
   else if (!typing && e.key === "/" && (state.view === "orders" || state.view === "stores")) { e.preventDefault(); (state.view === "orders" ? $("#q") : $("#sq")).focus(); }

@@ -516,3 +516,14 @@ create table if not exists tag_lists (
   has    boolean not null,
   primary key (person, tag_id)
 );
+-- Notes about a store itself (server/store-notes.js). store_key: its name in lower case, like budgets.
+-- person_id: who wrote it, when they were signed in.
+create table if not exists store_notes (
+  id         serial primary key,
+  store_key  text not null,
+  person     text not null,
+  person_id  int,
+  note       text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists store_notes_store on store_notes (store_key);

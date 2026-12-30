@@ -212,6 +212,7 @@
 
     <div class="fgroup">
       <label class="frow"><span>Store</span><input id="fStore" placeholder="Where'd you order?" list="storeList"></label>
+      <div class="sn-tip" id="snTip" hidden></div>
       <label class="frow"><span>Date</span><input id="fDate" type="date"></label>
       <button type="button" class="frow by-row" id="byBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="byMenu">
         <span>Ordered by</span><span class="by-val"><span id="byVal"></span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
@@ -493,8 +494,13 @@
   <div class="d-stats" id="dStats"></div>
   <h3 class="d-title">Orders</h3>
   <div class="group" id="dList"></div>
-  <h3 class="d-title" id="dNotesTitle" hidden>Notes</h3>
-  <div class="group" id="dNotes" hidden></div>
+  <div class="sn-head" id="dNotesHead"><h3 class="d-title">Notes</h3><button type="button" class="sn-add" id="snAdd" aria-label="Add a store note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
+  <form class="group sn-write" id="snForm" hidden>
+    <textarea class="fu-text" id="snText" rows="3" maxlength="500" placeholder="Sizing, returns, price matching…" aria-label="Store note"></textarea>
+    <div class="sn-foot"><small id="snHint">Everyone can see this</small><button type="button" class="btn btn-danger" id="snDelete" hidden>Delete</button>
+      <button type="button" class="btn btn-ghost" id="snCancel">Cancel</button><button type="submit" class="btn btn-primary" id="snSave">Save</button></div>
+  </form>
+  <div class="group" id="dNotes"></div>
   <div class="d-actions">
     <button type="button" class="btn btn-primary" id="dNew">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New order</button>

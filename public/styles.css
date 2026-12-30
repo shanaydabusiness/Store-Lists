@@ -727,6 +727,29 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .dnote { grid-template-columns: 30px minmax(0, 1fr); align-items: start; }
 .dn-text { display: block; font-size: 15px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
 .dn-by { display: block; margin-top: 2px; color: var(--text-2); font-size: 13px; }
+/* store notes: in the drawer, and under the store on a new order */
+.sn-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 4px -8px; }
+.sn-head .d-title { margin: 0; }
+.sn-add { display: inline-flex; align-items: center; gap: 5px; margin: -8px 0; padding: 8px 0 8px 12px; border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 600; }
+.sn-empty { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 600; text-align: left; }
+.sn-empty:hover { background: var(--surface-hover); }
+.sn-write { padding-bottom: 12px; scroll-margin: 20px; }
+.sn-write textarea { max-height: 220px; }
+.sn-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px; }
+.sn-foot small { margin-right: auto; padding-left: 4px; color: var(--text-2); font-size: 13px; }
+.sn-foot .btn { padding: 8px 16px; font-size: 14px; }
+.sn-foot .btn-danger { margin-right: auto; padding-left: 4px; padding-right: 4px; }
+.sn-head[hidden], .sn-add[hidden], .sn-write[hidden], .sn-tip[hidden] { display: none; }
+.drow.fixed { cursor: default; }
+.drow.fixed:hover { background: none; }
+.drow.fixed .av { cursor: pointer; }
+.sn-tip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 11px 16px 13px; position: relative; font-size: 14px; line-height: 1.4; }
+.sn-tip::before, .sn-tip + .frow::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--line); }
+.sn-tip > svg { color: var(--accent); margin-top: 3px; }
+.sn-tip p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.sn-tip p + p { margin-top: 6px; }
+.sn-tip b { color: var(--text-2); font-weight: 500; }
+.chip .nt-mark { margin: 0 -4px 0 0; padding: 0 6px; }
 #drawer > * { flex-shrink: 0; } /* a short screen scrolls the drawer instead of cutting off its lists */
 .d-empty { text-align: center; color: var(--text-2); padding: 28px 16px; }
 .d-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
