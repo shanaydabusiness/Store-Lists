@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store notes</title>
+<meta name="claude:search" content="Mockup page for shared notes on each store in an order tracking app: where they show in the store overview, writing one, seeing them on a new order, and a note mark in the store list. Dark page with labeled screenshots and made-up data.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0b0d;color:#f5f5f7;font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:44px 20px 72px}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.1;letter-spacing:-.03em;margin:0 0 8px}
+h2{font-size:28px;letter-spacing:-.02em;margin:64px 0 4px}h3{font-size:20px;letter-spacing:-.01em;margin:36px 0 2px}
+p{margin:0;color:#b0b0b6;max-width:66ch}
+img{display:block;width:100%;height:auto;margin-top:16px;border-radius:16px;border:1px solid #38383d}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),370px));gap:0 28px;align-items:start}
+.opt{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:0 20px;align-items:start}
+@media(max-width:760px){.opt{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head><body><main>
+<h1>Store notes</h1>
+<p>Tips about a store itself, shared with everyone. Anyone can add one, and each shows who wrote it. Nothing here is built yet, and the people, orders and notes are made up.</p>
+<h2>Where they go</h2>
+<div class="row">
+<div><h3>A. At the top (my pick)</h3><p>You see them as soon as you open the store. Notes from orders stay below, renamed Order notes.</p><img src="s-top.png" alt="Store overview with Store notes above the totals"></div>
+<div><h3>B. One Notes list</h3><p>Store notes and order notes together, under Orders. Tidier, but you have to scroll to see them.</p><img src="s-one.png" alt="Store overview with one Notes section under Orders"></div>
+</div>
+<h3>A on a computer</h3><img src="s-desk.png" alt="Option A on a computer">
+<h2>Adding one</h2>
+<div class="row">
+<div><h3>No notes yet</h3><p>One small button, shown here with option A.</p><img src="s-empty.png" alt="Store overview with an Add a store note button"></div>
+<div><h3>Writing</h3><p>Tap Add, type, save. Tap your own note later to edit or delete it.</p><img src="s-write.png" alt="Writing a store note"></div>
+</div>
+<h2>Optional extras</h2>
+<p>Each works with A or B. I'd include both.</p>
+<div class="row">
+<div><h3>On a new order</h3><p>Pick the store and its notes show up before you order.</p><img src="s-order.png" alt="New order sheet showing the store notes under the store"></div>
+<div><h3>In Stores</h3><p>The same note mark as in Orders, on stores that have notes.</p><img src="s-stores.png" alt="Store list with a note mark on three stores"></div>
+</div>
+</main></body></html>
