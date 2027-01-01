@@ -281,7 +281,7 @@ const Squad = (() => {
       ["Avg to deliver", fmtD(del), del === null ? "Nothing delivered yet" : cmp(del, allDel) || `From ${nOrders(nDel)}`],
       ["Avg to keep", fmtD(ful), ful === null ? "Nothing kept yet" : cmp(ful, allFul) || `From ${nOrders(nFul)}`],
       ["Exchanges", xo.length, xo.length ? `${Math.round(xo.length / list.length * 100)}% of orders${settle !== null ? ` · settled in ${fmtD(settle)} on average` : ""}` : "None"],
-      ["Failed", failed.length, failed.length ? `${esc(failed[0].store)}, ${parse(failed[0].date).toLocaleDateString("en-US", { month: "short" })}` + (failed.length > 1 ? ` · +${failed.length - 1} more` : "") : "None"],
+      ["Returned", failed.length, failed.length ? `${esc(failed[0].store)}, ${parse(failed[0].date).toLocaleDateString("en-US", { month: "short" })}` + (failed.length > 1 ? ` · +${failed.length - 1} more` : "") : "None"],
     ].map(([l, v, sub]) => `<div class="stat"><div class="stat-label">${l}</div><div class="stat-value num">${v}</div><div class="stat-sub">${sub}</div></div>`).join("");
 
     const months = [...new Set(list.map(o => o.date.slice(0, 7)))];
@@ -293,7 +293,7 @@ const Squad = (() => {
         d !== null ? `<span class="kpi" data-s="delivered">Deliver <b>${fmtD(d)}</b></span>` : "",
         f !== null ? `<span class="kpi" data-s="credited">Keep <b>${fmtD(f)}</b></span>` : "",
         x ? `<span class="kpi" data-s="exchange">${SWAP(11)}<b>${x}</b> exchanged</span>` : "",
-        fl ? `<span class="kpi" data-s="failed"><b>${fl}</b> failed</span>` : "",
+        fl ? `<span class="kpi" data-s="failed"><b>${fl}</b> returned</span>` : "",
       ].join("") || `<span class="kpi muted">Nothing delivered yet</span>`;
       return `
         <div class="pm-wrap${on ? " on" : ""}">

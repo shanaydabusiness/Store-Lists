@@ -28,7 +28,7 @@ reminder goes out as usual.
   someone makes is only on their list, and others can add it to theirs. Taking one off a list leaves it on orders. A tag
   that's on nobody's list and no order is deleted, except the five starting ones.
 - **Return deadlines** count from the day an order was delivered, or to a day picked by hand. Reminders go out at 9 AM, 7
-  and 2 days before, to who set it. The label turns amber for the last 3 days. Sent back, Kept and Failed end it.
+  and 2 days before, to who set it. The label turns amber for the last 3 days. Sent back, Kept and Returned end it.
 - **Before it arrives** (Ordered or Shipped) the order sheet has two small buttons, "+ Add tag" and "+ Return window".
   A window picked then starts its countdown on delivery, with the reminders for who picked it.
 - **A store's window is remembered:** its next order starts the same countdown when it's marked Delivered, with the

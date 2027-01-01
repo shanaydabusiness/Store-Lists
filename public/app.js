@@ -1,7 +1,7 @@
 /* ---------------- Data (loaded from the server) ---------------- */
 let PEOPLE = {};          // name -> [background, initials color]
 const STATUSES = ["ordered", "shipped", "delivered", "exchange", "credited", "failed"];
-const LABEL = { all: "All", ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Kept", failed: "Failed" };
+const LABEL = { all: "All", ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Kept", failed: "Returned" };
 const TRACK = ["ordered", "shipped", "delivered"];        // the normal journey, drawn as a progress bar in the order sheet
 const ISSUES = ["exchange", "credited", "failed"];        // everything else, offered underneath
 const OPEN = ["ordered", "shipped", "exchange"];          // still waiting on something: counts as "on the way"
@@ -2020,7 +2020,7 @@ const UP_ICON = {
   next: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>`,
   follow: `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13"/></svg>`,
 };
-const SINCE = { ordered: "ordering", shipped: "shipping", delivered: "delivery", exchange: "the exchange", credited: "it was kept", failed: "it failed" };
+const SINCE = { ordered: "ordering", shipped: "shipping", delivered: "delivery", exchange: "the exchange", credited: "it was kept", failed: "it was returned" };
 
 // Everything this device should see, with stores added to someone's Up Next in one go folded into one line
 function updateList() {

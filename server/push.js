@@ -17,7 +17,7 @@ export const EVENTS = {
   delivered: { label: "Delivered",   on: false },
   exchange:  { label: "Exchange",    on: true },
   credited:  { label: "Kept",   on: true },
-  failed:    { label: "Failed",      on: true },
+  failed:    { label: "Returned",    on: true },
   store:     { label: "New stores",  on: true },
   // Sent by stale.js, to the order's person (or Preston if they don't get these), not to everyone
   stale:     { label: "Stuck orders", on: true,
@@ -53,8 +53,8 @@ export async function vapidKeys() {
 
 /* ---------------- sending ---------------- */
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const LABEL = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Kept", failed: "Failed" };
-const EMOJI = { ordered: "🛍️", shipped: "🚚", delivered: "📦", exchange: "🔄", credited: "✅", failed: "❌" };
+const LABEL = { ordered: "Ordered", shipped: "Shipped", delivered: "Delivered", exchange: "Exchange", credited: "Kept", failed: "Returned" };
+const EMOJI = { ordered: "🛍️", shipped: "🚚", delivered: "📦", exchange: "🔄", credited: "✅", failed: "↩️" };
 const stars = (n) => (n ? " · " + "★".repeat(n) + "☆".repeat(5 - n) : "");
 
 function message(ev) {
