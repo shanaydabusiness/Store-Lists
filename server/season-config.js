@@ -17,7 +17,7 @@ export const SEASONS = {
 
   // New Year's: Grand Midnight (public/newyear/).
   newyear: {
-    enabled: true,               // false: off now for everyone (needs a deploy)
+    enabled: false,              // false: off now for everyone (needs a deploy)
     year: 2027,                  // the year being counted down to: the countdown, "2027" artwork and greetings say it
     activates: "2026-12-26T00:00:00-05:00",  // the moment Christmas and Wrapped end
     eve: "2026-12-31T00:00:00-05:00",        // from here the date line counts hours, minutes and seconds

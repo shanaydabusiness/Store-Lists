@@ -1,6 +1,6 @@
 # Seasonal themes
 
-**New Year's is switched on and Christmas is off** (`enabled` in `server/season-config.js`, December 26, 2026). What
+**Both themes are switched off** (`enabled` in `server/season-config.js`; New Year's since January 1, 2027). What
 follows is how both work when on; the tests, `check:seasons` and `preview:season` switch them on for themselves.
 
 The site has two seasonal themes and one seasonal event. All three switch on and off by themselves, at midnight in

@@ -28,22 +28,20 @@ const local = (ms, tz = SEASONS.timeZone) => new Intl.DateTimeFormat("en-CA", {
 }).format(ms).replace(",", "");
 const NY = SEASONS.newyear, XM = SEASONS.christmas;
 
-/* ---------------- as shipped: New Year's on, Christmas off ---------------- */
+/* ---------------- as shipped: both themes off ---------------- */
 
-test("as shipped: New Year's from Dec 26 to Jan 5 and nothing else, its notifications at 10 AM on Dec 27 and Jan 1", () => {
+test("as shipped: no theme and no seasonal notification at any moment, and open pages hear of the switch", () => {
   assert.equal(SHIPPED.christmas.enabled, false);
-  assert.equal(SHIPPED.newyear.enabled, true);
-  assert.deepEqual([SHIPPED.newyear.notifications[0].at, SHIPPED.newyear.notifications[0].until], ["2026-12-27T10:00:00-05:00", "2026-12-28T00:00:00-05:00"]);
+  assert.equal(SHIPPED.newyear.enabled, false);
   for (let t = T("2026-12-20T00:00:00-05:00"); t < T("2027-01-10T00:00:00-05:00"); t += 600e3) {
-    assert.equal(current(t, SHIPPED), t >= T("2026-12-26T00:00:00-05:00") && t < T("2027-01-05T00:00:00-05:00") ? "newyear" : null);
-    const day = local(t).slice(0, 10), ten = local(t).slice(11) >= "10:00:00";
-    assert.deepEqual(seasons.due(t, SHIPPED).map((n) => n.id), ten && day === "2026-12-27" ? ["countdown"] : ten && day === "2027-01-01" ? ["happy"] : []);
+    assert.equal(current(t, SHIPPED), null);
+    assert.deepEqual(seasons.due(t, SHIPPED), []);
   }
   const page = forPage(T("2026-12-31T12:00:00-05:00"), {}, SHIPPED);
   assert.equal(page.christmas, undefined);
-  assert.equal(page.newyear.year, 2027);
-  const off = structuredClone(SHIPPED); off.newyear.enabled = false;
-  assert.notEqual(fingerprint(SHIPPED), fingerprint(off), "open pages hear of the switch");
+  assert.equal(page.newyear, undefined);
+  const on = structuredClone(SHIPPED); on.newyear.enabled = true;
+  assert.notEqual(fingerprint(SHIPPED), fingerprint(on), "open pages hear of the switch");
 });
 
 /* ---------------- the dates ---------------- */

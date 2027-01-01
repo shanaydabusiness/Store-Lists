@@ -54,6 +54,6 @@ year: that needs new dates, reviewed and deployed on purpose.
 
 ## Seasonal themes
 
-Christmas is switched off (`enabled: false`); New Year's is on for December 26, 2026 to January 5, 2027. When on, Christmas and New Year's come and go by themselves from the dates in `server/season-config.js`, on the server's
+Christmas and New Year's are both switched off (`enabled: false`). When on, Christmas and New Year's come and go by themselves from the dates in `server/season-config.js`, on the server's
 clock; everything else is explained in `SEASONS.md`. Like Wrapped, a new edition never turns itself on: it needs new
 dates, reviewed and deployed on purpose. `npm test` and `npm run check:seasons` cover the boundaries.

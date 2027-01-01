@@ -59,11 +59,10 @@ const [eve, dec26, jan5, shipped, shippedXmas] = await Promise.all([
   at("2026-12-31T20:00:00-05:00", false), at("2026-12-25T12:00:00-05:00", false),
 ]);
 
-test("as shipped, New Year's is on for New Year's Eve, and Christmas stays off", () => {
+test("as shipped, New Year's Eve is the regular site: no New Year's, no Christmas", () => {
   assert.equal(shipped.seasons.christmas, undefined);
-  assert.equal(shipped.seasons.newyear.year, 2027);
+  assert.equal(shipped.seasons.newyear, undefined);
   assert.equal(shipped.seasons.christmasOff, true, "off for devices that had Christmas set to On too");
-  assert.ok(Object.keys(shipped.seasons.newyear.assets).length, "its files are there to load");
 });
 
 test("as shipped, December 25 is the regular site too: no Christmas, no Wrapped", () => {
