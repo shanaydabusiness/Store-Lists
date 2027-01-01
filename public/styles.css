@@ -24,17 +24,18 @@
   --s-delivered: #30d158; --s-delivered-bg: rgba(48, 209, 88, .16);
   --s-failed: #ff6961;    --s-failed-bg: rgba(255, 69, 58, .18);
 
-  /* Order statuses. Finished ones (Delivered, Credited, Failed) get a full gradient ring like the store rings;
+  /* Order statuses. Finished ones (Delivered, Kept, Returned) get a full gradient ring like the store rings;
      ones still in progress (Ordered, Shipped, Exchange) get a quiet grey ring with only a coloured dot. */
   --g-ordered:   linear-gradient(90deg, #8e8e93, #c7c7cc);
   --g-shipped:   linear-gradient(90deg, #0a84ff, #5ac8fa);
   --g-delivered: linear-gradient(90deg, #30d158, #0a84ff);
   --g-exchange:  linear-gradient(90deg, #ff9f0a, #ffd60a);
   --g-credited:  var(--grad);
-  --g-failed:    linear-gradient(90deg, #ff2d55, #ff6b3d);
+  --g-failed:    linear-gradient(90deg, #ff2d55, #ff6b3d); /* warnings only (late, delete): the Returned status is copper */
+  --g-returned:  linear-gradient(90deg, #a8703f, #e0b48c);
   --ring-quiet: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, .2));
   /* Text colour for the day-count bubbles */
-  --t-ordered: #a1a1a6; --t-shipped: #409cff; --t-delivered: #30d158; --t-exchange: #ffb340; --t-credited: #b48cff; --t-failed: #ff6961;
+  --t-ordered: #a1a1a6; --t-shipped: #409cff; --t-delivered: #30d158; --t-exchange: #ffb340; --t-credited: #b48cff; --t-failed: #ff6961; --t-returned: #d0a077;
 
   --mono-l: 20%; --mono-tl: 78%; --mono-s: 45%;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
@@ -271,7 +272,7 @@ button.stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 [data-s="delivered"], [data-st="delivered"] { --g: var(--g-delivered); --t: var(--t-delivered); }
 [data-s="exchange"],  [data-st="exchange"]  { --g: var(--g-exchange);  --t: var(--t-exchange); --ring: var(--ring-quiet); }
 [data-s="credited"],  [data-st="credited"]  { --g: var(--g-credited);  --t: var(--t-credited); }
-[data-s="failed"],    [data-st="failed"]    { --g: var(--g-failed);    --t: var(--t-failed); }
+[data-s="failed"],    [data-st="failed"]    { --g: var(--g-returned);  --t: var(--t-returned); }
 /* Day-count bubble: status text on a faint wash of the status gradient */
 .dur { color: var(--t); position: relative; isolation: isolate; }
 .dur::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--g); opacity: .2; z-index: -1; }
