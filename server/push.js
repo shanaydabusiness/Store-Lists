@@ -78,12 +78,12 @@ function message(ev) {
     body: `${o.person}'s order · ${money.format(o.amount)}${stars(o.rating)}` };
 }
 
-// Send to every device that wants this event, except the person who made the change.
+// Send to every device that wants this event (or every device, with ev.everyone), except the person who made the change.
 async function deliver(ev) {
   const msg = message(ev);
   const { rows } = await query(
-    "select id, endpoint, p256dh, auth, origin from push_subs where $1 = any(events) and (person is null or $2::text is null or person <> $2)",
-    [msg.event, ev.actor || null]);
+    "select id, endpoint, p256dh, auth, origin from push_subs where ($3 or $1 = any(events)) and (person is null or $2::text is null or person <> $2)",
+    [msg.event, ev.actor || null, !!ev.everyone]);
   await Promise.all(rows.map((s) => sendTo(s, msg)));
 }
 
@@ -185,8 +185,10 @@ export function orderDeleted(id) { drop(`order:${id}`); }
 
 // store: { id, name, category }
 export function storeAdded(store, actor) { hold(`store:${store.id}`, { type: "store", store, actor }); }
-// Several stores added at once (not from the app): one notification for all of them
-export function storesAdded(stores, actor) {
+// Several stores added at once (not from the app): one notification for all of them,
+// or with `each`, one per store to every device with notifications on, whatever events it picked.
+export function storesAdded(stores, actor, { each = false } = {}) {
+  if (each) { for (const s of stores) hold(`store:${s.id}`, { type: "store", store: s, actor, everyone: true }); return; }
   if (stores.length === 1) return storeAdded(stores[0], actor);
   if (stores.length) hold(`stores:${stores.map((s) => s.id).join(",")}`, { type: "stores", stores, actor });
 }

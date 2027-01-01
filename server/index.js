@@ -452,6 +452,7 @@ app.post("/api/stores", async (req, res) => {
 // Stores asked for outside the app, added once on the next start: each one that isn't on the list yet (ignoring case,
 // spacing, punctuation and a leading "The", or one of its other names) is added the way the Add store button does it,
 // so it gets the 30-day "new" ring and an Updates line, and one notification covers them all.
+// `each: true` sends one notification per store instead, to every device with notifications on, whatever it picked.
 // To add more later, add a new batch with a new key.
 const STORE_BATCHES = [
   { key: "stores:2026-12-14", stores: [
@@ -464,6 +465,34 @@ const STORE_BATCHES = [
   ] },
   { key: "stores:2026-12-28", stores: [
     { name: "Barnes & Noble", category: "Home & Office", domain: "barnesandnoble.com", aka: ["Barnes and Noble", "B&N"] },
+  ] },
+  { key: "stores:2027-01-01", each: true, stores: [
+    { name: "Timberland", category: "Shoes & Accessories", domain: "timberland.com" },
+    { name: "Boot Barn", category: "Shoes & Accessories", domain: "bootbarn.com" },
+    { name: "Zara", category: "Clothing", domain: "zara.com" },
+    { name: "Rhode", category: "Beauty & Wellness", domain: "rhodeskin.com", aka: ["Rhode Skin"] },
+    { name: "eBay", category: "Marketplaces", domain: "ebay.com" },
+    { name: "Bambu Lab", category: "Electronics & Tech", domain: "bambulab.com" },
+    { name: "Victoria's Secret", category: "Clothing", domain: "victoriassecret.com", aka: ["Victoria Secret"] },
+    { name: "Govee", category: "Electronics & Tech", domain: "govee.com" },
+    { name: "B&H Photo", category: "Electronics & Tech", domain: "bhphotovideo.com", aka: ["B&H", "B&H Photo Video", "B and H Photo"] },
+    { name: "Shoe Carnival", category: "Shoes & Accessories", domain: "shoecarnival.com" },
+    { name: "Mous", category: "Electronics & Tech", domain: "mous.co" },
+    { name: "Ridge", category: "Shoes & Accessories", domain: "ridge.com", aka: ["Ridge Wallet"] },
+    { name: "Salt & Stone", category: "Beauty & Wellness", domain: "saltandstone.com", aka: ["Salt and Stone"] },
+    { name: "Sephora", category: "Beauty & Wellness", domain: "sephora.com" },
+    { name: "LSKD", category: "Outdoor & Activewear", domain: "lskd.co" },
+    { name: "Massimo Dutti", category: "Clothing", domain: "massimodutti.com" },
+    { name: "Anker", category: "Electronics & Tech", domain: "anker.com" },
+    { name: "Next", category: "Clothing", domain: "next.us" },
+    { name: "Levi's", category: "Clothing", domain: "levi.com" },
+    { name: "Hugo Boss", category: "Clothing", domain: "hugoboss.com", aka: ["Boss"] },
+    { name: "PlayStation", category: "Electronics & Tech", domain: "playstation.com", aka: ["PlayStation Direct"] },
+    { name: "Solgaard", category: "Shoes & Accessories", domain: "solgaard.co" },
+    { name: "Benchmade", category: "Outdoor & Activewear", domain: "benchmade.com" },
+    { name: "Comfrt", category: "Clothing", domain: "comfrt.com", aka: ["Comfort"] },
+    { name: "Lola Blankets", category: "Home & Office", domain: "lolablankets.com", aka: ["Lola Blanket"] },
+    { name: "Makeup by Mario", category: "Beauty & Wellness", domain: "makeupbymario.com", aka: ["Makeup Mario"] },
   ] },
 ];
 const storeKey = (s) => s.toLowerCase().replace(/^the\s+/, "").replace(/[^a-z0-9]/g, "");
@@ -489,7 +518,7 @@ async function addRequestedStores() {
       return out;
     });
     if (added.length) console.log(`Added stores: ${added.map((s) => s.name).join(", ")}`);
-    push.storesAdded(added, null);
+    push.storesAdded(added, null, { each: batch.each });
   }
 }
 
